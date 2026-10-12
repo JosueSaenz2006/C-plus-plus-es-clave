@@ -1,5 +1,7 @@
 # Resumen completo del proyecto: Ejemplo-0-Estructura-Básica-Proyecto-C++
 
+> Volver al [README](../README.md). Este ejemplo es de la carpeta `CODIGO VLADIMIR/` (código del profesor) y es la base de todos los demás: muestra cómo se organiza un proyecto en C++. Los siguientes ejemplos, como el [Ejemplo-1 con OpenCV](../Conceptos/2.-OpenCV.md), usan la misma estructura. Mis propios ejercicios están en [CODIGO JOSUE](CODIGO%20JOSUE/INFO.md).
+
 ## 1. ¿Qué es este proyecto?
 
 Este proyecto es un ejemplo muy básico de cómo se organiza un programa en C++ siguiendo una estructura modular y ordenada. La idea principal es separar:
@@ -299,7 +301,6 @@ void Utilidades::serieFibonacci(int total){
 ```cpp
           a = b; 
 ```
-`
 - Asigna el valor de `b` a `a`.
 - Esto sirve para que `a` pase a ser el número anterior en la siguiente iteración.
 - El comentario en el código no es necesario, pero el espacio después del punto y coma no afecta nada.
