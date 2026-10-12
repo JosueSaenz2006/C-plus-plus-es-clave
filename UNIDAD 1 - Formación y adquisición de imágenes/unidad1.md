@@ -1,6 +1,6 @@
 # Unidad 1: Formación y adquisición de imágenes
 
-> Volver al [README](../README.md). Esta unidad responde a la pregunta: **¿cómo se forma una imagen y cómo se representa en un computador?** Es la base de todo lo que viene después.
+> Volver al [README](../README.md) · Fuentes y qué parte se leyó realmente: [docs/CONTEXTO_ACADEMICO.md](../docs/CONTEXTO_ACADEMICO.md). Esta unidad responde a la pregunta: **¿cómo se forma una imagen y cómo se representa en un computador?** Es la base de todo lo que viene después.
 
 ## 1. Objetivos de la unidad
 
@@ -109,6 +109,7 @@ Referencia de tamaños de tipos: `byte` = 1 byte, `short` = 2, `int` = 4, `long`
 Material de código relacionado:
 
 - **[Ejemplo-1](../C++/CODIGO%20VLADIMIR/Ejemplo-1-Carga-Análisis-Imágenes-OpenCV/Principal.cpp)**: carga una imagen, imprime ancho, alto y canales, y recorre un dataset de animales guardando esos datos en `data.csv`. Es exactamente medir `M`, `N` y canales de muchas imágenes.
+- **[Ejemplo-1 adaptado](../C++/CODIGO%20JOSUE/Ejemplo-1-Adaptado-Analisis-Imagenes/README.md)**: versión propia (con IA) del mismo análisis, con validaciones y argumentos de línea de comandos.
 - **[Conceptos/2.-OpenCV.md](../Conceptos/2.-OpenCV.md)**: explicación de `cv::Mat` y del ejemplo.
 - **[Ejemplo-0](../C++/info.md)**: estructura de un proyecto en C++ (base para los demás ejemplos).
 - **[CodigoPiramide](../C++/CODIGO%20JOSUE/C-plus-plus-es-clave/CodigoPiramide/piramide.md)**: ejercicio propio de práctica de C++ (recursión sin ciclos).

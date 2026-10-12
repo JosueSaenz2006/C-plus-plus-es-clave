@@ -4,6 +4,8 @@
 
 ## De qué trata
 
+> *Interpretación a partir del título de la unidad y de lo visto en la Unidad 1; no es el temario oficial del docente.*
+
 Después de preprocesar una imagen ([Unidad 2](../UNIDAD%202%20-%20Operaciones%20y%20preprocesamiento%20de%20imágenes/unidad2.md)), se extrae de ella **información útil** (características) que resume lo importante: es el nivel medio, donde la entrada es una imagen y la salida son descriptores, bordes o regiones.
 
 ## Cómo se conecta con lo anterior
