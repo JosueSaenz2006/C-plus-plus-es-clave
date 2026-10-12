@@ -75,7 +75,7 @@ Notas:
 
 ### Compilar a mano sin `make`
 
-La diferencia entre shells está en la **sustitución de comandos**: Bash/Zsh usan `$(...)` y Fish usa `(...)`.
+La diferencia entre shells está en la **sustitución de comandos**: Bash/Zsh parten la salida de `$(...)` por espacios, y Fish solo por saltos de línea.
 
 ```bash
 # Bash / Zsh
@@ -83,9 +83,16 @@ g++ -std=c++17 Principal.cpp $(pkg-config --cflags --libs opencv5) -o vision.bin
 ```
 
 ```fish
-# Fish
-g++ -std=c++17 Principal.cpp (pkg-config --cflags --libs opencv5) -o vision.bin
+# Fish: la sustitución de comandos solo separa por saltos de línea, no por espacios,
+# así que hay que partir la salida de pkg-config a mano
+g++ -std=c++17 Principal.cpp (pkg-config --cflags --libs opencv5 | string split -n " ") -o vision.bin
+
+# alternativa: guardar las banderas en una lista
+pkg-config --cflags --libs opencv5 | read -a flags
+g++ -std=c++17 Principal.cpp $flags -o vision.bin
 ```
+
+Con `(pkg-config …)` o `$(pkg-config …)` a secas, Fish pasa todas las banderas como **un único argumento** y `g++` falla con `Nombre de fichero demasiado largo`. Por eso `make` es la opción más cómoda.
 
 Variables de entorno de un solo comando:
 
