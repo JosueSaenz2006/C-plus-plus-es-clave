@@ -1,0 +1,19 @@
+# Unidad 3: Extracción de características
+
+> Volver al [README](../README.md). **Estado: pendiente.** Todavía no se ha visto en clase.
+
+## De qué trata
+
+Después de preprocesar una imagen ([Unidad 2](../UNIDAD%202%20-%20Operaciones%20y%20preprocesamiento%20de%20imágenes/unidad2.md)), se extrae de ella **información útil** (características) que resume lo importante: es el nivel medio, donde la entrada es una imagen y la salida son descriptores, bordes o regiones.
+
+## Cómo se conecta con lo anterior
+
+- Es el paso intermedio entre "imagen → imagen" (PDI) y "descriptores → etiqueta o acción" (VC) que describió la [Unidad 1](../UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md).
+- El Ejemplo-1 ya extrae las características más simples de una imagen: ancho, alto y número de canales.
+
+## Por completar
+
+- [ ] Temas y subtemas que da el profesor
+- [ ] Apuntes de clase
+- [ ] Código de ejemplo en OpenCV
+- [ ] Ejercicios propios
