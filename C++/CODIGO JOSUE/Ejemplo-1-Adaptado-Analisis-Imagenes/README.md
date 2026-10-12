@@ -46,8 +46,8 @@ g++ -std=c++17 -O2 Principal.cpp $(pkg-config --cflags --libs opencv5) -o analis
 ```
 
 ```fish
-# Fish (la sustitución de comandos usa paréntesis, sin $)
-g++ -std=c++17 -O2 Principal.cpp (pkg-config --cflags --libs opencv5) -o analisis.bin
+# Fish: hay que partir la salida de pkg-config por espacios (si no, g++ recibe un solo argumento enorme)
+g++ -std=c++17 -O2 Principal.cpp (pkg-config --cflags --libs opencv5 | string split -n " ") -o analisis.bin
 ```
 
 ## Ejecutar

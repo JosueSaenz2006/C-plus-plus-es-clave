@@ -31,7 +31,7 @@ cd "C++/CODIGO VLADIMIR/Ejemplo-0-Estructura-Básica-Proyecto-C++"
 make && make run                                # imprime la serie de Fibonacci
 ```
 
-`make` funciona igual en Bash, Zsh y Fish. Las diferencias entre shells (por ejemplo `$(...)` frente a `(...)` al compilar a mano), el nombre del paquete de OpenCV (`opencv4` u `opencv5`) y la tabla de errores frecuentes están en la **[guía del entorno](docs/GUIA_ENTORNO.md)**.
+`make` funciona igual en Bash, Zsh y Fish. Las diferencias entre shells (por ejemplo, al compilar a mano Fish necesita `string split` para las banderas de `pkg-config`), el nombre del paquete de OpenCV (`opencv4` u `opencv5`) y la tabla de errores frecuentes están en la **[guía del entorno](docs/GUIA_ENTORNO.md)**.
 
 ## Estructura del repositorio
 
