@@ -4,6 +4,8 @@
 
 ## De qué trata
 
+> *Interpretación a partir del título de la unidad y de lo visto en la Unidad 1; no es el temario oficial del docente.*
+
 Es el nivel alto de la Visión por Computador: a partir de **descriptores** de una imagen se reconocen objetos o patrones y se produce una etiqueta o una acción. Cierra el recorrido de la materia.
 
 ## Cómo se conecta con lo anterior
