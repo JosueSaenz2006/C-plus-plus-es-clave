@@ -1,0 +1,4 @@
+Comprobaciones superadas: 0/1/8 bits, constante, vecindades
+interior y esquina, tipos, rangos, finitud, reproducibilidad,
+equivalencia y permutación global.
+H manual en (64,64): 4.755530433 bits

@@ -1,0 +1,2 @@
+Imagen: (128, 128) uint8 rango observado = (114, 142)
+Mapa: (128, 128) float64 rango [bits] = (4.403314, 4.824772)

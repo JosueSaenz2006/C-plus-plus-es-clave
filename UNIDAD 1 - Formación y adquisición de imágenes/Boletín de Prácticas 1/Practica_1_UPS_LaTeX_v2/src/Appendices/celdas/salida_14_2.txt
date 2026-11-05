@@ -1,0 +1,2 @@
+H teórica para amplitud 28: 4.735926 bits
+H teórica para amplitud 30: 4.840224 bits
