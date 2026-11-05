@@ -1,0 +1,1 @@
+30 imágenes: serie 8.7 s, hilos 1.8 s (x4.8)

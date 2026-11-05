@@ -1,0 +1,25 @@
+\section*{7. Discusión}\addcontentsline{toc}{section}{7. Discusión}\label{discusiuxf3n}
+
+\textbf{Ruido gaussiano: la entropía aumenta.} Con las tres clases juntas, la media pasa de 4.998 a 5.390 bits en RGB (+0.392; aumenta en el 98.8 \% de las imágenes) y de 5.037 a 5.421 bits en gris (+0.383; en todas). El ruido añade unos 13 niveles de variación aleatoria a cada vecindad y dispersa su histograma. El aumento depende de la textura de partida: +0.699 bits en \emph{sea}, +0.380 en \emph{street} y +0.097 en \emph{forest} (RGB), con una correlación de −0.93 (RGB) y −0.98 (gris) entre la entropía original y su aumento. Las zonas lisas de agua y cielo concentran pocos niveles y ganan mucho; el follaje ya está cerca del máximo de \(\log_2 81 = 6.34\) bits de un disco de 81 píxeles y apenas puede crecer. Por eso el ruido también homogeneiza las imágenes: la desviación típica de \emph{sea} baja de 0.526 a 0.190 bits. Las 37 imágenes de \emph{forest} cuya entropía RGB disminuye tienen más valores saturados que el resto (5.8 \% frente a 4.3 \% en 0 o 255), lo que es compatible con el recorte del ruido a {[}0, 1{]}.
+
+\textbf{Cutout: la entropía disminuye.} La media baja 0.537 bits en RGB y 0.539 en gris, y solo una de las 3000 imágenes no disminuye. El cuadrado negro tiene un único nivel y su entropía local es nula: la reducción relativa media (10.7 \%) es cercana a la fracción de área ocluida (11.1 \%), y la diferencia procede del borde, donde los discos mezclan el negro con la imagen. La excepción (\emph{street}, 18952.jpg) confirma el mecanismo: el cuadrado cayó sobre una zona casi uniforme (0.06 bits), de modo que eliminó muy poca entropía y sus bordes añadieron transiciones nuevas.
+
+\textbf{Duplicación de regiones: la media casi no cambia.} El cambio medio es de +0.013 bits en RGB y +0.012 en gris, y la entropía sube en el 55 \% de las imágenes, con variaciones individuales de unos 0.08 bits. El bloque pegado repite una distribución que ya existía en la imagen; solo sus bordes introducen transiciones nuevas, lo que explica el ligero sesgo positivo. Aunque es la alteración estructural más fuerte, es la menos visible para la entropía media: su detección requiere analizar el mapa, donde el bloque copiado sí se distingue, o técnicas espaciales específicas como la comparación de bloques (Fridrich \emph{et al.}, 2003).
+
+\textbf{RGB frente a gris.} Ambas métricas tienen niveles parecidos (4.998 y 5.037 bits en el original) y responden en la misma dirección a las tres perturbaciones; sus cajas casi coinciden. En gris el ruido se atenúa, porque la luminancia promedia tres canales y su desviación es unas 0.75 veces la de cada canal: el aumento en \emph{sea} es menor (+0.645 frente a +0.699). En \emph{street} ocurre lo contrario (+0.403 frente a +0.380), lo que es compatible con que los canales RGB estén saturados con más frecuencia (3.9 \% frente a 2.1 \% de valores en 0 o 255).
+
+\textbf{Alcance.} El sentido del cambio depende del tipo de perturbación, no de su nivel: añadir variación aleatoria aumenta la entropía, sustituir píxeles por un valor constante la reduce y reordenar contenido existente la conserva. Las vecindades del mapa se solapan, por lo que las comparaciones son descriptivas y no constituyen pruebas de significación. La entropía no mide la precisión de ningún clasificador.
+
+\section*{8. Conclusiones}\addcontentsline{toc}{section}{8. Conclusiones}\label{conclusiones}
+
+\begin{itemize}
+\tightlist
+\item
+  La entropía local detecta las perturbaciones que cambian la distribución de intensidades: el ruido la aumenta (+0.39 bits de media) y la oclusión la reduce (−0.54 bits), con efectos casi iguales en RGB y en gris.
+\item
+  La duplicación de regiones apenas modifica la media (+0.01 bits) porque conserva la distribución; para detectarla hace falta el mapa local o un método espacial.
+\item
+  La magnitud del cambio depende de la textura: las imágenes lisas (\emph{sea}) son las más sensibles al ruido y las de follaje (\emph{forest}) se acercan al máximo de la vecindad.
+\item
+  El pipeline perturba y analiza de forma automática 3000 imágenes y sus 9000 versiones modificadas en unos tres minutos, con resultados reproducibles y verificados.
+\end{itemize}
