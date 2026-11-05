@@ -1,0 +1,28 @@
+\section*{4. Pipeline de perturbaciones}\addcontentsline{toc}{section}{4. Pipeline de perturbaciones}\label{pipeline-de-perturbaciones}
+
+La función \texttt{perturbar} genera, para cada imagen RGB, tres versiones con técnicas de aumento de datos aleatorio:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1250}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3750}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Nivel
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Técnica
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Parámetros
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Leve & Ruido gaussiano aditivo (\texttt{random\_\allowbreak{}noise}) & media 0 y σ = 0.05 en {[}0, 1{]}, unos 13 niveles de gris, con recorte a {[}0, 1{]} \\
+Moderada & Oclusión espacial (\emph{Cutout}; DeVries y Taylor, 2017) & cuadrado negro de 50×50 píxeles (11 \% del área) en posición aleatoria \\
+Alta & Duplicación de una región (\emph{copy-move}) & región de 60×60 píxeles (16 \% del área) copiada en otra posición, sin solaparse \\
+\end{longtable}
+}
+
+Cada imagen \(i\) tiene su propio generador \texttt{default\_\allowbreak{}rng({[}2026,\ i{]})}, de modo que las perturbaciones son idénticas en cada ejecución y no hace falta guardar las 9000 imágenes modificadas: se regeneran al vuelo. \texttt{entropias} calcula \(H_{RGB}\) y \(H_{gris}\) de una imagen, y \texttt{procesar} las obtiene para los cuatro estados de la imagen \(i\).

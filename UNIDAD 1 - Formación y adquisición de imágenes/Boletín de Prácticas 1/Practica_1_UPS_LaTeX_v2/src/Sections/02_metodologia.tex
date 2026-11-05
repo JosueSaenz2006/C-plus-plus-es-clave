@@ -1,0 +1,31 @@
+\section{Metodología}
+La simulación adapta el ejemplo \emph{Entropy: Object detection} de scikit-image~\cite{skimage_ejemplo}. Una imagen de amplitudes fija, en cada píxel, el ancho de una perturbación uniforme alrededor del nivel 128; el modelo y sus ecuaciones se presentan en la celda~4 del anexo. La tabla~\ref{tab:parametros} reúne los valores empleados.
+
+\begin{table}[H]
+\centering
+\caption{Parámetros de la simulación.}
+\label{tab:parametros}
+\begin{tabular}{@{}p{0.34\linewidth}p{0.60\linewidth}@{}}
+\toprule
+Elemento & Valor \\
+\midrule
+Imagen & $128\times128$ píxeles, escala de grises, \texttt{uint8} \\
+Región central & Filas y columnas \texttt{[32:96]}, $64\times64$ píxeles \\
+Amplitudes fondo/centro & 28/30 en el contraste; 28/28 en el control \\
+Generador & \texttt{np.random.default\_rng(2026)}, igual en ambos escenarios \\
+Vecindad & \texttt{disk(10)}: 317 píxeles \\
+Zona central evaluada & Centros en \texttt{[42:86]}: 1936 píxeles \\
+Zona de fondo evaluada & Centros en \texttt{[10:118]} fuera de \texttt{[22:106]}: 4608 píxeles \\
+Mapa de entropía & \texttt{float64}, en bits \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Para cada píxel $(x,y)$, \texttt{rank.entropy} estima $p_k(x,y)$ con la frecuencia relativa de la intensidad $k$ en el disco $B(x,y)$, recortado en los bordes de la imagen, y calcula
+\begin{equation}
+ H_B(x,y)=-\sum_{k:\,p_k(x,y)>0}p_k(x,y)\log_2 p_k(x,y).
+ \label{eq:local}
+\end{equation}
+Las zonas evaluadas solo contienen centros cuyo disco completo queda dentro de una única región, de modo que sus medias no mezclan amplitudes. La entropía global aplica la misma expresión al histograma de toda la imagen y no depende de la disposición de los píxeles~\cite{skimage_global}.
+
+La función \texttt{transformar} de la celda~9 automatiza la cadena para ambos escenarios; sus resultados se calculan una sola vez y se reutilizan en las figuras, la tabla y las pruebas. La celda~21 incluye, entre sus comprobaciones, el cálculo explícito de~\eqref{eq:local} en el píxel $(64,64)$ y en la esquina $(0,0)$, donde solo interviene el cuarto de disco contenido en la imagen.

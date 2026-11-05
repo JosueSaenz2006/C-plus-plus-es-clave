@@ -1,0 +1,8 @@
+Cutout: cambio relativo [-0.107 -0.107] | área ocluida 0.111
+Ruido: corr(H original, dH) [-0.93 -0.98]
+Duplicación: |dH| medio [0.08 0.08]
+forest: valores en 0 o 255, RGB 4.3%, gris 0.5%
+sea: valores en 0 o 255, RGB 1.8%, gris 0.7%
+street: valores en 0 o 255, RGB 3.9%, gris 2.1%
+forest con menos entropía RGB tras el ruido: 37 (saturación 5.8% frente a 4.3%)
+Cutout que no disminuye: street 18952.jpg, entropía previa en el cuadrado 0.06 bits

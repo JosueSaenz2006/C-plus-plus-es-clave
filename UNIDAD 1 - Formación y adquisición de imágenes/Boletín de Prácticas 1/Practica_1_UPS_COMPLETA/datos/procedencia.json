@@ -1,0 +1,30 @@
+{
+ "conjunto": "Intel Image Classification (partición seg_train)",
+ "origen": "Intel, reto de clasificación de escenas en Analytics Vidhya (DataHack)",
+ "distribucion": [
+  "https://www.kaggle.com/datasets/puneet6060/intel-image-classification",
+  "https://huggingface.co/datasets/sfarrukhm/intel-image-classification"
+ ],
+ "revision": "9746c77ca1603c13fa75a2cbed309a09874d6e47",
+ "licencia": "No abierta ('other'): uso académico, sin redistribuir las fotografías",
+ "clases": [
+  "forest",
+  "sea",
+  "street"
+ ],
+ "imagenes_por_clase": 1000,
+ "disponibles": {
+  "forest": 2271,
+  "sea": 2274,
+  "street": 2382
+ },
+ "semilla": 2026,
+ "criterios": "legible, RGB 150x150, SHA-256 no repetido",
+ "fecha": "2026-11-04",
+ "advertencia": "Conjunto público: otra selección aleatoria de 1000 imágenes de la misma clase coincidiría en promedio en este porcentaje; la exclusividad frente a otros estudiantes no puede comprobarse.",
+ "coincidencia_esperada_pct": {
+  "forest": 44,
+  "sea": 44,
+  "street": 42
+ }
+}

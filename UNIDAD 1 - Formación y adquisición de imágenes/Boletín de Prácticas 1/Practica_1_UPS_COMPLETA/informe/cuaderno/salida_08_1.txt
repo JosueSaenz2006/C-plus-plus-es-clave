@@ -1,0 +1,5 @@
+clase
+forest    1000
+sea       1000
+street    1000
+Descartadas: {'forma': 7, 'duplicada': 3}

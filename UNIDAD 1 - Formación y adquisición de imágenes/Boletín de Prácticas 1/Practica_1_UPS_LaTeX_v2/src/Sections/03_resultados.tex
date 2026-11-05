@@ -1,0 +1,31 @@
+\section{Resultados y discusión}
+La figura~\ref{fig:anexo_11_1} reproduce los tres paneles de la ilustración de AVAC. La imagen ruidosa abarca los niveles 114 a 142, y el mapa local, valores entre 4.403 y 4.825~bits.
+
+Para una amplitud par $a$ y $U$ continua, la truncación asigna el nivel de ruido cero al intervalo $(-1,1)$ de $aU-a/2$, con probabilidad $2/a$, y cada uno de los otros $a-2$ niveles recibe probabilidad $1/a$. Al sustituir en la entropía de Shannon se obtiene la expresión de la celda~13:
+\begin{equation}
+ H_a=-\frac{2}{a}\log_2\frac{2}{a}-(a-2)\,\frac{1}{a}\log_2\frac{1}{a}=\log_2 a-\frac{2}{a},
+ \label{eq:teorica}
+\end{equation}
+con $H_{28}=4.735926$ y $H_{30}=4.840224$~bits (celda~14). El histograma de la figura~\ref{fig:anexo_14_1} confirma el soporte del modelo: 27 niveles en el fondo y 29 en el centro.
+
+\begin{table}[H]
+\centering
+\caption{Entropía del modelo y media local observada, en bits.}
+\label{tab:teoria}
+\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Zona y escenario & Modelo & Media local & Diferencia \\
+\midrule
+Fondo, contraste ($a=28$) & 4.735926 & 4.683925 & $-0.052$ \\
+Centro, control ($a=28$) & 4.735926 & 4.665738 & $-0.070$ \\
+Centro, contraste ($a=30$) & 4.840224 & 4.764880 & $-0.075$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Las medias locales de la tabla~\ref{tab:teoria} proceden de la salida de la celda~17 y quedan por debajo de $H_a$. El estimador por frecuencias relativas subestima la entropía cuando la muestra es finita; con $N=317$ píxeles por disco y $K$ niveles posibles, la aproximación de Miller--Madow, $(K-1)/(2N\ln 2)$, anticipa 0.059~bits para $a=28$ y 0.064~bits para $a=30$~\cite{paninski2003}, del mismo orden que los valores observados.
+
+En consecuencia, la diferencia esperada entre centro y fondo es algo menor que $H_{30}-H_{28}=0.104298$~bits. En el contraste se observaron $0.080954$~bits, más de cuatro veces el valor absoluto del control, $-0.018188$~bits, cuyos centro y fondo comparten la amplitud 28. Esta última diferencia indica la magnitud de la variación debida a una sola realización aleatoria. Los mapas de la figura~\ref{fig:anexo_18_1}, con una escala de color común, muestran la misma relación.
+
+La entropía global aumenta de 4.736527 a 4.799894~bits al introducir la región de amplitud 30, pero ese escalar no indica su posición: la celda~21 comprueba que no cambia al ordenar los píxeles. Las vecindades del mapa se solapan y sus valores no son observaciones independientes; por ello, las diferencias se interpretan de forma descriptiva, sin una prueba de significación.

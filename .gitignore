@@ -1,0 +1,41 @@
+# Ejecutables y artefactos de compilación
+vision.bin
+*.bin
+*.out
+*.exe
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.d
+*.gch
+*.pch
+
+# Directorios de compilación
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# Salidas generadas por los programas propios (ver CODIGO JOSUE)
+salida/
+
+# Editores y IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.#*
+\#*#
+
+# Cachés y archivos del sistema
+.cache/
+compile_commands.json
+.clangd/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

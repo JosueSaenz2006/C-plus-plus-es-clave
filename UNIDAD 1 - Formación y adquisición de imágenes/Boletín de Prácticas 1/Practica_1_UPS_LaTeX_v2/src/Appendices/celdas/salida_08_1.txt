@@ -1,0 +1,1 @@
+Amplitud: (128, 128) uint8 niveles = [28 30] | área central = 4096

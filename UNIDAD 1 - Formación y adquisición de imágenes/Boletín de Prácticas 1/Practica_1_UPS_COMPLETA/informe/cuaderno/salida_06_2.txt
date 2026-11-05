@@ -1,0 +1,1 @@
+H global: 4.800 bits | H local media: centro 4.765, fondo 4.690

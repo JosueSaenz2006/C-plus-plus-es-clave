@@ -1,0 +1,17 @@
+\section*{2. Fundamento teórico}\addcontentsline{toc}{section}{2. Fundamento teórico}\label{fundamento-teuxf3rico}
+
+\textbf{Entropía de Shannon.} Para una variable discreta que toma \(L\) valores con probabilidades \(p_k\),
+
+\[H=-\sum_{k:\,p_k>0}p_k\log_2 p_k\quad[\text{bits}],\qquad 0\le H\le\log_2 L.\]
+
+\(H\) es nula cuando un solo valor tiene probabilidad 1 y máxima cuando los \(L\) valores son equiprobables: mide la incertidumbre, o dispersión, de la distribución (Shannon, 1948).
+
+\textbf{Entropía de una imagen.} Si \(n_k\) es el número de píxeles con intensidad \(k\) y \(N\) el total, \(p_k=n_k/N\) es el histograma normalizado. En una imagen de 8 bits, \(0\le H\le 8\): una imagen uniforme tiene entropía nula y una con muchos niveles igualmente frecuentes, entropía alta.
+
+\textbf{Entropía global y local.} La entropía global usa el histograma de toda la imagen: es un único número y no cambia si se reordenan los píxeles. La entropía local, \texttt{skimage.\allowbreak{}filters.\allowbreak{}rank.\allowbreak{}entropy} (van der Walt \emph{et al.}, 2014), aplica la misma fórmula a la vecindad \(B(x,y)\) de cada píxel ---aquí un disco de radio 5, de 81 píxeles--- y produce un mapa cuyo máximo es \(\log_2 81\approx 6.34\) bits. Describe la textura y localiza las regiones donde cambia la distribución.
+
+\textbf{Escala de grises y color.} En gris hay un solo canal, la luminancia \(Y=0.2125R+0.7154G+0.0721B\) que devuelve \texttt{rgb2gray}, y un único mapa. Una imagen RGB tiene tres canales y \texttt{rank.\allowbreak{}entropy} opera sobre un canal 2D, por lo que se calcula un mapa por canal y se informa la \textbf{entropía media por canal}:
+
+\[H_{RGB}=\tfrac{1}{3}\left(\bar H_R+\bar H_G+\bar H_B\right),\]
+
+donde \(\bar H_c\) es la media del mapa del canal \(c\). No es la entropía conjunta de los colores, que exigiría un histograma de \(2^{24}\) combinaciones, sino un promedio en bits comparable con la media del mapa en gris, \(H_{gris}\). Ambas métricas se calculan igual para las 12 000 versiones analizadas.
