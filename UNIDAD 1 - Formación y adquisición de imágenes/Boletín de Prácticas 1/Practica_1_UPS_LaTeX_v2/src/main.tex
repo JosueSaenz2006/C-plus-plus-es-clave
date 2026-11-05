@@ -1,0 +1,26 @@
+% Adaptación de la plantilla UPS original, IEEEtran.
+\documentclass[journal,onecolumn,a4paper,11pt]{IEEEtran}
+\usepackage{packages}
+\input{datos}
+\begin{document}
+\input{title}
+\frontmatter
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\mainmatter
+\input{Sections/01_introduccion}
+\input{Sections/02_metodologia}
+\input{Sections/03_resultados}
+\input{Sections/04_conclusiones}
+\clearpage
+\bibliographystyle{IEEEtran}
+\bibliography{bib}
+\clearpage
+\appendices
+\section{Cuaderno Jupyter completo}
+\label{anexo:notebook}
+El anexo reproduce las 23 celdas del cuaderno en su orden original: quince de texto y ocho de código, con sus diez salidas. Solo cambia la composición tipográfica; el código y las salidas de texto se incluyen literalmente y las tres figuras son las imágenes embebidas en el cuaderno.
+\input{Appendices/notebook}
+\end{document}

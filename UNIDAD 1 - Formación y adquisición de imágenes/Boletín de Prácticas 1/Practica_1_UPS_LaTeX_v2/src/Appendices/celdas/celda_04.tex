@@ -1,0 +1,23 @@
+\subsubsection*{3. Fundamento teórico}\label{fundamento-teuxf3rico}
+
+\paragraph*{Ruido de la imagen}\label{ruido-de-la-imagen}
+
+La imagen original representa la amplitud del ruido: 28 en el fondo y 30 en el cuadrado central. Al mostrar estos dos valores como extremos de la escala de grises, la región se ve negra y blanca, aunque no contiene intensidades 0 y 255.
+
+Para cada píxel se genera un valor uniforme y se construye la imagen ruidosa:
+
+\[U(x,y)\sim\mathcal{U}[0,1),\qquad r(x,y)=\operatorname{trunc}\!\left(A(x,y)U(x,y)-\frac{A(x,y)}{2}\right),\]
+
+\[I(x,y)=128+r(x,y).\]
+
+El término \(r\) se calcula con signo en coma flotante y se suma 128 antes de convertir a \texttt{uint8}. Como \(0\le A\le 255\), se cumple \(1\le I\le 255\) y la conversión no desborda.
+
+\paragraph*{Entropía de Shannon}\label{entropuxeda-de-shannon}
+
+A partir de la frecuencia de cada nivel de gris se calcula:
+
+\[p_k=\frac{n_k}{N},\qquad H=-\sum_{k:p_k>0}p_k\log_2p_k.\]
+
+Aquí \(n_k\) es el número de píxeles de intensidad \(k\) y \(N\) es el total. La entropía se expresa en bits y, para una imagen de 8 bits, está entre 0 y 8.
+
+\texttt{shannon\_entropy} calcula la entropía global; \texttt{rank.entropy} la calcula en vecindades definidas por \texttt{disk(radio)}. El mapa local conserva información espacial que no aparece en el valor global.

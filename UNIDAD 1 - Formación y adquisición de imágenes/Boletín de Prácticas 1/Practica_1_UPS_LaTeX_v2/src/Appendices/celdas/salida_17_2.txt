@@ -1,0 +1,1 @@
+Píxeles evaluados: centro = 1936 , fondo = 4608
