@@ -1,0 +1,1 @@
+12000 filas; entropías en [2.376, 5.900] bits (máximo 6.340)

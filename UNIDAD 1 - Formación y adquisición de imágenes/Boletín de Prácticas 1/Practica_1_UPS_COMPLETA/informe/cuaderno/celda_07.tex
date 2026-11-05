@@ -1,0 +1,7 @@
+\section*{3. Dataset}\addcontentsline{toc}{section}{3. Dataset}\label{dataset}
+
+Se usa \textbf{Intel Image Classification}: escenas naturales RGB de 150×150 píxeles en seis clases, publicadas por Intel en Analytics Vidhya (DataHack) para un reto de clasificación y distribuidas en Kaggle por el usuario puneet6060. Las imágenes proceden de la copia pública en Hugging Face \texttt{sfarrukhm/intel-image-classification}, en una revisión fija. Su licencia no es abierta: se usan con fines académicos, se atribuyen a sus autores y no se redistribuyen; este documento solo muestra algunos ejemplos.
+
+Se eligieron tres clases de textura contrastada: \textbf{forest} (follaje denso), \textbf{sea} (agua y cielo lisos) y \textbf{street} (bordes y estructuras). El script \texttt{preparar\_\allowbreak{}datos.\allowbreak{}py} recorre la partición \texttt{seg\_\allowbreak{}train} (2271, 2274 y 2382 imágenes disponibles) en un orden aleatorio con semilla 2026 y conserva las primeras 1000 imágenes válidas de cada clase: legibles, RGB de 150×150 y con SHA-256 no repetido. Se descartaron 10 candidatas: 7 de otro tamaño y 3 duplicados exactos. El manifiesto registra la clase, el archivo, el SHA-256 y la URL de cada imagen examinada.
+
+\textbf{Advertencia de originalidad.} El conjunto es público. Otra selección aleatoria de 1000 imágenes de la misma clase compartiría en promedio entre el 42 y el 44 \% de estas imágenes, y la exclusividad frente a otros estudiantes no puede comprobarse. Sí se garantiza una selección propia, reproducible y verificable con el manifiesto.
