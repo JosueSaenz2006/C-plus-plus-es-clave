@@ -1,0 +1,4 @@
+# Privado: las capturas muestran la cara del usuario y la transcripción incluye su correo y datos del equipo.
+# Si de verdad quieres subirlos al repositorio, borra estas líneas.
+capturas/
+transcripcion_completa.jsonl.gz

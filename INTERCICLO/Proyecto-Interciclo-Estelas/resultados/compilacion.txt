@@ -1,0 +1,8 @@
+[ 66%] Building CXX object CMakeFiles/vision.bin.dir/Utilidades.cpp.o
+[ 66%] Building CXX object CMakeFiles/vision.bin.dir/Principal.cpp.o
+[ 66%] Building CXX object CMakeFiles/pruebas.bin.dir/Utilidades.cpp.o
+[ 66%] Building CXX object CMakeFiles/pruebas.bin.dir/tests/Pruebas.cpp.o
+[ 83%] Linking CXX executable vision.bin
+[ 83%] Built target vision.bin
+[100%] Linking CXX executable pruebas.bin
+[100%] Built target pruebas.bin

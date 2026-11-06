@@ -93,6 +93,7 @@ Las cinco categorías, archivo por archivo:
 | `Conceptos/1.-Concepto.md`, `Conceptos/2.-OpenCV.md` | Texto de apoyo, a partir de conversaciones con IA y revisado |
 | `README.md`, `docs/`, `UNIDAD */unidad*.md`, `C++/info.md`, `C++/CODIGO JOSUE/INFO.md` | Redacción y organización |
 | `.gitignore`, conversión del gitlink | Reparación de la organización Git |
+| `INTERCICLO/Proyecto-Interciclo-Estelas/` | Proyecto interciclo de estelas temporales: código, pruebas y documentación a partir de la consigna del estudiante y de los ejemplos del docente (qué viene de cada ejemplo: `docs/CORRESPONDENCIA_CLASE.md` del proyecto) |
 
 ### 4.5 Temas pendientes de investigación
 

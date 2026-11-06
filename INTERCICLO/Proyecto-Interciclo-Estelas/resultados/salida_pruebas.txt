@@ -1,0 +1,66 @@
+[PASA] T01 - Procesa una imagen válida sin excepciones
+    Esperado:  sin excepciones; salida 320x240 CV_8UC3
+    Observado: sin excepciones; salida 320x240 CV_8UC3
+    Evidencia: pruebas_salida/T01/: T01_salida.png
+[PASA] T02 - La segmentación identifica una región conocida (IoU)
+    Esperado:  IoU mínimo >= 0.90 (rectángulo, 30 fotogramas) y >= 0.85 (persona, 120 fotogramas)
+    Observado: IoU mínimo rectángulo = 0.958; persona = 0.923 (media 0.944)
+    Evidencia: pruebas_salida/T02/: T02_persona_t100.png (verde acierto, rojo falta, azul sobra)
+[PASA] T03 - No detecta movimiento si la escena no cambia
+    Esperado:  0 píxeles de sujeto y 0 estelas en 30 fotogramas sin cambios (ruido sigma = 4)
+    Observado: píxeles de sujeto = 0; estelas = 0; píxeles de cambio entre fotogramas = 0; error medio del fondo calibrado = 0.02 niveles
+    Evidencia: -
+[PASA] T04 - El historial nunca supera el máximo de estelas
+    Esperado:  máximo 5 estelas en 30 fotogramas; al final 5; distancia entre estelas = separación
+    Observado: separación 1: máximo 5, final 5, distancias [1,1,1,1]; separación 3: máximo 5, final 5, distancias [3,3,3,3]; 
+    Evidencia: -
+[PASA] T05 - La transparencia baja con la antigüedad de la estela
+    Esperado:  4 estelas; alfa decreciente con la edad dentro de (0, 0.80]; alfa medido en la imagen = teórico +- 0.05
+    Observado: edad 0: alfa 0.80; edad 6: alfa 0.60, medido 0.60; edad 12: alfa 0.40, medido 0.40; edad 18: alfa 0.20, medido 0.20; 
+    Evidencia: pruebas_salida/T05/: T05_composicion.png
+[PASA] T06 - El fondo estático conserva sus píxeles (no se duplican fotogramas)
+    Esperado:  diferencia máxima 0 entre salida y entrada fuera de las siluetas y de su contorno difuminado
+    Observado: diferencia máxima = 0 niveles en 55829 píxeles de fondo; contraejemplo (mezclar fotogramas completos): diferencia media = 0.61 niveles
+    Evidencia: -
+[PASA] T07 - El sujeto actual queda visible y opaco
+    Esperado:  dentro del sujeto actual la salida es idéntica a la entrada (diferencia 0) aunque haya estelas debajo
+    Observado: diferencia máxima = 0 niveles en 2516 píxeles; píxeles de estelas anteriores bajo el sujeto = 5151
+    Evidencia: pruebas_salida/T07/: T07_sujeto_actual.png
+[PASA] T08 - Parámetros extremos y entradas raras sin accesos inválidos
+    Esperado:  36 combinaciones extremas x 12 fotogramas y 7 entradas raras, sin excepciones ni tamaños incorrectos
+    Observado: comprobaciones fallidas = 0; entradas raras correctas = 7/7
+    Evidencia: -
+[PASA] T09 - Sin cámara: error controlado
+    Esperado:  código de salida 1 y mensaje 'No se pudo abrir la cámara 99' (sin bloqueo ni cierre abrupto)
+    Observado: código de salida 1; "ERROR: No se pudo abrir la cámara 99"
+    Evidencia: -
+[PASA] T10 - Archivo de vídeo inexistente: error controlado
+    Esperado:  código de salida 1 y mensaje 'el archivo de vídeo no existe'
+    Observado: código de salida 1; "ERROR: el archivo de vídeo no existe: pruebas_salida/T10/no_existe.mp4"
+    Evidencia: -
+[PASA] T11 - El final del vídeo termina el programa sin bloquearse
+    Esperado:  código 0 y 170 fotogramas procesados antes del límite de 120 s
+    Observado: código 0; fotogramas procesados = 170; tiempo = 0.70 s
+    Evidencia: -
+[PASA] T12 - Vídeo exportado: se abre, tamaño, fotogramas y contenido
+    Esperado:  170 fotogramas de 640x360; diferencia media con el procesamiento en memoria <= 3 (pérdida MJPG); fondo lejano <= 3 niveles; >= 3 estelas visibles en t = 100
+    Observado: fotogramas = 170 (+0 sobrantes); tamaño 640x360; diferencia media = 1.20; fondo lejano máx. = 1.05; estelas visibles en t = 100: 5
+    Evidencia: pruebas_salida/T12/: T12_comparacion_t100.png, T12_comparacion_t140.png, T12_mascara_t100.png, demo_entrada.avi, demo_estelas.avi
+[PASA] T13 - Sin recursos externos ocultos: todo se genera en una carpeta vacía
+    Esperado:  carpeta vacía al inicio; al final solo los 2 vídeos que generó la propia prueba
+    Observado: vacía al inicio = sí; código 0; archivos: demo_estelas.avi (2288 KiB) demo_entrada.avi (2197 KiB) ; todos creados durante la prueba = sí
+    Evidencia: -
+[PASA] T14 - absdiff entre fotogramas consecutivos no da el cuerpo completo
+    Esperado:  IoU medio: resta con el fondo >= 0.90; absdiff entre fotogramas consecutivos < 0.50 (solo bordes del movimiento)
+    Observado: IoU medio resta con el fondo = 0.964; absdiff consecutivo = 0.167
+    Evidencia: pruebas_salida/T14/: T14_verdad_fondo_cambio.png (verdad | resta con el fondo | absdiff consecutivo)
+[PASA] T15 - Borroso y difuminado: contorno gradual, sin halo oscuro y fondo intacto
+    Esperado:  contorno: <= 2 columnas intermedias con borde duro y >= 6 con difuminado 10; sin halo oscuro (R >= 147); borroso 8 reduce el ruido dentro de la estela a < 80 %; fondo lejano con diferencia 0
+    Observado: columnas intermedias: duro 0, difuminado 7; R mínimo en el contorno = 149.5; ruido dentro (desv. R): nítida 2.81, borrosa 1.84; fondo lejano máx. = 0
+    Evidencia: pruebas_salida/T15/: T15_duro_difuminado_borroso.png (borde duro | difuminado 10 | borroso 8)
+[PASA] T16 - Cara del color de la pared: Canny y relleno completan la máscara
+    Esperado:  con cabello: sin ayudas la cara se pierde (< 50 %); con Canny (por defecto) o con relleno se recupera (>= 95 %); sin cabello: el relleno solo no basta (< 50 %) y Canny sí (>= 80 %)
+    Observado: cara detectada con cabello: sin ayudas 0 %, Canny 100 % (IoU 0.976), relleno 100 %; sin cabello: relleno 0 %, Canny 100 %
+    Evidencia: pruebas_salida/T16/: T16_cara_camuflada.png (con cabello: sin ayudas | Canny; sin cabello: relleno | Canny)
+Reporte: pruebas_salida/reporte.md
+Resumen: 16 pasan, 0 fallan, 0 omitidas
