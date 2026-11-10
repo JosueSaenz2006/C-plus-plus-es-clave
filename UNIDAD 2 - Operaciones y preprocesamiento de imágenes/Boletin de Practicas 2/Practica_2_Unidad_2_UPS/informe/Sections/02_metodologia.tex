@@ -1,0 +1,22 @@
+\section{Herramientas y Metodología Experimental}
+
+La metodología adoptada sigue el estándar de desarrollo de \textbf{Ponytail ULTRA} y la directiva académica UPS: máxima reproducibilidad, verificación matemática rigurosa, ausencia de código especulativo y separación estricta entre pruebas automatizadas y demostraciones físicas.
+
+\subsection{Entorno Computacional y Dependencias}
+El desarrollo y la experimentación se llevaron a cabo en una estación de trabajo bajo sistema operativo GNU/Linux (CachyOS/Arch x86\_64), con el siguiente conjunto de herramientas nativas y científicas:
+\begin{itemize}
+    \item \textbf{Compilador C++:} GCC 16.2.1 con estándar C++17 (\texttt{-std=c++17 -O3 -Wall -Wextra}).
+    \item \textbf{Sistema de Construcción:} CMake 4.4.4 y GNU Make 4.4.
+    \item \textbf{Biblioteca de Visión Artificial Nativa:} OpenCV 5.0.0 (enlaces nativos a \texttt{core}, \texttt{imgproc}, \texttt{imgcodecs}, \texttt{highgui}, \texttt{videoio} y aceleración multimedia GStreamer/FFMPEG)~\cite{opencv_lib}.
+    \item \textbf{Entorno Científico Python:} Python 3.14.8 en entorno virtual aislado, con \texttt{opencv-python} 5.0.0, \texttt{numpy} 2.5.3, \texttt{scipy} 1.18.1, \texttt{matplotlib} 3.11.2, \texttt{pandas} 3.0.6, \texttt{scikit-image} 0.26.0 y \texttt{nbformat}/\texttt{nbconvert}.
+    \item \textbf{Motor Tipográfico:} Tectonic 0.17.0 (motor XeTeX autónomo con fuentes TeX Gyre y compatibilidad IEEEtran).
+\end{itemize}
+
+\subsection{Estructura Modular del Proyecto}
+Para garantizar la trazabilidad académica frente a los tres ejes evaluados en la rúbrica oficial, el proyecto se organizó sin redundancias estructurales en la siguiente jerarquía de directorios:
+\begin{itemize}
+    \item \texttt{parte1\_cpp/}: Código fuente en C++17 (\texttt{Procesamiento.hpp}, \texttt{Procesamiento.cpp}, \texttt{Principal.cpp}), suite de autocomprobaciones (\texttt{tests/Pruebas.cpp}), archivo de configuración CMake (\texttt{CMakeLists.txt}), generador de recursos de prueba sintéticos (\texttt{recursos/}) y evidencias visuales generadas sin cámara (\texttt{resultados\_cpp/}).
+    \item \texttt{parte2\_canny/}: Script de experimentación automatizada (\texttt{ejecutar\_canny.py}), cuaderno Jupyter interactivo ejecutado (\texttt{Practica\_2\_Parte2\_Canny.ipynb}), imagen patrón oficial (\texttt{datos/San-Basilio.jpg}) y resultados consolidados (\texttt{resultados/}).
+    \item \texttt{parte3\_morfologia/}: Descargador y verificador con hashes criptográficos SHA-256 (\texttt{datos/preparar\_imagenes\_medicas.py}), estudios médicos reales en escala de grises (\texttt{datos/}), pipeline multiescala (\texttt{ejecutar\_morfologia.py}), cuaderno ejecutado (\texttt{Practica\_2\_Parte3\_Morfologia.ipynb}) y matriz de métricas objetivas (\texttt{resultados/}).
+    \item \texttt{informe/}: Documento de informe institucional en formato LaTeX/IEEEtran con compilación automatizada y generación de PDF entregable.
+\end{itemize}

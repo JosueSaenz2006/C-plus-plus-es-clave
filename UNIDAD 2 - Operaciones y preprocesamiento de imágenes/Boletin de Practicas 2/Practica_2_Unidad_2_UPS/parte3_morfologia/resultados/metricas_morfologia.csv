@@ -1,0 +1,13 @@
+Estudio,Etapa,Kernel,Contraste_RMS,Nitidez_Tenengrad,Umbral_Otsu,Varianza_Interclase_Otsu,Ganancia_Contraste_pct
+Radiografía de Tórax PA (CXR),Original (Línea Base),N/A,41.22,1620.71,126,1219.28,0.0
+Radiografía de Tórax PA (CXR),Realce Morfológico (5x5),5x5,41.94,3429.8,126,1250.55,1.75
+Radiografía de Tórax PA (CXR),Realce Morfológico (15x15),15x15,44.37,5066.05,125,1386.11,7.65
+Radiografía de Tórax PA (CXR),Realce Morfológico (37x37),37x37,51.05,6416.46,124,1818.19,23.86
+Angiografía Coronaria,Original (Línea Base),N/A,61.77,10943.12,138,2705.87,0.0
+Angiografía Coronaria,Realce Morfológico (5x5),5x5,63.85,21666.59,138,2875.75,3.36
+Angiografía Coronaria,Realce Morfológico (15x15),15x15,70.49,30432.69,140,3518.97,14.12
+Angiografía Coronaria,Realce Morfológico (37x37),37x37,75.15,34517.45,142,4042.96,21.66
+Tomografía Computarizada Axial (CT),Original (Línea Base),N/A,71.36,17771.0,100,4796.28,0.0
+Tomografía Computarizada Axial (CT),Realce Morfológico (5x5),5x5,75.92,38799.35,100,5099.64,6.38
+Tomografía Computarizada Axial (CT),Realce Morfológico (15x15),15x15,80.57,45042.58,100,5696.58,12.9
+Tomografía Computarizada Axial (CT),Realce Morfológico (37x37),37x37,83.9,45855.79,96,6147.95,17.57

@@ -39,3 +39,8 @@ __pycache__/
 *.pyc
 .DS_Store
 Thumbs.db
+
+# Grabaciones locales en crudo y paquetes (>100MB bloqueados por GitHub)
+*.avi
+grabaciones/
+*.zip

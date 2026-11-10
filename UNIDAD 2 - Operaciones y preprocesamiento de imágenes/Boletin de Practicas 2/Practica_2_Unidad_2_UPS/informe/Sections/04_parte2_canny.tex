@@ -1,0 +1,111 @@
+\section{Parte 2: Impacto del Ruido en la Detección de Bordes (Canny)}
+
+\subsection{Modelado de Perturbaciones Estocásticas Complejas}
+Para evaluar la resiliencia del detector de bordes de Canny frente a perturbaciones complejas no gaussianas, se seleccionó como imagen de prueba oficial \texttt{San-Basilio.jpg} (imagen canónica empleada en los Ejemplos 5 a 8 del docente), escalada a $512\times 512$ píxeles en escala de grises.
+
+Se implementaron con semilla determinista fija (\texttt{seed = 2026}) dos modelos de perturbación estocástica:
+\begin{enumerate}
+    \item \textbf{Ruido de Poisson (Shot Noise Cuántico):} Modela la llegada discreta de fotones al sensor CCD/CMOS. A diferencia del ruido aditivo gaussiano, el ruido de Poisson es dependiente de la señal:
+    \begin{equation}
+        I_{poisson}(x, y) = \frac{\mathcal{P}\Big( \frac{I(x, y)}{255} \cdot \lambda_{max} \Big)}{\lambda_{max}} \cdot 255
+    \end{equation}
+    Donde $\lambda_{max}$ representa el conteo máximo promedio de fotones en regiones saturadas. A menor número de fotones, la varianza relativa ($\sigma^2 / \mu = 1 / \lambda$) crece drásticamente. Se parametrizaron dos niveles:
+    \begin{itemize}
+        \item \textbf{Poisson Bajo:} $\lambda_{max} = 80$ fotones (SNR moderada).
+        \item \textbf{Poisson Medio:} $\lambda_{max} = 20$ fotones (alta degradación cuántica).
+    \end{itemize}
+    \item \textbf{Ruido Uniforme:} Perturbación aditiva no diferenciable uniformemente distribuida en $[-a, a]$:
+    \begin{equation}
+        I_{uniforme}(x, y) = \text{clip}\Big(I(x, y) + \eta, 0, 255\Big), \quad \eta \sim \mathcal{U}(-a, a)
+    \end{equation}
+    con niveles parametrizados en:
+    \begin{itemize}
+        \item \textbf{Uniforme Bajo:} $a = \pm 20$ niveles de intensidad.
+        \item \textbf{Uniforme Medio:} $a = \pm 50$ niveles de intensidad.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Filtros Espaciales y Formulación del Filtro Bilateral}
+Se aplicaron tres filtros espaciales con dos tamaños de kernel ($3\times 3$ y $7\times 7$):
+\begin{enumerate}
+    \item \textbf{Filtro Gaussiano (\texttt{cv2.GaussianBlur}):} Filtro lineal isotrópico separable con pesos espaciales basados en la distribución normal.
+    \item \textbf{Filtro de Mediana (\texttt{cv2.medianBlur}):} Filtro no lineal de estadística de orden que sustituye el píxel central por la mediana del vecindario.
+    \item \textbf{Filtro Bilateral (\texttt{cv2.bilateralFilter}):} Filtro no lineal de preservación de bordes propuesto por Tomasi y Manduchi~\cite{tomasi1998}, cuya respuesta se define por:
+    \begin{equation}
+        I_{bilateral}(x) = \frac{1}{W_p} \sum_{x_i \in \Omega} I(x_i) \cdot \exp\left(-\frac{\|x_i - x\|^2}{2\sigma_s^2}\right) \cdot \exp\left(-\frac{|I(x_i) - I(x)|^2}{2\sigma_r^2}\right)
+        \label{eq:bilateral}
+    \end{equation}
+    donde el primer término gaussiano pondera la proximidad en el dominio espacial ($\sigma_s$), mientras que el segundo pondera la similitud fotométrica en el dominio de rango ($\sigma_r$).
+\end{enumerate}
+
+\subsection{Matrices Visuales de 12 Subplots}
+Para cada tipo de ruido se generó una matriz gráfica estructurada en 3 filas (Filtros: Gaussiano, Mediana, Bilateral) por 4 columnas ($3\times 3$ Bajo, $3\times 3$ Medio, $7\times 7$ Bajo, $7\times 7$ Medio). Los umbrales de Canny se mantuvieron estrictamente constantes en $T_{bajo} = 50.0$ y $T_{alto} = 130.0$ para asegurar la validez metodológica de la comparación.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{Images/matriz_12_canny_poisson.png}
+    \caption{Matriz de 12 subplots evaluando el detector Canny bajo Ruido de Poisson. Con kernel $3\times 3$ y ruido medio, la proliferación de bordes falsos satura el mapa. Con kernel $7\times 7$ el filtro Bilateral retiene con nitidez las cúpulas y agujas de la catedral.}
+    \label{fig:matriz_poisson}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.98\linewidth]{Images/matriz_12_canny_uniforme.png}
+    \caption{Matriz de 12 subplots evaluando el detector Canny bajo Ruido Uniforme. Se aprecia la superioridad del filtro de mediana en la eliminación del ruido uniforme y la retención estructural del filtro bilateral en $7\times 7$.}
+    \label{fig:matriz_uniforme}
+\end{figure}
+
+\subsection{Evaluación Cuantitativa de Desempeño}
+Para evaluar objetivamente la calidad de los bordes detectados frente a la referencia limpia ($E_{ref}$ obtenida de la imagen original sin ruido con Canny $50/130$), se implementó una métrica de coincidencia con tolerancia espacial de radio $r=2$ píxeles mediante dilatación morfológica. Esto permite clasificar como Verdadero Positivo ($TP$) a aquellos píxeles de borde detectados que sufrieron pequeños desplazamientos subpíxel producto del suavizado espacial. Se computaron la Densidad de Bordes (\%), Precisión, Recall, F1-Score, PSNR (dB) y SSIM.
+
+\begin{table}[H]
+\centering
+\caption{Métricas cuantitativas de filtrado y detección Canny bajo las 24 configuraciones experimentales.}
+\label{tab:metricas_canny}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{llllcccccc}
+\toprule
+\textbf{Ruido} & \textbf{Nivel} & \textbf{Filtro} & \textbf{Kernel} & \textbf{PSNR (dB)} & \textbf{SSIM} & \textbf{Densidad (\%)} & \textbf{Precisión} & \textbf{Recall} & \textbf{F1-Score} \\
+\midrule
+Poisson & Bajo ($\lambda=80$) & Gaussiano & 3x3 & 26.12 & 0.7315 & 16.05 & 0.9242 & 0.9837 & 0.9530 \\
+Poisson & Medio ($\lambda=20$) & Gaussiano & 3x3 & 23.39 & 0.5212 & 36.13 & 0.4624 & 0.9981 & 0.6321 \\
+Poisson & Bajo ($\lambda=80$) & Gaussiano & 7x7 & 23.90 & 0.7558 & 9.19 & 0.9984 & 0.7953 & 0.8853 \\
+Poisson & Medio ($\lambda=20$) & Gaussiano & 7x7 & 23.20 & 0.6403 & 10.68 & 0.9795 & 0.8564 & 0.9139 \\
+Poisson & Bajo ($\lambda=80$) & Mediana & 3x3 & 24.44 & 0.6715 & 15.61 & 0.9037 & 0.9780 & 0.9394 \\
+Poisson & Medio ($\lambda=20$) & Mediana & 3x3 & 21.87 & 0.4521 & 31.92 & 0.4903 & 0.9947 & 0.6568 \\
+Poisson & Bajo ($\lambda=80$) & Mediana & 7x7 & 22.05 & 0.6654 & 7.36 & 0.9953 & 0.6561 & 0.7908 \\
+Poisson & Medio ($\lambda=20$) & Mediana & 7x7 & 21.42 & 0.5320 & 10.20 & 0.9630 & 0.7987 & 0.8732 \\
+Poisson & Bajo ($\lambda=80$) & Bilateral & 3x3 & 26.78 & 0.6983 & 22.72 & 0.6946 & 0.9948 & 0.8180 \\
+Poisson & Medio ($\lambda=20$) & Bilateral & 3x3 & 19.53 & 0.3710 & 37.24 & 0.4629 & 0.9999 & 0.6328 \\
+Poisson & Bajo ($\lambda=80$) & Bilateral & 7x7 & 25.23 & 0.8066 & 10.36 & 0.9990 & 0.8333 & 0.9087 \\
+Poisson & Medio ($\lambda=20$) & Bilateral & 7x7 & 23.73 & 0.6355 & 15.53 & 0.9344 & 0.9577 & \textbf{0.9459} \\
+\midrule
+Uniforme & Bajo ($a=\pm 20$) & Gaussiano & 3x3 & 26.97 & 0.7982 & 14.12 & 0.9924 & 0.9745 & 0.9834 \\
+Uniforme & Medio ($a=\pm 50$) & Gaussiano & 3x3 & 24.40 & 0.5533 & 35.46 & 0.4519 & 0.9971 & 0.6219 \\
+Uniforme & Bajo ($a=\pm 20$) & Gaussiano & 7x7 & 24.06 & 0.7793 & 8.77 & 0.9997 & 0.7654 & 0.8670 \\
+Uniforme & Medio ($a=\pm 50$) & Gaussiano & 7x7 & 23.55 & 0.6575 & 9.66 & 0.9954 & 0.8189 & 0.8986 \\
+Uniforme & Bajo ($a=\pm 20$) & Mediana & 3x3 & 25.05 & 0.6930 & 13.65 & 0.9610 & 0.9580 & 0.9595 \\
+Uniforme & Medio ($a=\pm 50$) & Mediana & 3x3 & 22.14 & 0.4302 & 35.14 & 0.4510 & 0.9951 & 0.6207 \\
+Uniforme & Bajo ($a=\pm 20$) & Mediana & 7x7 & 22.13 & 0.6725 & 6.78 & 0.9980 & 0.6247 & 0.7684 \\
+Uniforme & Medio ($a=\pm 50$) & Mediana & 7x7 & 21.64 & 0.5319 & 9.14 & 0.9347 & 0.7291 & 0.8192 \\
+Uniforme & Bajo ($a=\pm 20$) & Bilateral & 3x3 & \textbf{30.21} & \textbf{0.8038} & 15.08 & 0.9832 & 0.9889 & \textbf{0.9860} \\
+Uniforme & Medio ($a=\pm 50$) & Bilateral & 3x3 & 21.87 & 0.4408 & 37.33 & 0.4549 & 0.9999 & 0.6253 \\
+Uniforme & Bajo ($a=\pm 20$) & Bilateral & 7x7 & 25.33 & 0.8207 & 9.32 & 0.9998 & 0.7850 & 0.8794 \\
+Uniforme & Medio ($a=\pm 50$) & Bilateral & 7x7 & 24.66 & 0.6611 & 12.57 & 0.9891 & 0.9211 & \textbf{0.9539} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Discusión Técnica: Por qué el Filtro Bilateral Preserva Bordes y Cuándo Falla}
+Los datos experimentales de la Tabla~\ref{tab:metricas_canny} permiten extraer conclusiones técnicas concluyentes:
+\begin{enumerate}
+    \item \textbf{Mecanismo de Preservación de Bordes:} En regiones homogéneas, $|I(x_i) - I(x)| \approx 0$, con lo cual el término de rango $f_r \to 1$ y el filtro bilateral se comporta idénticamente a un suavizador gaussiano clásico. No obstante, en la frontera de un contorno o borde real, la diferencia fotométrica supera ampliamente la dispersión de rango ($|I(x_i) - I(x)| \gg \sigma_r$), anulando la contribución de los píxeles situados al otro lado de la frontera ($f_r \to 0$). De este modo, no existe mezcla espectral entre objetos adyacentes y el gradiente espacial perpendicular al borde permanece intacto. Esto explica por qué el filtro Bilateral $7\times 7$ alcanza el F1-Score más alto bajo ruido severo (0.9459 en Poisson Medio y 0.9539 en Uniforme Medio).
+    \item \textbf{Condiciones de Fallo del Filtro Bilateral:}
+    \begin{itemize}
+        \item \emph{Ruido de alta amplitud o impulsivo:} Si el ruido introduce picos aislados de intensidad cuya amplitud sobrepasa $\sigma_r$, el filtro los interpreta como bordes legítimos y los preserva en lugar de eliminarlos. Esto se evidencia claramente en la combinación Bilateral $3\times 3$ con ruido medio, donde la densidad de bordes se dispara al 37.24\% y la precisión cae a 0.46.
+        \item \emph{Artefacto de escalonamiento (Staircasing):} Al anular selectivamente las pendientes intermedias, los gradientes continuos y suaves tienden a descomponerse en mesetas planas discretas delimitadas por bordes artificiales escalonados.
+        \item \emph{Costo computacional no separable:} A diferencia de la convolución gaussiana que es matemáticamente separable en dos pasos unidimensionales de complejidad $O(2k)$, el filtro bilateral no es separable en el caso general, demandando una complejidad de $O(k^2)$ operaciones no lineales por píxel.
+    \end{itemize}
+    \item \textbf{El Trade-off Espacial del Kernel:} Aumentar el tamaño del kernel de $3\times 3$ a $7\times 7$ es indispensable bajo ruido severo para reducir falsos positivos (la densidad desciende de $\approx 36\%$ a $\approx 10\%$). Sin embargo, en filtros lineales como el Gaussiano, este ensanchamiento del kernel acarrea un emborronamiento que degrada el Recall (cae a 0.79 en Poisson Bajo), desplazando la localización subpíxel del borde.
+\end{enumerate}
