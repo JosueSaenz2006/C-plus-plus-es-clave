@@ -1,0 +1,107 @@
+\section{Parte 3: Operaciones Morfológicas en Imágenes Médicas}
+
+\subsection{Selección y Procedencia Criptográfica de Estudios Clínicos Reales}
+Para dar estricto cumplimiento a la consigna docente de evitar imágenes sintéticas y emplear tres estudios clínicos reales en escala de grises correspondientes a radiografía, angiografía y tomografía, se obtuvieron tres imágenes biomédicas verificables de fuentes académicas de acceso abierto (Wikimedia Commons / OpenStax), cuyas características y hashes SHA-256 se detallan en la Tabla~\ref{tab:imagenes_medicas}.
+
+\begin{table}[H]
+\centering
+\caption{Manifiesto de procedencia e integridad criptográfica de las imágenes médicas reales analizadas.}
+\label{tab:imagenes_medicas}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lllll}
+\toprule
+\textbf{Estudio} & \textbf{Modalidad Clínica} & \textbf{Fuente / Autor} & \textbf{Licencia} & \textbf{Hash SHA-256 (PNG 512$\times$512)} \\
+\midrule
+Radiografía de Tórax & Proyección Posteroanterior (PA) & Dr. Mikael Häggström & CC0 1.0 Universal & \texttt{dc5f0df33524599bef7acbd55e4aacf5...} \\
+Angiografía Coronaria & Fluoroscopía por Cateterismo & OpenStax College & CC BY 3.0 & \texttt{8a50ce084ec83c8847fd3785ec97911f...} \\
+Tomografía Axial & Corte Axial Pulmonar (CT) & Ptrump16 & CC BY-SA 4.0 & \texttt{266371de0797b5723266e84de1bb0c76...} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Justificación del Elemento Estructurante Elíptico (\texttt{cv2.MORPH\_ELLIPSE})}
+Las estructuras anatómicas humanas (árbol bronquial, parénquima pulmonar, vasos coronarios, costillas y arcos aórticos) presentan geometrías con curvatura suave y variación continua de orientación espacial. 
+
+El uso de un elemento estructurante rectangular (\texttt{cv2.MORPH\_RECT}) introduce una anisotropía ortogonal artificial que deforma las ramas vasculares oblicuas y produce facetas cuadradas en las transiciones de intensidad. Por el contrario, el elemento estructurante elíptico (\texttt{cv2.MORPH\_ELLIPSE}) proporciona una aproximación discreta de un disco circular euclídeo, garantizando que tanto la dilatación como la erosión morfológica actúen de manera isótropa en todas las direcciones del plano.
+
+\subsection{Transformaciones Morfológicas y Ecuación de Realce de Hassanpour}
+Para cada estudio se implementaron las siguientes operaciones morfológicas bajo tres tamaños de escala ($5\times 5$, $15\times 15$ y $37\times 37$ píxeles, según las recomendaciones de la literatura médica especializada~\cite{hassanpour2015}):
+\begin{enumerate}
+    \item \textbf{Erosión ($f \ominus B$):} Reduce los componentes brillantes y expande estructuras oscuras.
+    \item \textbf{Dilatación ($f \oplus B$):} Expande regiones de alta intensidad y atenúa valles oscuros.
+    \item \textbf{Transformada Top-Hat (White Top-Hat):} Extrae microestructuras convexas que son más brillantes que su vecindad local y de tamaño menor al elemento estructurante:
+    \begin{equation}
+        TH(f) = f - (f \circ B) = f - \Big((f \ominus B) \oplus B\Big)
+    \end{equation}
+    \item \textbf{Transformada Black-Hat (Bottom-Hat):} Extrae microestructuras cóncavas que son más oscuras que su entorno y de tamaño inferior a $B$:
+    \begin{equation}
+        BH(f) = (f \bullet B) - f = \Big((f \oplus B) \ominus B\Big) - f
+    \end{equation}
+    \item \textbf{Ecuación de Realce de Contraste:}
+    \begin{equation}
+        f_{realzada}(x, y) = f(x, y) + TH(f)(x, y) - BH(f)(x, y)
+    \end{equation}
+    \textbf{Control Aritmético de Desbordamiento:} Para impedir artefactos catastróficos de *overflow* o *underflow* debidos al formato \texttt{uint8} (donde $250 + 20 \to 14$ o $10 - 30 \to 236$), las matrices se proyectan a enteros con signo de 32 bits (\texttt{np.int32}) antes de computar la suma y resta, acotando el resultado en $[0, 255]$ mediante saturación estricta (\texttt{np.clip}).
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\linewidth]{Images/morfologia_operaciones_angiografia_coronaria.png}
+    \caption{Descomposición de operaciones morfológicas sobre Angiografía Coronaria (kernel elíptico $15\times 15$): (a) Original, (b) Erosión, (c) Dilatación, (d) Top-Hat aislando ramas luminales, (e) Black-Hat capturando valles oscuros, y (f) Imagen Realzada.}
+    \label{fig:operaciones_angiografia}
+\end{figure}
+
+\subsection{Impacto en la Binarización Automática de Otsu y Análisis Cuantitativo}
+Tras obtener la imagen realzada, se aplicó el algoritmo de umbralización óptima global de Otsu~\cite{otsu1979} tanto a la imagen original de línea base como a las tres versiones realzadas multiescala. Se calcularon el Contraste RMS ($\sigma_{intensidad}$), la Nitidez de Tenengrad ($\frac{1}{MN}\sum [G_x^2 + G_y^2]$), el umbral de corte óptimo $T_{Otsu}$ y la varianza inter-clase $\sigma_B^2 = \omega_0 \omega_1 (\mu_0 - \mu_1)^2$.
+
+\begin{table}[H]
+\centering
+\caption{Métricas objetivas de realce morfológico y segmentación de Otsu en las tres modalidades médicas.}
+\label{tab:metricas_morfologia}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lllccccc}
+\toprule
+\textbf{Estudio Médico} & \textbf{Etapa de Procesamiento} & \textbf{Kernel} & \textbf{Contraste RMS} & \textbf{Nitidez Tenengrad} & \textbf{Umbral Otsu} & \textbf{Varianza $\sigma_B^2$} & \textbf{Ganancia Contraste (\%)} \\
+\midrule
+Radiografía de Tórax & Original (Línea Base) & N/A & 41.22 & 1620.71 & 126 & 1219.28 & 0.00\% \\
+Radiografía de Tórax & Realce Morfológico & 5x5 & 41.94 & 3429.80 & 126 & 1250.55 & +1.75\% \\
+Radiografía de Tórax & Realce Morfológico & 15x15 & 44.37 & 5066.05 & 125 & 1386.11 & +7.65\% \\
+Radiografía de Tórax & Realce Morfológico & 37x37 & \textbf{51.05} & \textbf{6416.46} & 124 & \textbf{1818.19} & \textbf{+23.86\%} \\
+\midrule
+Angiografía Coronaria & Original (Línea Base) & N/A & 61.77 & 10943.12 & 138 & 2705.87 & 0.00\% \\
+Angiografía Coronaria & Realce Morfológico & 5x5 & 63.85 & 21666.59 & 138 & 2875.75 & +3.36\% \\
+Angiografía Coronaria & Realce Morfológico & 15x15 & 70.49 & 30432.69 & 140 & 3518.97 & +14.12\% \\
+Angiografía Coronaria & Realce Morfológico & 37x37 & \textbf{75.15} & \textbf{34517.45} & 142 & \textbf{4042.96} & \textbf{+21.66\%} \\
+\midrule
+Tomografía Axial & Original (Línea Base) & N/A & 71.36 & 17771.00 & 100 & 4796.28 & 0.00\% \\
+Tomografía Axial & Realce Morfológico & 5x5 & 75.92 & 38799.35 & 100 & 5099.64 & +6.38\% \\
+Tomografía Axial & Realce Morfológico & 15x15 & 80.57 & 45042.58 & 100 & 5696.58 & +12.90\% \\
+Tomografía Axial & Realce Morfológico & 37x37 & \textbf{83.90} & \textbf{45855.79} & 96 & \textbf{6147.95} & \textbf{+17.57\%} \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Images/morfologia_multiescala_tomografia_torax.png}
+    \caption{Comparativa multiescala de realce morfológico y segmentación de Otsu en Tomografía Axial Computarizada. Las columnas ilustran: (1) Imagen original de referencia, (2) Imagen realzada multiescala, (3) Binarización Otsu sobre imagen original, y (4) Binarización Otsu sobre imagen realzada. Se aprecia la definición progresiva de la pared torácica y la trama broncovascular.}
+    \label{fig:multiescala_ct}
+\end{figure}
+
+\subsection{Discusión Clínica Crítica y Delimitación Diagnóstica}
+El análisis cuantitativo de la Tabla~\ref{tab:metricas_morfologia} evidencia una elevación sustancial y monótona en el contraste RMS y la nitidez de Tenengrad a medida que el elemento estructurante aumenta su radio:
+\begin{itemize}
+    \item \textbf{Kernel $5\times 5$:} Actúa principalmente sobre texturas locales de alta frecuencia y microgránulos de ruido. La ganancia en contraste es discreta ($+1.75\%$ a $+6.38\%$), resultando insuficiente para desconectar ramificaciones vasculares en angiografía.
+    \item \textbf{Kernel $15\times 15$:} Proporciona el balance diagnóstico óptimo. La nitidez de Tenengrad se triplica en angiografía (de $10\,943$ a $30\,432$) y la varianza inter-clase de Otsu se eleva significativamente, permitiendo una segmentación binaria limpia y continua de los vasos coronarios principales y secundarios sin fusionar ramas adyacentes.
+    \item \textbf{Kernel $37\times 37$:} Logra la máxima ganancia de contraste global ($+23.86\%$ en radiografía y $+21.66\%$ en angiografía). Sin embargo, introduce un efecto colateral de sobre-realce: en las fronteras de alto contraste (como las costillas sobre el campo pulmonar en radiografía), se generan halos luminosos artificiales que pueden ensanchar falsamente el grosor óseo aparente.
+\end{itemize}
+
+\textbf{ADVERTENCIA CLÍNICA Y LÍMITES DEL SISTEMA:}
+\begin{quote}
+\itshape
+Se establece categóricamente que una segmentación morfológica binaria obtenida por umbralización matemática \textbf{NO equivale bajo ningún concepto a un diagnóstico médico ni a la detección confirmada de una anomalía patológica}. 
+
+Una región binarizada en blanco únicamente indica que un conjunto conexo de píxeles superó el criterio estadístico de varianza inter-clase de Otsu tras el realce morfológico. En radiografías de tórax, una opacidad aislada puede corresponder indistintamente a una sobreproyección de la clavícula, un nódulo granulomatoso benigno, una masa tumoral activa o un artefacto del detector radiológico. La confirmación clínica requiere estudios multimodales, unidades Hounsfield calibradas en DICOM, evaluación por radiólogos certificados y correlación histopatológica.
+\end{quote}

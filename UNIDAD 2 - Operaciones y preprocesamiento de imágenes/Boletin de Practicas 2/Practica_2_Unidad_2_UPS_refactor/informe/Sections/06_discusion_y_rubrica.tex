@@ -1,0 +1,74 @@
+\section{Matriz de Verificación de Rúbrica y Trazabilidad}
+
+Para verificar de forma transparente el cumplimiento de las directrices académicas oficiales de la Unidad~2, la Tabla~\ref{tab:trazabilidad_rubrica} presenta la correspondencia explícita entre cada criterio de evaluación, su código de retroalimentación de rúbrica, la implementación en el código fuente, la prueba física o computacional ejecutada y la evidencia generada.
+
+\begin{table}[H]
+\centering
+\caption{Matriz de trazabilidad y verificación formal frente a la rúbrica oficial de la Unidad 2.}
+\label{tab:trazabilidad_rubrica}
+\resizebox{\linewidth}{!}{%
+\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{2.5cm}>{\raggedright\arraybackslash}p{3.4cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{3.4cm}>{\centering\arraybackslash}p{1.4cm}>{\raggedright\arraybackslash}p{4.8cm}}
+\toprule
+\textbf{Criterio y Código} & \textbf{Implementación} & \textbf{Prueba Ejecutada} & \textbf{Evidencia} & \textbf{Estado} & \textbf{Observación / Pendiente} \\
+\midrule
+\textbf{1. Segmentación y Álgebra C++}\newline(\texttt{ERR\_CPP\_MASK}) &
+\texttt{Procesamiento.}\allowbreak\texttt{cpp},\newline\texttt{Principal.cpp} &
+Suite CTest (\texttt{T01} a \texttt{T10}) y ejecución \texttt{--sin-ventanas} &
+\texttt{textura.avi},\newline\texttt{textura\_}\allowbreak\texttt{resultado.png},\newline\texttt{canales\_alfa\_*.png} &
+\textbf{PASS} &
+Pruebas matemáticas 100\% superadas. Grabación sintética y capturas generadas. Demostración en webcam física lista para registro presencial del estudiante. \\
+\midrule
+\textbf{2. Ruido y Filtros en Python}\newline(\texttt{ERR\_NOISE\_FILTERS}) &
+\texttt{ejecutar\_}\allowbreak\texttt{canny.py},\newline\texttt{Parte2\_Canny.}\allowbreak\texttt{ipynb} &
+Inyección de Poisson y Uniforme; filtrado Gauss, Mediana y Bilateral ($3\times 3$, $7\times 7$) &
+\texttt{metricas\_canny.}\allowbreak\texttt{csv}\newline(24 configuraciones con PSNR y SSIM) &
+\textbf{PASS} &
+Semilla determinista 2026. Cumplimiento exhaustivo de los dos ruidos y los tres filtros espaciales requeridos. \\
+\midrule
+\textbf{3. Matriz Visual de Canny}\newline(\texttt{ERR\_CANNY\_MATRIX}) &
+\texttt{ejecutar\_}\allowbreak\texttt{canny.py},\newline\texttt{Parte2\_Canny.}\allowbreak\texttt{ipynb} &
+Generación de matrices de 12 subplots ($3\times 4$) con umbrales fijos &
+\texttt{matriz\_12\_canny\_}\allowbreak\texttt{poisson.png},\newline\texttt{matriz\_12\_canny\_}\allowbreak\texttt{uniforme.png} &
+\textbf{PASS} &
+Estructura exacta: 3 Filtros $\times$ [3x3 Bajo, 3x3 Medio, 7x7 Bajo, 7x7 Medio]. Umbrales constantes $T_l=50$, $T_h=130$. \\
+\midrule
+\textbf{4. Morfología Médica}\newline(\texttt{ERR\_MORPHOLOGY}) &
+\texttt{ejecutar\_}\allowbreak\texttt{morfologia.py},\newline\texttt{Parte3\_}\allowbreak\texttt{Morfologia.ipynb} &
+Erosión, Dilatación, Top-Hat, Black-Hat y Realce en 3 estudios $\times$ 3 kernels elípticos &
+\texttt{metricas\_}\allowbreak\texttt{morfologia.csv},\newline 6 figuras comparativas multiescala &
+\textbf{PASS} &
+Aritmética en \texttt{np.int32} para prevención total de desbordamiento. 3 imágenes reales con licencia CC y hashes SHA-256. \\
+\midrule
+\textbf{5. Análisis Clínico y Discusión}\newline(\texttt{ERR\_ANALYSIS}) &
+Secciones IV, V y Cuadernos Jupyter &
+Evaluación cuantitativa y cualitativa de degradación, binarización Otsu y límites diagnósticos &
+Tablas numéricas en informe y celdas Markdown en ambos cuadernos &
+\textbf{PASS} &
+Discusión técnica fundamentada con citas bibliográficas. Advertencia explícita sobre no equivalencia entre segmentación y patología. \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+\subsection{Registro de Video Demostrativo de la Parte 1}
+La aplicación C++ implementa la funcionalidad nativa de grabación mediante la tecla \texttt{g}, almacenando secuencias de video con códec MJPG en la carpeta \texttt{grabaciones/}.
+
+Para la validación automatizada en entornos de integración continua y evaluación sin hardware de cámara conectado, se generó la evidencia sintética reproducible:
+\begin{itemize}
+    \item \textbf{Video de Reemplazo de Textura Dinámica:} \texttt{parte1\_cpp/resultados\_cpp/textura.avi} (90 cuadros, resolución $640\times 480$, 30 FPS).
+    \item \textbf{Video de Modulación de Canales ($\alpha$):} \texttt{parte1\_cpp/resultados\_cpp/canales.avi} (90 cuadros, resolución $640\times 480$, 30 FPS).
+    \item \textbf{Video de Lienzo Docente de Bordes:} \texttt{parte1\_cpp/resultados\_cpp/bordes.avi} (90 cuadros, resolución $1792\times 672$, 30 FPS).
+\end{itemize}
+
+\textbf{Enlace para la Demostración en Vivo con Cámara Web Física:}
+\begin{center}
+\fbox{
+\begin{minipage}{0.85\linewidth}
+\centering
+\textbf{Video de Demostración Presencial con Cámara Web (Josué Sáenz Arias):}\\[2mm]
+\url{https://youtu.be/PENDIENTE_GRABACION_FISICA_ESTUDIANTE}\\[2mm]
+\small\itshape (El estudiante puede registrar su video en vivo pulsando la tecla 'g' frente a la cámara web conectada y subir el archivo AVI resultante a YouTube o Google Drive, actualizando este enlace antes de la entrega final el 13 de noviembre de 2026).
+\end{minipage}
+}
+\end{center}

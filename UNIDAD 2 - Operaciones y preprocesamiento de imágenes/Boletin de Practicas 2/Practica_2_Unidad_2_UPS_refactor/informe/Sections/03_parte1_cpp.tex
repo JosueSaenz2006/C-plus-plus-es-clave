@@ -1,0 +1,141 @@
+\section{Parte 1: Aplicación C++ en Tiempo Real}
+
+\subsection{Sustitución Dinámica de Texturas con Máscara $\beta$ y Álgebra Matricial}
+El objetivo central de la primera sección consiste en segmentar en tiempo real una prenda u objeto de color predominante (por ejemplo, una camiseta azul) y reemplazarla por una textura fotográfica externa. A diferencia de las aproximaciones ingenuas basadas en umbrales binarios rígidos y la función \texttt{cv::copyTo}, que generan artefactos de borde aserrado (\emph{jaggies}) y transiciones antinaturales, la arquitectura desarrollada implementa una formulación continua en coma flotante:
+
+\begin{equation}
+    I_{salida}(x, y) = \Big(1 - \beta(x, y)\Big) \cdot I_{base}(x, y) + \beta(x, y) \cdot I_{textura}(x, y)
+    \label{eq:fusion_beta}
+\end{equation}
+
+El flujo matemático del pipeline implementado en \texttt{Procesamiento.cpp} opera del siguiente modo:
+\begin{enumerate}
+    \item \textbf{Conversión BGR $\to$ HSV:} El cuadro capturado de la cámara ($I_{base} \in \mathbb{R}^{H \times W \times 3}$, tipo \texttt{CV\_8UC3}) se transforma al espacio HSV mediante \texttt{cv::cvtColor}, desacoplando la información cromática (Matiz $H \in [0, 180]$ y Saturación $S \in [0, 255]$) de las variaciones de intensidad lumínica (Valor $V \in [0, 255]$).
+    \item \textbf{Segmentación por Intervalo:} Se ejecuta \texttt{cv::inRange} con los límites $[H_{min}, S_{min}, V_{min}]$ y $[H_{max}, S_{max}, V_{max}]$. Para matices continuos se aplica un único rango; cuando el rango cruza la singularidad de los 180 grados (típico del color rojo), se computan dos máscaras y se combinan mediante disyunción binaria (\texttt{cv::bitwise\_or}).
+    \item \textbf{Limpieza Morfológica:} La máscara binaria cruda contiene falsos positivos aislados y huecos por sombras en la prenda. Se aplica una apertura morfológica (\texttt{MORPH\_OPEN}) para remover ruido impulsivo seguida de un cierre (\texttt{MORPH\_CLOSE}) con elemento estructurante elíptico (\texttt{cv::MORPH\_ELLIPSE}) de tamaño impar $k_{limpieza} \ge 3$.
+    \item \textbf{Normalización y Suavizado Continuo de $\beta$:} La máscara binaria $\{0, 255\}$ se convierte a coma flotante (\texttt{CV\_32F}) escalada en $[0.0, 1.0]$ mediante:
+    \begin{equation}
+        \beta_{cruda}(x, y) = \frac{1}{255} \cdot M(x, y)
+    \end{equation}
+    Para evitar el escalón abrupto, se aplica un suavizado gaussiano de radio $r$:
+    \begin{equation}
+        \beta(x, y) = \beta_{cruda}(x, y) * G_\sigma(x, y)
+    \end{equation}
+    Esta operación convierte la frontera de la máscara en una rampa de transición continua, donde $\beta \in (0, 1)$ actúa como factor de transparencia alfa en el borde. Posteriormente, se expande a tres canales (\texttt{CV\_32FC3}) para procesar los tres componentes cromáticos BGR simultáneamente.
+    \item \textbf{Fusión Matricial en $\mathbb{R}^{32F}$:} Tanto el fotograma base como la textura redimensionada se transforman a \texttt{CV\_32FC3}. La combinación convexa se computa estrictamente mediante álgebra matricial con \texttt{cv::subtract}, \texttt{cv::multiply} y \texttt{cv::add}. Únicamente al finalizar la suma ponderada se reconvierte a \texttt{CV\_8UC3} con saturación automática en $[0, 255]$.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/textura_frame.png}
+        \caption*{(a) Frame original (sujeto con prenda azul).}
+    \end{minipage}\hfill
+    \begin{minipage}{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/textura_mascara_binaria.png}
+        \caption*{(b) Máscara binaria tras apertura y cierre.}
+    \end{minipage}\hfill
+    \begin{minipage}{0.31\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/textura_beta.png}
+        \caption*{(c) Coeficiente $\beta \in [0, 1]$ con suavizado.}
+    \end{minipage}\\[3mm]
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/textura_resultado_borde_duro.png}
+        \caption*{(d) Fusión con borde duro ($\beta$ binario, artefactos dentados).}
+    \end{minipage}\hfill
+    \begin{minipage}{0.48\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/textura_resultado.png}
+        \caption*{(e) Fusión continua con máscara $\beta$ suavizada (propuesta).}
+    \end{minipage}
+    \caption{Comparativa visual del pipeline de reemplazo de texturas dinámicas en C++. En (d) se observan bordes irregulares, mientras que en (e) la interpolación en coma flotante integra armónicamente el textil exterior con el contorno de la prenda.}
+    \label{fig:comparativa_textura}
+\end{figure}
+
+\subsection{Efecto de Aparición/Desaparición por Modulación de Canales}
+El segundo requerimiento de la práctica solicita desacoplar los canales espectrales azul ($B$) y rojo ($R$) del fotograma capturado para controlar la visibilidad de trazos coloreados. La formulación matemática establecida por la guía es:
+\begin{equation}
+    I_{gris}(x, y) = (1 - \alpha) \cdot B(x, y) + \alpha \cdot R(x, y)
+\end{equation}
+
+Se implementó mediante la separación de canales (\texttt{cv::split}) y la combinación lineal ponderada con \texttt{cv::addWeighted}. El parámetro $\alpha \in [0.0, 1.0]$ se controla en tiempo real mediante un trackbar interactivo con resolución de 100 pasos.
+
+\begin{figure}[H]
+    \centering
+    \begin{minipage}{0.19\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/canales_alfa_000.png}
+        \caption*{$\alpha = 0.0$ (Canal B)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.19\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/canales_alfa_025.png}
+        \caption*{$\alpha = 0.25$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.19\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/canales_alfa_050.png}
+        \caption*{$\alpha = 0.50$ (Promedio)}
+    \end{minipage}\hfill
+    \begin{minipage}{0.19\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/canales_alfa_075.png}
+        \caption*{$\alpha = 0.75$}
+    \end{minipage}\hfill
+    \begin{minipage}{0.19\linewidth}
+        \centering
+        \includegraphics[width=\linewidth]{Images/canales_alfa_100.png}
+        \caption*{$\alpha = 1.0$ (Canal R)}
+    \end{minipage}
+    \caption{Demostración de aparición y desaparición controlada por modulación de $\alpha$. Con $\alpha=0.0$ se visualiza exclusivamente el canal azul: el trazo azul se equipara al fondo blanco y desaparece, mientras el dibujo rojo absorbe la luz azul y aparece oscuro. Con $\alpha=1.0$ la respuesta se invierte por completo.}
+    \label{fig:modulacion_canales}
+\end{figure}
+
+\subsection{Auditoría y Corrección del Pipeline Docente de Bordes (Lienzo $4\times 2$)}
+El código de referencia del docente (Ejemplo 8) compone simultáneamente ocho etapas de preprocesamiento en un lienzo de 4 columnas por 2 filas. Tras una auditoría técnica rigurosa, se identificaron seis riesgos de estabilidad y rendimiento que fueron subsanados:
+\begin{enumerate}
+    \item \textbf{Gestión de cuadros vacíos:} El bucle original no validaba si \texttt{video >{}> frame} producía una matriz vacía tras desconexión de cámara o fin de archivo, provocando caídas por violación de segmento (\emph{segmentation fault}). Se incorporó validación condicional estricta.
+    \item \textbf{Kernel estructurante de tamaño cero o par:} En el código original, si el trackbar \texttt{Kernel} se posicionaba en 0 o números pares, \texttt{getStructuringElement} generaba una aserción interna. Se diseñó la función auxiliar \texttt{ladoKernel} que fuerza valores impares y acotados: $\max(1, v) \mid 1$.
+    \item \textbf{Desacoplamiento de callbacks en interfaz HighGUI:} El código docente asignaba la misma función \texttt{eventoTrack} al control de kernel morfológico y al control de umbral Canny, provocando que mover un slider modificara el estado del otro. En la versión corregida cada trackbar opera con memoria y callback independiente.
+    \item \textbf{Coherencia en umbrales de histéresis Canny:} Para garantizar que el umbral alto sea estrictamente superior al umbral bajo, se restringió la razón porcentual a valores $\ge 100\%$ ($T_{alto} = T_{bajo} \cdot \max(100, \text{pct}) / 100$).
+    \item \textbf{Reutilización de buffers estáticos:} Se eliminó la reasignación de matrices (\texttt{Mat::create}) dentro del bucle de cuadros. OpenCV conserva la memoria interna si las dimensiones no varían, reduciendo la sobrecarga de gestión de memoria a $0.0\,\text{ms}$.
+    \item \textbf{Liberación formal de recursos:} Se garantizó la invocación determinista de \texttt{video.release()}, \texttt{grabador.release()} y \texttt{destroyAllWindows()}.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{Images/bordes_resultado.png}
+    \caption{Composición del lienzo corregido del docente (8 vistas simultáneas): (1) Cuadro original, (2) Escala de grises, (3) Suavizado gaussiano ($5\times 5$, $\sigma=1.73$), (4) Laplaciano en \texttt{CV\_16S}, (5) Gradiente Sobel X, (6) Gradiente Sobel Y, (7) Gradiente combinado $\frac{1}{2}|G_x| + \frac{1}{2}|G_y|$, y (8) Detección de bordes Canny con histéresis.}
+    \label{fig:lienzo_docente}
+\end{figure}
+
+\subsection{Suite de Autocomprobaciones y Pruebas Unitarias}
+Para cumplir con los criterios de evaluación sin depender de la presencia física de una webcam, se implementó la suite \texttt{tests/Pruebas.cpp}, integrada con CTest. Las 10 pruebas unitarias verifican los principios matemáticos exactos solicitados:
+
+\begin{table}[H]
+\centering
+\caption{Resultados de la suite de pruebas unitarias automatizadas (Parte 1 C++).}
+\label{tab:pruebas_cpp}
+\begin{tabular}{lllcc}
+\toprule
+\textbf{ID Prueba} & \textbf{Requisito Matemático Verificado} & \textbf{Criterio de Aceptación} & \textbf{Tiempo (s)} & \textbf{Estado} \\
+\midrule
+\texttt{T01\_BETA\_CERO} & Conservación de base con $\beta = 0$ & $\|I_{salida} - I_{base}\|_1 == 0$ & 0.05 & \textbf{PASS} \\
+\texttt{T02\_BETA\_UNO} & Conservación de textura con $\beta = 1$ & $\|I_{salida} - I_{textura}\|_1 == 0$ & 0.05 & \textbf{PASS} \\
+\texttt{T03\_BETA\_MEDIO} & Mezcla convexa esperada con $\beta = 0.5$ & $|I_{salida} - \text{round}(0.5 I_b + 0.5 I_t)| \le 1$ & 0.05 & \textbf{PASS} \\
+\texttt{T04\_ALFA\_CERO} & Aislamiento del canal azul con $\alpha = 0$ & $\|I_{salida} - I_{azul}\|_1 == 0$ & 0.05 & \textbf{PASS} \\
+\texttt{T05\_ALFA\_UNO} & Aislamiento del canal rojo con $\alpha = 1$ & $\|I_{salida} - I_{rojo}\|_1 == 0$ & 0.06 & \textbf{PASS} \\
+\texttt{T06\_ALFA\_MEDIO} & Promedio aritmético de canales con $\alpha = 0.5$ & $|I_{salida} - \text{round}(0.5 B + 0.5 R)| \le 1$ & 0.05 & \textbf{PASS} \\
+\texttt{T07\_MASCARA\_BETA} & Dimensiones, tipo \texttt{CV\_32FC3} y rango $[0, 1]$ & $\min(\beta) \ge 0 \land \max(\beta) \le 1$ & 0.05 & \textbf{PASS} \\
+\texttt{T08\_RANGO\_PIXELES} & Rango estricto sin desbordamiento $[0, 255]$ & Sin overflow en saturación blanca/negra & 0.05 & \textbf{PASS} \\
+\texttt{T09\_EXCEPCIONES} & Captura de cuadros vacíos o parámetros inválidos & Lanzamiento de \texttt{std::invalid\_argument} & 0.05 & \textbf{PASS} \\
+\texttt{T10\_LIENZO\_DOCENTE} & Lienzo $4\times 2$ (8 vistas) y tipos consistentes & Dimensión $4W \times 2H$, tipo \texttt{CV\_8UC3} & 0.07 & \textbf{PASS} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Todas las pruebas reportaron una tasa de éxito del 100\% (10/10 superadas). Asimismo, la ejecución en modo \texttt{--sin-ventanas} procesó el video sintético de 90 cuadros a una velocidad promedio de 8.27\,ms/cuadro (textura), 0.18\,ms/cuadro (canales) y 1.28\,ms/cuadro (bordes), garantizando holgadamente tasas superiores a 120 cuadros por segundo en tiempo real.

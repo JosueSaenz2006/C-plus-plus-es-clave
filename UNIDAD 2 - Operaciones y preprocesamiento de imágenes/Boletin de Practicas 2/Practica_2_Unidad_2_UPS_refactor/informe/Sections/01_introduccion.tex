@@ -1,0 +1,16 @@
+\section{Introducción y Objetivos}
+
+El procesamiento digital de imágenes en sus etapas tempranas abarca un espectro continuo de transformaciones matemáticas sobre matrices bidimensionales, desde la manipulación puntual y algebraica en el espacio de color en tiempo real, hasta el filtrado espacial multiescala para la mitigación de perturbaciones estocásticas y el análisis topológico no lineal de morfología matemática~\cite{gonzalez2018}.
+
+La presente práctica académica se enmarca en la Unidad~2 de la asignatura Visión por Computador de la Universidad Politécnica Salesiana~\cite{guia_unidad2}, y persigue los siguientes objetivos formativos y científicos:
+\begin{enumerate}
+    \item \textbf{Desarrollo en entorno nativo C++17 y OpenCV:} Implementar una arquitectura modular y determinista para la sustitución dinámica de texturas en flujo de video continuo mediante segmentación en el espacio HSV, generación y normalización de una máscara continua $\beta \in [0.0, 1.0]$ en coma flotante de 32 bits (\texttt{CV\_32FC3}), y fusión algebraica matricial estricta vía \texttt{cv::multiply}, erradicando artefactos visuales de borde dentado (\emph{jaggies}) sin recurrir a copias booleanas crudas.
+    \item \textbf{Modulación de canales y efecto de aparición/desaparición:} Diseñar un mecanismo interactivo de control analógico para la combinación ponderada de los canales azul ($B$) y rojo ($R$):
+    \begin{equation}
+        I_{salida}(x, y) = (1 - \alpha) \cdot B(x, y) + \alpha \cdot R(x, y)
+    \end{equation}
+    permitiendo la revelación u ocultamiento gradual de marcas coloreadas en escala de grises al variar el parámetro $\alpha \in [0.0, 1.0]$.
+    \item \textbf{Corrección y robustecimiento del pipeline docente:} Analizar y refactorizar el código de referencia docente para la detección de bordes multiescala (8 vistas en lienzo $4\times 2$), subsanando fallos potenciales de desreferencia en cuadros vacíos, dimensiones nulas de kernels morfológicos, callbacks acoplados y desbalance en los umbrales del detector Canny.
+    \item \textbf{Evaluación cuantitativa del impacto del ruido en la detección de bordes:} Medir la degradación del detector óptimo de Canny~\cite{canny1986} ante la inyección de ruidos complejos no gausianos (Poisson y Uniforme) a dos niveles de intensidad, contrastando la eficacia reconstructiva de tres filtros espaciales (Gaussiano, Mediana y Bilateral~\cite{tomasi1998}) con elementos estructurantes de $3\times 3$ y $7\times 7$ a través de una matriz estricta de 12 configuraciones visuales y métricas de coincidencia espacial con tolerancia.
+    \item \textbf{Preprocesamiento morfológico y segmentación en imágenes médicas:} Emplear tres estudios clínicos reales en escala de grises (radiografía de tórax PA, angiografía coronaria fluoroscópica y tomografía computarizada axial de tórax) para aplicar transformaciones morfológicas de escala múltiple ($5\times 5$, $15\times 15$ y $37\times 37$) con elementos estructurantes elípticos, cuantificando la ganancia de contraste local y nitidez mediante la formulación de Hassanpour et al.~\cite{hassanpour2015} y su posterior impacto en la binarización automática de Otsu~\cite{otsu1979}.
+\end{enumerate}

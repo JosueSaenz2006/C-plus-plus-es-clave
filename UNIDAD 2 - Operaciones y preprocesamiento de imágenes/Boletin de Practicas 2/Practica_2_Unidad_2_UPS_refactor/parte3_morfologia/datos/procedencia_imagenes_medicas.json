@@ -1,0 +1,41 @@
+[
+  {
+    "id": "radiografia_torax",
+    "tipo": "Radiografía de Tórax PA (CXR)",
+    "archivo_original": "radiografia_torax_orig.jpg",
+    "sha256_original": "4cbbcf805291db949e4ff085ca3c7258b2823de21b2857ae684e6c91ff9a38a4",
+    "archivo_procesado": "radiografia_torax.png",
+    "sha256_procesado": "dc5f0df33524599bef7acbd55e4aacf53268a4748bd163d9a632b49c87756457",
+    "dimensiones": "512x512 uint8 escala de grises",
+    "fuente": "Wikimedia Commons / Dr. Mikael Häggström",
+    "licencia": "CC0 1.0 Universal Public Domain",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Normal_posteroanterior_%28PA%29_chest_radiograph_%28X-ray%29.jpg",
+    "descripcion": "Radiografía posteroanterior de tórax normal en proyección estándar de pie."
+  },
+  {
+    "id": "angiografia_coronaria",
+    "tipo": "Angiografía Coronaria por Cateterismo",
+    "archivo_original": "angiografia_coronaria_orig.jpg",
+    "sha256_original": "9ea6a267ebc827ab1826162b321239e415f03d2ef3fd4fc66e91c016c65f1393",
+    "archivo_procesado": "angiografia_coronaria.png",
+    "sha256_procesado": "8a50ce084ec83c8847fd3785ec97911f229f10e14ae2ae003d520196c1399b68",
+    "dimensiones": "512x512 uint8 escala de grises",
+    "fuente": "Wikimedia Commons / OpenStax College (Anatomy & Physiology)",
+    "licencia": "CC BY 3.0",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/5/53/2016_Occluded_Coronay_Arteries.jpg",
+    "descripcion": "Angiografía fluoroscópica con agente de contraste yodado que visualiza árbol arterial coronario."
+  },
+  {
+    "id": "tomografia_torax",
+    "tipo": "Tomografía Computarizada Axial de Tórax (CT)",
+    "archivo_original": "tomografia_torax_orig.jpg",
+    "sha256_original": "86a3bc18b92a177b3a06ddd20c1107c56b04a75fee8467a69c265d0771c888a5",
+    "archivo_procesado": "tomografia_torax.png",
+    "sha256_procesado": "266371de0797b5723266e84de1bb0c763b88fe210ce373df83c9b2fc67d910cf",
+    "dimensiones": "512x512 uint8 escala de grises",
+    "fuente": "Wikimedia Commons / Ptrump16",
+    "licencia": "CC BY-SA 4.0",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/4/4e/CT-Thorax-5.0-B70f-Lungs.jpg",
+    "descripcion": "Corte tomográfico axial de tórax en ventana pulmonar mostrando parénquima y bronquios."
+  }
+]
