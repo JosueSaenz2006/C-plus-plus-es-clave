@@ -74,6 +74,7 @@ Se abren la **vista 3D** (`Vista 3D`, ventana VTK de 1280×720: la salida del ef
 | Bilateral | 9 | Filtro 3: diámetro de la ventana (0 = apagado). Suaviza texturas y respeta los contornos fuertes |
 | Morfologia | 3 | Filtro 4: dilatación del trazo (1 = apagado). Grosor del lápiz |
 | Kernel DoG | 11 | Filtro propio: tamaño k del kernel de bordes (3 a 31). Más grande = trazos más gruesos y más cálculo |
+| Peso DoG | 10 | Peso g del kernel propio × 10 (1 a 50 = g de 0,1 a 5,0): h' = g·h. Con 10 el boceto es el original. Con g mayor la respuesta crece g veces: el trazo empieza en −E > τ/g y se oscurece antes |
 | Trazo | 1 | τ: respuesta mínima del kernel para dibujar. Súbalo si aparecen trazos de ruido |
 | Color | 0 | % de color de la escena bajo el trazo (0 = papel blanco) |
 
@@ -129,15 +130,16 @@ Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 seg
 ## App Android (Etapa 4)
 
 La carpeta `android/` es una app nativa:
-- **Interfaz en Java:** cámara Camera2, 4 vistas (estelas, original, original | estelas, etapas del boceto), modo eco o siluetas, los mismos controles que las barritas y un interruptor OpenCL. También muestra métricas por segundo y tiene un botón de benchmark.
+- **Interfaz en Java:** cámara Camera2, 4 vistas (estelas, original, original | estelas, etapas del boceto), modo eco o siluetas, los mismos controles que las barritas (incluido el peso del kernel DoG) y un interruptor OpenCL. También muestra métricas por segundo (ms, FPS, RAM, estado térmico y CPU del proceso, en % de un núcleo y del total) y tiene un botón de benchmark.
 - **Procesamiento:** ocurre en C++ por JNI. `EcoBoceto.cpp`, `Rendimiento.cpp` y `Utilidades.cpp` se compilan desde esta carpeta, sin copias.
 - **OpenCL:** la app no lo supone. Si el teléfono no tiene un dispositivo OpenCL, usa la CPU y lo dice.
 
 ```bash
 cd android
-JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug             # APK: app/build/outputs/apk/debug/app-debug.apk
-~/Android/Sdk/platform-tools/adb install -r -g app/build/outputs/apk/debug/app-debug.apk
-JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest # 9 pruebas instrumentadas (JNI y ciclo de vida)
+JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug             # un APK por ABI en app/build/outputs/apk/debug/
+~/Android/Sdk/platform-tools/adb install -r -g app/build/outputs/apk/debug/app-arm64-v8a-debug.apk   # teléfono ARM64
+#   emulador: app-x86_64-debug.apk; con las dos ABI: app-universal-debug.apk
+JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest # 11 pruebas instrumentadas (JNI, métricas y ciclo de vida)
 ```
 
 Antes hace falta `android/local.properties` con `sdk.dir` y `opencv.dir` (la carpeta `sdk` del OpenCV Android SDK 4.14). También hay que hacer en ese SDK el cambio a `proguard-android-optimize.txt` que indica el tutorial.
@@ -154,11 +156,11 @@ Versiones, arquitectura, métricas, capturas, diferencias con el escritorio y cu
 
 ```bash
 cd build
-ctest --output-on-failure        # 44 pruebas, no necesitan cámara, monitor ni internet
+ctest --output-on-failure        # 45 pruebas, no necesitan cámara, monitor ni internet
 ./pruebas.bin ./vision.bin       # tabla con esperado, observado y evidencia → pruebas_salida/reporte.md
 ```
 
-T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. T40–T44 prueban la capa nativa de la app Android (`ProcesadorAndroid`, compilada en el escritorio): misma salida que el núcleo, parámetros, historial, OpenCL con y sin dispositivo, errores, giro, crear y liberar sin fugas, y el benchmark de la app. Resultado de la última ejecución: **44 de 44 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan. Además pasan las **9 pruebas instrumentadas en Android** (emulador). El detalle está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
+T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. T40–T44 prueban la capa nativa de la app Android (`ProcesadorAndroid`, compilada en el escritorio): misma salida que el núcleo, parámetros, historial, OpenCL con y sin dispositivo, errores, giro, crear y liberar sin fugas, y el benchmark de la app. T45 prueba el peso del kernel DoG. Resultado de la última ejecución: **45 de 45 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan. Además pasan las **11 pruebas instrumentadas en Android** (emulador). El detalle está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 
 Con ASan, el driver de NVIDIA necesita `ASAN_OPTIONS=protect_shadow_gap=0` para que OpenCL arranque, y deja 183 bytes sin liberar al iniciarse, que se suprimen solo para su biblioteca: `echo leak:libnvidia-opencl.so > /tmp/lsan.supp` y luego `LSAN_OPTIONS=suppressions=/tmp/lsan.supp ctest`.
 
@@ -175,7 +177,7 @@ Proyecto-Interciclo-Estelas/
 ├── Rendimiento.hpp/.cpp ← Etapa 2: medición de cada pipeline, comparación CPU/OpenCL, RAM/VRAM y benchmark (--benchmark)
 ├── Vista3D.hpp/.cpp   ← Etapa 3: geometría (caras, poses, pinhole) y ventana cv::viz con la textura dinámica
 ├── Utilidades.hpp/.cpp← modo siluetas: fondo, segmentación, historial de estelas y composición (interciclo)
-├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 44 pruebas en CTest
+├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 45 pruebas en CTest
 ├── tests/Pruebas.cpp  ← pruebas automáticas con fotogramas sintéticos
 ├── android/           ← Etapa 4: app Android (Gradle 9.6, AGP 9.5, NDK 30, OpenCV Android SDK 4.14)
 │   ├── app/src/main/cpp/          ← ProcesadorAndroid (capa nativa sin JNI), native-lib.cpp (puente JNI), CMakeLists.txt

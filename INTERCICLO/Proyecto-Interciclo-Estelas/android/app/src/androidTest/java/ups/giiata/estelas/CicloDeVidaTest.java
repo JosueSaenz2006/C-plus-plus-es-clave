@@ -55,9 +55,28 @@ public class CicloDeVidaTest {
     }
 
     @Test
+    public void porcentajeDeCpuDeUnNucleoYDelTotal() {
+        double[] u = MainActivity.porcentajeCPU(1500, 1000, 8); // 1,5 s de CPU en 1 s de reloj
+        assertEquals(150.0, u[0], 1e-9);                       // 150 % de un núcleo (más de un hilo trabajando)
+        assertEquals(18.75, u[1], 1e-9);                       // = 18,75 % de los 8 núcleos
+        assertEquals(0.0, MainActivity.porcentajeCPU(500, 0, 8)[0], 0);       // ventana vacía: sin dividir por 0
+        assertEquals(50.0, MainActivity.porcentajeCPU(500, 1000, 0)[1], 1e-9); // núcleos desconocidos: se toma 1
+    }
+
+    @Test
     public void pausaReanudaGiraRecreaYCierra() throws InterruptedException {
         try (ActivityScenario<MainActivity> escenario = ActivityScenario.launch(MainActivity.class)) {
             esperarFotogramas(escenario, 10);
+
+            // % de CPU medido de verdad (ventanas de 1 s): mayor que 0 mientras procesa, nunca más que todos los núcleos.
+            double[] cpu = new double[1];
+            long limite = System.currentTimeMillis() + 10000;
+            while (cpu[0] <= 0 && System.currentTimeMillis() < limite) {
+                Thread.sleep(250);
+                escenario.onActivity(a -> cpu[0] = a.cpuNucleoPct);
+            }
+            int nucleos = Runtime.getRuntime().availableProcessors();
+            assertTrue("CPU del proceso: " + cpu[0] + " % de un núcleo", cpu[0] > 0 && cpu[0] <= 105.0 * nucleos);
 
             // Pausa (onPause, onStop): la cámara se detiene y no se procesa nada.
             escenario.moveToState(Lifecycle.State.CREATED);

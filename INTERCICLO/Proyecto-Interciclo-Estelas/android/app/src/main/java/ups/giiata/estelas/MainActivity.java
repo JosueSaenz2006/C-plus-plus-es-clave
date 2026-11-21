@@ -11,6 +11,7 @@ import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.os.Process;
 import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
@@ -66,6 +67,9 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     // Ventana de ~1 s: sus medianas se muestran y se agregan a registro_*.csv (evolución bajo carga prolongada).
     private final ArrayList<double[]> ventana = new ArrayList<>();
     private volatile long inicioVentana;
+    private long cpuVentana; // ms de CPU del proceso (todos sus hilos) al empezar la ventana
+    volatile double cpuNucleoPct; // último % de CPU de un núcleo (lo leen las pruebas de ciclo de vida)
+    private static final int NUCLEOS = Runtime.getRuntime().availableProcessors();
     private long inicioSesion;
     private File archivoRegistro;
     private volatile PrintWriter registro;
@@ -186,7 +190,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             if (nuevo) {
                 r.println("t_s,pipeline,modo,vista,ancho,alto,fps_pantalla,entrada_ms,subida_ms,nucleo_ms,bajada_ms,"
                         + "vista_ms,nativo_ms,jni_ms,extremo_a_extremo_ms,ram_mb,ram_pico_mb,estado_termico,"
-                        + "margen_termico,bateria_c");
+                        + "margen_termico,bateria_c,cpu_nucleo_pct,cpu_total_pct,nucleos");
             }
             registro = r;
         } catch (IOException e) {
@@ -231,6 +235,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         }
         if (inicioVentana == 0) {
             inicioVentana = ahora;
+            cpuVentana = Process.getElapsedCpuTime();
         } else if (ahora - inicioVentana >= 1_000_000_000L) {
             resumirVentana(ahora, rgba.cols(), rgba.rows());
         }
@@ -251,6 +256,10 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         }
         boolean openCLActivo = ventana.get(n - 1)[8] > 0;
         double fps = n / ((ahora - inicioVentana) / 1e9);
+        long cpu = Process.getElapsedCpuTime();
+        double[] uso = porcentajeCPU(cpu - cpuVentana, (ahora - inicioVentana) / 1e6, NUCLEOS);
+        cpuNucleoPct = uso[0];
+        cpuVentana = cpu;
         ventana.clear();
         inicioVentana = ahora;
 
@@ -272,19 +281,20 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         PrintWriter r = registro;
         if (r != null) {
             r.println(String.format(Locale.US, "%.1f,%s,%d,%d,%d,%d,%.2f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,"
-                            + "%.1f,%.1f,%d,%.3f,%.1f", (ahora - inicioSesion) / 1e9, pipeline, p[Procesador.MODO],
-                    p[Procesador.VISTA], ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], ram, pico,
-                    termico, margen, bateria));
+                            + "%.1f,%.1f,%d,%.3f,%.1f,%.1f,%.1f,%d", (ahora - inicioSesion) / 1e9, pipeline,
+                    p[Procesador.MODO], p[Procesador.VISTA], ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6],
+                    m[7], ram, pico, termico, margen, bateria, uso[0], uso[1], NUCLEOS));
             r.flush();
         }
         String texto = String.format(Locale.getDefault(),
                 "%s | %dx%d | %.1f FPS en pantalla\n"
                         + "nativo: entrada %.1f + subida %.1f + núcleo %.1f + bajada %.1f + vista %.1f = %.1f ms\n"
                         + "JNI %.1f ms | extremo a extremo %.1f ms\n"
+                        + "CPU del proceso: %.0f %% de un núcleo = %.0f %% de los %d núcleos\n"
                         + "RAM %.0f MB (pico %.0f) | térmico: %s%s | batería %.1f °C\n"
                         + "OpenCL: %s",
-                pipeline, ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], ram, pico,
-                termico >= 0 && termico < TERMICO.length ? TERMICO[termico] : "no disponible",
+                pipeline, ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], uso[0], uso[1], NUCLEOS,
+                ram, pico, termico >= 0 && termico < TERMICO.length ? TERMICO[termico] : "no disponible",
                 Float.isNaN(margen) ? "" : String.format(Locale.getDefault(), " (margen %.2f)", margen), bateria,
                 dispositivoOpenCL);
         if (p[Procesador.OPENCL] == 1 && p[Procesador.MODO] == 0 && p[Procesador.MEDIANA] > 5) {
@@ -292,6 +302,17 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         }
         String mostrado = texto;
         runOnUiThread(() -> metricas.setText(mostrado));
+    }
+
+    /**
+     * Uso de CPU del proceso en una ventana: tiempo de CPU de todos sus hilos (usuario + sistema, de
+     * Process.getElapsedCpuTime) dividido por el tiempo real. Devuelve {% de un núcleo, % del total de núcleos}:
+     * 100 % de un núcleo = un núcleo ocupado todo el tiempo (con varios hilos puede pasar de 100); el % del total
+     * divide por todos los núcleos. En un SoC big.LITTLE los núcleos no son iguales: el % del total es aproximado.
+     */
+    static double[] porcentajeCPU(long cpuMs, double realMs, int nucleos) {
+        double deUnNucleo = realMs > 0 ? 100.0 * cpuMs / realMs : 0;
+        return new double[]{deUnNucleo, deUnNucleo / Math.max(1, nucleos)};
     }
 
     private double temperaturaBateria() {
@@ -317,6 +338,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         deslizador(panel, Procesador.SEPARACION, "Separación Δ (fotogramas)", 1, 10, 1);
         deslizador(panel, Procesador.PESO, "Peso del fotograma actual (%)", 0, 100, 1);
         deslizador(panel, Procesador.KERNEL, "Kernel DoG k", 3, 31, 2);
+        deslizador(panel, Procesador.PESO_DOG, "Peso del kernel DoG g x 10 (10 = 1,0)", 1, 50, 1);
         deslizador(panel, Procesador.CLAHE, "1 CLAHE, límite x10 (0 = sin filtro)", 0, 40, 1);
         deslizador(panel, Procesador.MEDIANA, "2 Mediana (1 = sin filtro)", 1, 15, 2);
         deslizador(panel, Procesador.BILATERAL, "3 Bilateral d (0 = sin filtro)", 0, 25, 1);

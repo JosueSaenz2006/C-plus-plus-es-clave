@@ -21,7 +21,7 @@ public final class Procesador implements AutoCloseable {
     // Posiciones del arreglo de parámetros: el mismo orden que enum Parametro en ProcesadorAndroid.hpp.
     public static final int CAPAS = 0, SEPARACION = 1, PESO = 2, EFECTO = 3, BOCETO = 4, CLAHE = 5, MEDIANA = 6,
             BILATERAL = 7, MORFOLOGIA = 8, KERNEL = 9, TRAZO = 10, COLOR = 11, OPENCL = 12, VISTA = 13, MODO = 14,
-            FONDO = 15, N_PARAMETROS = 16;
+            FONDO = 15, PESO_DOG = 16, N_PARAMETROS = 17;
     // Posiciones del arreglo de tiempos (ms) que devuelve procesar().
     public static final int T_ENTRADA = 0, T_SUBIDA = 1, T_NUCLEO = 2, T_BAJADA = 3, T_VISTA = 4, T_TOTAL = 5,
             T_OPENCL = 6;

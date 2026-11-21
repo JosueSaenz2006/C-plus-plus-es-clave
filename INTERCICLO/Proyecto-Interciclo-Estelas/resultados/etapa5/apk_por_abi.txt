@@ -1,0 +1,4 @@
+# APK de depuración por ABI (Etapa 5, versión 1.1-etapa5, compilación limpia)
+app-arm64-v8a-debug.apk: 27693822 bytes; lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libestelas.so lib/arm64-v8a/libopencv_java4.so 
+app-universal-debug.apk: 90005848 bytes; lib/arm64-v8a/libc++_shared.so lib/arm64-v8a/libestelas.so lib/arm64-v8a/libopencv_java4.so lib/x86_64/libc++_shared.so lib/x86_64/libestelas.so lib/x86_64/libopencv_java4.so 
+app-x86_64-debug.apk: 63512693 bytes; lib/x86_64/libc++_shared.so lib/x86_64/libestelas.so lib/x86_64/libopencv_java4.so 

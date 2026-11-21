@@ -106,6 +106,7 @@ void fijarControlesEco(const EcoBoceto &eco){
     setTrackbarPos("Bilateral", VENTANA_CONTROLES, eco.bilateral);
     setTrackbarPos("Morfologia", VENTANA_CONTROLES, eco.morfologia);
     setTrackbarPos("Kernel DoG", VENTANA_CONTROLES, eco.kernelPropio);
+    setTrackbarPos("Peso DoG", VENTANA_CONTROLES, eco.pesoDoG);
     setTrackbarPos("Trazo", VENTANA_CONTROLES, eco.umbralTrazo);
     setTrackbarPos("Color", VENTANA_CONTROLES, eco.color);
 }
@@ -133,6 +134,7 @@ void crearControlesEco(const EcoBoceto &eco, bool usarOpenCL, bool con3D, int ob
     createTrackbar("Bilateral", VENTANA_CONTROLES, nullptr, 25);
     createTrackbar("Morfologia", VENTANA_CONTROLES, nullptr, 15);
     createTrackbar("Kernel DoG", VENTANA_CONTROLES, nullptr, 31);
+    createTrackbar("Peso DoG", VENTANA_CONTROLES, nullptr, 50);  // g x 10: peso del kernel propio (10 = 1,0)
     createTrackbar("Trazo", VENTANA_CONTROLES, nullptr, 50);
     createTrackbar("Color", VENTANA_CONTROLES, nullptr, 100);
     fijarControlesEco(eco);
@@ -149,6 +151,7 @@ void leerControlesEco(EcoBoceto &eco){
     eco.bilateral = getTrackbarPos("Bilateral", VENTANA_CONTROLES);
     eco.morfologia = getTrackbarPos("Morfologia", VENTANA_CONTROLES);
     eco.kernelPropio = getTrackbarPos("Kernel DoG", VENTANA_CONTROLES);
+    eco.pesoDoG = getTrackbarPos("Peso DoG", VENTANA_CONTROLES);
     eco.umbralTrazo = getTrackbarPos("Trazo", VENTANA_CONTROLES);
     eco.color = getTrackbarPos("Color", VENTANA_CONTROLES);
 }

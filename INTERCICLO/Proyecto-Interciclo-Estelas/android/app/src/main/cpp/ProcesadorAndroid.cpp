@@ -35,6 +35,7 @@ vector<int> ProcesadorAndroid::parametros() const{
     p[P_VISTA] = vista;
     p[P_MODO] = modo;
     p[P_FONDO] = fondo;
+    p[P_PESO_DOG] = cpu.pesoDoG;
     return p;
 }
 
@@ -52,6 +53,7 @@ void ProcesadorAndroid::fijarParametros(const vector<int> &p){
     cpu.kernelPropio = p[P_KERNEL];
     cpu.umbralTrazo = p[P_TRAZO];
     cpu.color = p[P_COLOR];
+    cpu.pesoDoG = p[P_PESO_DOG];
     cpu.normalizarParametros(); // la interfaz puede enviar valores fuera de rango
 
     int pedido = std::clamp(p[P_MODO], (int)MODO_ECO, (int)MODO_SILUETAS);

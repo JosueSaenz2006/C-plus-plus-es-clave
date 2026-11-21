@@ -1,0 +1,38 @@
+11-21 17:03:35.736  4641  4664 I Estelas : cv::ocl::haveOpenCL()=0 cv::ocl::useOpenCL()=0 | no disponible (OpenCV no encontró el runtime OpenCL)
+11-21 17:03:47.690  4641  4758 I Estelas : cv::ocl::haveOpenCL()=0 cv::ocl::useOpenCL()=0 | no disponible (OpenCV no encontró el runtime OpenCL)
+11-21 17:03:50.011  4641  4656 I Estelas : cv::ocl::haveOpenCL()=0 cv::ocl::useOpenCL()=0 | no disponible (OpenCV no encontró el runtime OpenCL)
+11-21 17:03:50.011  4641  4656 I EstelasPrueba: OpenCL disponible=false | no disponible (OpenCV no encontró el runtime OpenCL)
+11-21 17:03:50.447  4641  4656 I EstelasPrueba: CPU vs ruta UMat: máxima 0.0, media 0.0
+11-21 17:03:50.454  4641  4656 I Estelas : Error en la capa nativa: todavía no hay fotogramas de la cámara
+11-21 17:03:55.909  4641  4656 I Estelas : Benchmark terminado: /storage/emulated/0/Android/data/ups.giiata.estelas/files/prueba_benchmark/benchmark_android.md
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: # Benchmark en Android: CPU (cv::Mat) vs OpenCL (cv::UMat)
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: Generado por la app (botón Benchmark). Todos los valores son mediciones de esta ejecución.
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - OpenCV 4.14.0; CPU con 4 hilos (TBB (ver 2022.1 interface 12150)); IPP activo
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - OpenCL: no disponible (OpenCV no encontró el runtime OpenCL)
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - Entrada: los 10 últimos fotogramas de la cámara (320x240), reescalados a cada resolución; parámetros por defecto, iguales a las filas "defecto" del benchmark del escritorio.
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - Por pipeline: calentamiento de max(30 fotogramas, capacidad del búfer, 1 s) fuera de la medición y 5 fotogramas medidos.
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - Tiempos en ms por fotograma (mediana). OpenCL total = subida + núcleo + bajada, cada parte cerrada con `cv::ocl::finish()`. FPS = 1000 / media del total.
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: - Sin dispositivo OpenCL: solo se mide la CPU.
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: ## Tiempos por fotograma
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | Resolución | Configuración | Pipeline | 1.er fotograma | Subida | Núcleo | Bajada | Total | Total p95 | FPS | Núcleos CPU | RAM (MB) |
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: |---|---|---|---|---|---|---|---|---|---|---|---|
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | 640x480 | defecto (k=11, d=9) | CPU (Mat) | 20.8 | 0.00 | 19.25 | 0.00 | 19.25 | 20.56 | 51.4 | 1.5 | 249 |
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | 1280x720 | defecto (k=11, d=9) | CPU (Mat) | 51.8 | 0.00 | 60.54 | 0.13 | 60.67 | 61.41 | 16.6 | 1.2 | 289 |
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | 640x480 | defecto a ritmo de camara (30 FPS) | CPU (Mat) | 19.1 | 0.00 | 30.41 | 0.00 | 30.41 | 42.41 | 35.7 | 1.1 | 249 |
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: ## Perfil por etapa a 640x480 (ms por fotograma, 20 fotogramas, `cv::ocl::finish()` al final de cada etapa)
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: 
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | Pipeline | gris | CLAHE | mediana | bilateral | DoG | trazo | dilatacion | papel | eco |
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: |---|---|---|---|---|---|---|---|---|---|
+11-21 17:03:55.910  4641  4656 I EstelasPrueba: | CPU (Mat) | 0.12 | 0.50 | 0.74 | 9.87 | 2.42 | 0.29 | 0.07 | 0.56 | 3.18 |
+11-21 17:03:55.924  4641  4656 I Estelas : Error en la capa nativa: se esperaban 17 parámetros
+11-21 17:03:55.924  4641  4656 I Estelas : Error en la capa nativa: se esperaban 17 parámetros
+11-21 17:03:55.924  4641  4656 I Estelas : Error en la capa nativa: OpenCV: OpenCV(4.14.0) android/app/src/main/cpp/ProcesadorAndroid.cpp:126: error: (-215:Assertion failed) !rgba.empty() && rgba.type() == CV_8UC4 in function 'procesar'
+11-21 17:03:55.925  4641  4656 I Estelas : Error en la capa nativa: OpenCV: OpenCV(4.14.0) android/app/src/main/cpp/ProcesadorAndroid.cpp:126: error: (-215:Assertion failed) !rgba.empty() && rgba.type() == CV_8UC4 in function 'procesar'
+11-21 17:03:55.930  4641  4656 I Estelas : Error en la capa nativa: dirección de Mat nula
+11-21 17:03:55.931  4641  4656 I Estelas : Error en la capa nativa: el procesador nativo ya fue liberado
+11-21 17:03:55.973  4641  4656 I EstelasPrueba: Tinta media con g = 1 y g = 3: 4.302656249999984 / 4.929635416666656

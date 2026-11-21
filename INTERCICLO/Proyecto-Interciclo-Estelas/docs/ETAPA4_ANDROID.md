@@ -4,6 +4,8 @@
 
 Proyecto integrador, Parte I · Visión por Computador · Universidad Politécnica Salesiana, Cuenca · Docente: Vladimir Robles Bykbaev. Rama `feat/integrador-etapa4-android`, 21 de noviembre de 2026.
 
+> **Actualización de la Etapa 5:** se agregaron el peso del kernel DoG (parámetro 17), el % de CPU del proceso en las métricas y el registro, y un APK por ABI. Pruebas: 45 de escritorio y 11 instrumentadas. Detalle en la sección A de [PRUEBAS.md](PRUEBAS.md) y en [`docs/entrega/`](entrega/).
+
 **Estado:** la app compila (APK de depuración), se instala y funciona en un **emulador** de Android 16 (x86_64, sin OpenCL). **Todavía no se probó en un teléfono físico**: durante esta etapa no hubo ninguno conectado (`adb devices` vacío y `lsusb` sin dispositivo Android). Por eso este documento no trae mediciones de teléfono, y cada cifra dice si es del emulador o del escritorio. La sección 10.5 describe la validación pendiente con el teléfono.
 
 ## 1. Resumen
@@ -259,7 +261,7 @@ Los archivos quedan en `/sdcard/Android/data/ups.giiata.estelas/files/benchmark_
 El registro por segundo sigue mientras la app está abierta. Para ver su evolución:
 
 ```bash
-/home/josue/vision-computador/python/.venv/bin/python docs/graficas_etapa4.py registro.csv grafica.png "título"
+python3 docs/graficas_etapa4.py registro.csv grafica.png "título"
 ```
 
 El script dibuja tres paneles sobre el mismo eje de tiempo: FPS; ms nativo y extremo a extremo; y estado térmico.
@@ -322,7 +324,7 @@ Lo que se lee en esta tabla:
 | T43 | Errores (vacío, BGR, gris); giro de 640×480 a 480×640; 30 ciclos de crear y liberar alternando CPU y OpenCL | 3 de 3 excepciones controladas; el búfer pasa de 9 a 1 al girar; RAM 511,8 → 511,8 MB (corrida completa, en un solo proceso) |
 | T44 | `benchmarkAndroid` escribe md y csv con las 3 configuraciones, el perfil y la equivalencia | 6 de 6 filas (2 pipelines); secciones completas; imágenes generadas |
 
-Las 39 pruebas anteriores siguen pasando sin cambios: **44 de 44** con OpenCV 4.14 y con 5.0. El código nuevo también pasa con ASan + UBSan (sección A de [PRUEBAS.md](PRUEBAS.md)).
+Las 39 pruebas anteriores siguen pasando sin cambios: **44 de 44** con OpenCV 4.14 y con 5.0. El código nuevo también pasa con ASan + UBSan (sección B de [PRUEBAS.md](PRUEBAS.md)).
 
 ### 8.2 Android: pruebas instrumentadas (emulador)
 
@@ -389,7 +391,8 @@ Las capturas son de `adb exec-out screencap` en el emulador (2400×1080) y está
 ```bash
 cd android
 JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug
-# APK: android/app/build/outputs/apk/debug/app-debug.apk (arm64-v8a y x86_64)
+# Desde la Etapa 5 hay un APK por ABI: app-arm64-v8a-debug.apk (teléfono), app-x86_64-debug.apk (emulador)
+# y app-universal-debug.apk (las dos ABI; es el app-debug.apk de la Etapa 4)
 ```
 
 En Android Studio: *File > Open* sobre la carpeta `android/`.
@@ -398,7 +401,7 @@ En Android Studio: *File > Open* sobre la carpeta `android/`.
 
 ```bash
 ADB=~/Android/Sdk/platform-tools/adb
-$ADB install -r -g android/app/build/outputs/apk/debug/app-debug.apk   # -g concede el permiso de cámara
+$ADB install -r -g android/app/build/outputs/apk/debug/app-arm64-v8a-debug.apk   # teléfono; -g concede el permiso de cámara
 $ADB shell am start -n ups.giiata.estelas/.MainActivity
 $ADB logcat -s Estelas                                                  # línea de OpenCL y errores
 ```

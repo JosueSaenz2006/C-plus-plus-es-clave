@@ -33,13 +33,14 @@ struct ParametrosEco{
     int morfologia = 3;     // 4) dilatación del trazo: tamaño del elemento estructurante (1 = sin filtro)
     int kernelPropio = 11;  // filtro propio: tamaño k del kernel DoG (impar, 3..31)
     int umbralTrazo = 1;    // tau: respuesta mínima del DoG (niveles de gris) para dibujar trazo
+    int pesoDoG = 10;       // g x 10: peso del kernel propio (h' = g h); 10 = g 1,0, el comportamiento original
     int color = 0;          // % de color de la escena bajo el trazo (0 = papel blanco)
 
     vector<double> pesos(int disponibles) const;
     int capacidadBuffer() const;
     void presetReferencia();
     void normalizarParametros(); // los trackbars pueden entregar valores fuera de rango
-    static Mat kernelDoG(int k);
+    static Mat kernelDoG(int k, double peso = 1.0); // peso = g: escala los coeficientes (la suma sigue siendo 0)
 };
 
 // Etapas del perfil, en el orden en que se ejecutan dentro de procesar().

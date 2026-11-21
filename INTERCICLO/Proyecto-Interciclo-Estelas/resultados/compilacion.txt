@@ -1,11 +1,11 @@
-[  7%] Building CXX object CMakeFiles/vision.bin.dir/Utilidades.cpp.o
-[ 15%] Building CXX object CMakeFiles/vision.bin.dir/EcoBoceto.cpp.o
-[ 23%] Building CXX object CMakeFiles/vision.bin.dir/Principal.cpp.o
-[ 30%] Building CXX object CMakeFiles/vision.bin.dir/Vista3D.cpp.o
-[ 38%] Building CXX object CMakeFiles/pruebas.bin.dir/tests/Pruebas.cpp.o
+[ 53%] Building CXX object CMakeFiles/vision.bin.dir/Utilidades.cpp.o
+[ 46%] Building CXX object CMakeFiles/pruebas.bin.dir/tests/Pruebas.cpp.o
+[ 53%] Building CXX object CMakeFiles/vision.bin.dir/Vista3D.cpp.o
+[ 46%] Building CXX object CMakeFiles/vision.bin.dir/EcoBoceto.cpp.o
 [ 53%] Building CXX object CMakeFiles/vision.bin.dir/Rendimiento.cpp.o
 [ 53%] Building CXX object CMakeFiles/pruebas.bin.dir/android/app/src/main/cpp/ProcesadorAndroid.cpp.o
-[ 61%] Building CXX object CMakeFiles/pruebas.bin.dir/Utilidades.cpp.o
+[ 53%] Building CXX object CMakeFiles/pruebas.bin.dir/Utilidades.cpp.o
+[ 61%] Building CXX object CMakeFiles/vision.bin.dir/Principal.cpp.o
 [ 69%] Building CXX object CMakeFiles/pruebas.bin.dir/EcoBoceto.cpp.o
 [ 76%] Building CXX object CMakeFiles/pruebas.bin.dir/Rendimiento.cpp.o
 [ 84%] Building CXX object CMakeFiles/pruebas.bin.dir/Vista3D.cpp.o

@@ -15,6 +15,7 @@ enum Parametro{
     P_CAPAS, P_SEPARACION, P_PESO, P_EFECTO, P_BOCETO, P_CLAHE, P_MEDIANA, P_BILATERAL, P_MORFOLOGIA, P_KERNEL, P_TRAZO,
     P_COLOR, P_OPENCL, P_VISTA, P_MODO,
     P_FONDO, // contador: cada vez que la interfaz lo incrementa, el modo siluetas vuelve a calibrar el fondo
+    P_PESO_DOG, // g x 10: peso del kernel DoG (10 = 1,0)
     N_PARAMETROS
 };
 enum Vista{ VISTA_ESTELAS, VISTA_ORIGINAL, VISTA_LADO_A_LADO, VISTA_ETAPAS };

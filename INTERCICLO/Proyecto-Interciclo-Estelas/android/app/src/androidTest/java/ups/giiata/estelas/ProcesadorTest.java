@@ -53,6 +53,7 @@ public class ProcesadorTest {
         assertEquals(Procesador.N_PARAMETROS, par.length);
         assertEquals(5, par[Procesador.CAPAS]);   // valores por defecto del escritorio (ParametrosEco)
         assertEquals(11, par[Procesador.KERNEL]);
+        assertEquals(10, par[Procesador.PESO_DOG]); // g = 1,0: el boceto de siempre
         assertEquals(0, par[Procesador.OPENCL]);
         p.close();
         p.close(); // liberar dos veces no falla
@@ -113,14 +114,35 @@ public class ProcesadorTest {
             par[Procesador.CAPAS] = -3;
             par[Procesador.PESO] = 500;
             par[Procesador.VISTA] = 9;
+            par[Procesador.PESO_DOG] = 999;
             Mat salida = new Mat();
             p.procesar(fotograma(50), salida, par);
             int[] usados = p.parametros();
+            assertEquals(50, usados[Procesador.PESO_DOG]); // g máximo 5,0
             assertEquals(13, usados[Procesador.KERNEL]);  // impar
             assertEquals(15, usados[Procesador.MEDIANA]);
             assertEquals(1, usados[Procesador.CAPAS]);
             assertEquals(100, usados[Procesador.PESO]);
             assertEquals(3, usados[Procesador.VISTA]);
+        }
+    }
+
+    @Test
+    public void pesoDelKernelDoGOscureceElTrazo() {
+        // Boceto sin eco (1 capa): con g = 3 el umbral efectivo del trazo baja a tau / 3 y su pendiente sube: más tinta.
+        try (Procesador normal = new Procesador(); Procesador pesado = new Procesador()) {
+            int[] par = normal.parametros();
+            par[Procesador.CAPAS] = 1;
+            int[] parPesado = par.clone();
+            parPesado[Procesador.PESO_DOG] = 30;
+            Mat a = new Mat(), b = new Mat(), f = fotograma(120);
+            normal.procesar(f, a, par);
+            pesado.procesar(f, b, parPesado);
+            double tintaNormal = 255 - Core.mean(a).val[0], tintaPesada = 255 - Core.mean(b).val[0];
+            Log.i(TAG, "Tinta media con g = 1 y g = 3: " + tintaNormal + " / " + tintaPesada);
+            assertTrue(tintaNormal > 0);
+            assertTrue(tintaPesada > tintaNormal);
+            assertEquals(a.size(), b.size());
         }
     }
 

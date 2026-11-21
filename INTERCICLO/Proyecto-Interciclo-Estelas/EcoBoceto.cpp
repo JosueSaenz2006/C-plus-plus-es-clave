@@ -28,6 +28,7 @@ void ParametrosEco::normalizarParametros(){
     morfologia = std::clamp(morfologia, 1, 15) | 1;
     kernelPropio = std::clamp(kernelPropio, 3, 31) | 1;
     umbralTrazo = std::clamp(umbralTrazo, 0, 50);
+    pesoDoG = std::clamp(pesoDoG, 1, 50);              // g de 0,1 a 5,0
     color = std::clamp(color, 0, 100);
 }
 
@@ -76,7 +77,7 @@ vector<double> ParametrosEco::pesos(int disponibles) const{
 //   sigma2 = (k - 1) / 6  (3 sigma2 llegan al borde de la ventana),  sigma1 = sigma2 / 1,6
 // Como cada gaussiana suma 1, h suma 0: en una zona plana la respuesta es 0 y solo responde a los cambios (bordes).
 // Es un filtro pasa banda: quita el nivel medio (como una derivada) y atenúa el ruido fino (como un suavizado).
-Mat ParametrosEco::kernelDoG(int k){
+Mat ParametrosEco::kernelDoG(int k, double peso){
     k = std::clamp(k, 3, 31) | 1;
     int r = k / 2;
     double sigma2 = (k - 1) / 6.0, sigma1 = sigma2 / RAZON_DOG;
@@ -87,7 +88,7 @@ Mat ParametrosEco::kernelDoG(int k){
             g2.at<double>(y + r, x + r) = exp(-(x * x + y * y) / (2 * sigma2 * sigma2));
         }
     }
-    Mat h = g1 / sum(g1)[0] - g2 / sum(g2)[0];
+    Mat h = (g1 / sum(g1)[0] - g2 / sum(g2)[0]) * peso; // con peso = 1 los coeficientes no cambian
     h.convertTo(h, CV_32F);
     return h;
 }
@@ -124,8 +125,9 @@ M EcoBocetoT<M>::bocetar(const M &frame){
     }
     marcar(3);
 
-    // Filtro propio: E = h * I con el kernel DoG (filter2D). E < 0 en el lado oscuro de cada borde.
-    filter2D(suavizada, respuesta, CV_32F, kernelDoG(kernelPropio));
+    // Filtro propio: E = (g h) * I = g (h * I) con el kernel DoG (filter2D). E < 0 en el lado oscuro de cada borde.
+    // El peso g escala la respuesta: el trazo empieza en -E > tau / g y su pendiente es GANANCIA_TRAZO * g.
+    filter2D(suavizada, respuesta, CV_32F, kernelDoG(kernelPropio, pesoDoG / 10.0));
     marcar(4);
 
     // Trazo (manipulación de píxeles): oscuridad D = min(255, GANANCIA * max(0, -E - tau)).

@@ -5,12 +5,13 @@
 //   - T17–T25: modo eco temporal con boceto (EcoBoceto, Etapa 1 del integrador).
 //   - T26–T31: pipeline dual CPU (Mat) / OpenCL (UMat) (Etapa 2). Sin OpenCL, T26 y T31 quedan omitidas.
 //   - T32–T39: vista 3D con cv::viz (Etapa 3), dibujada fuera de pantalla con EGL. Sin viz o sin render, quedan omitidas.
+//   - T45: peso del kernel DoG (Etapa 5).
 //   - T40–T44: capa nativa de la app Android (ProcesadorAndroid, Etapa 4) compilada en el escritorio. El puente JNI y el
 //     ciclo de vida se prueban en Android: android/app/src/androidTest.
 //   - Escena simple: fondo uniforme + rectángulo que avanza en horizontal (con ruido de sensor).
 //   - Escena de demostración: fondo con textura + persona esquemática que esquiva proyectiles virtuales.
 //
-// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T44]
+// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T45]
 //       Sin identificador ejecuta todas y escribe pruebas_salida/reporte.md
 // Código de salida: 0 = PASA, 1 = FALLA, 77 = OMITIDA (CTest la muestra como "Skipped").
 
@@ -2060,7 +2061,7 @@ Resultado T41(){
     ProcesadorAndroid p;
     vector<int> par = p.parametros();
     bool porDefecto = par.size() == N_PARAMETROS && par[P_CAPAS] == 5 && par[P_SEPARACION] == 2 && par[P_KERNEL] == 11 &&
-                      par[P_OPENCL] == 0 && par[P_VISTA] == VISTA_ESTELAS;
+                      par[P_OPENCL] == 0 && par[P_VISTA] == VISTA_ESTELAS && par[P_PESO_DOG] == 10;
     bool rechaza = false;
     try{
         p.fijarParametros(vector<int>(3));
@@ -2074,10 +2075,11 @@ Resultado T41(){
     raros[P_PESO] = 500;
     raros[P_VISTA] = 9;
     raros[P_MODO] = -1;
+    raros[P_PESO_DOG] = 999;
     p.fijarParametros(raros);
     vector<int> u = p.parametros();
     bool normaliza = u[P_KERNEL] == 13 && u[P_MEDIANA] == 15 && u[P_CAPAS] == 1 && u[P_PESO] == 100 &&
-                     u[P_VISTA] == VISTA_ETAPAS && u[P_MODO] == MODO_ECO;
+                     u[P_VISTA] == VISTA_ETAPAS && u[P_MODO] == MODO_ECO && u[P_PESO_DOG] == 50;
 
     // Historial: 9 capas cada 10 fotogramas = búfer de 81; 200 fotogramas no lo hacen crecer.
     vector<int> largo = par;
@@ -2112,12 +2114,13 @@ Resultado T41(){
               sigue && siluetasOk;
     return {ok ? 0 : 1,
             "parámetros por defecto iguales al escritorio; un arreglo de tamaño equivocado lanza excepción; valores fuera de "
-            "rango se normalizan (k 12 -> 13, mediana 100 -> 15, capas -3 -> 1, peso 500 -> 100); con N = 9 y Delta = 10, "
+            "rango se normalizan (k 12 -> 13, mediana 100 -> 15, capas -3 -> 1, peso 500 -> 100, peso DoG 999 -> 50); con N = 9 y Delta = 10, "
             "200 fotogramas dejan el búfer en 81 y 30 recientes; cambiar a OpenCL reinicia el eco; en siluetas la "
             "calibración avanza un fotograma a la vez y Recapturar fondo la reinicia",
             string("por defecto ") + (porDefecto ? "sí" : "NO") + "; excepción " + (rechaza ? "sí" : "NO") + "; normalizados: k " +
                 to_string(u[P_KERNEL]) + ", mediana " + to_string(u[P_MEDIANA]) + ", capas " + to_string(u[P_CAPAS]) +
-                ", peso " + to_string(u[P_PESO]) + ", vista " + to_string(u[P_VISTA]) + "; búfer " + to_string(bufer) +
+                ", peso " + to_string(u[P_PESO]) + ", vista " + to_string(u[P_VISTA]) + ", peso DoG " +
+                to_string(u[P_PESO_DOG]) + "; búfer " + to_string(bufer) +
                 ", recientes " + to_string(recientes) + "; reinicio al cambiar de pipeline " + (reinicia && sigue ? "sí" : "NO") +
                 "; calibración " + to_string(inicial) + " -> " + to_string(despues5) + " -> recaptura " + to_string(recaptura),
             ""};
@@ -2245,9 +2248,65 @@ Resultado T44(){
                                                                               "diferencia_x50.png" : "")};
 }
 
+// ---------- Etapa 5: peso del kernel DoG (h' = g h) ----------
+
+Resultado T45(){
+    // a) El kernel: con g = 1 es idéntico al de antes y con g = 2 es exactamente el doble; la suma sigue en 0.
+    Mat h = ParametrosEco::kernelDoG(11);
+    double igual = norm(h, ParametrosEco::kernelDoG(11, 1.0), NORM_INF);
+    double doble = norm(ParametrosEco::kernelDoG(11, 2.0), h * 2.0, NORM_INF);
+    double suma = std::abs(sum(ParametrosEco::kernelDoG(11, 2.0))[0]);
+    // b) En el boceto: con el valor por defecto (10) la respuesta es la de la fórmula anterior, filter2D con el kernel
+    //    sin peso; con 20 es el doble (convolución lineal) y el trazo crece con el peso (umbral efectivo tau / g).
+    Mat f = secuenciaDemo(Size(640, 480), 1)[0];
+    EcoBoceto bajo, normal, alto;
+    bajo.pesoDoG = 5;
+    alto.pesoDoG = 20;
+    bajo.bocetar(f);
+    normal.bocetar(f);
+    alto.bocetar(f);
+    Mat referencia;
+    filter2D(normal.suavizada, referencia, CV_32F, ParametrosEco::kernelDoG(normal.kernelPropio));
+    double difReferencia = norm(normal.respuesta, referencia, NORM_INF);
+    double difDoble = norm(alto.respuesta, normal.respuesta * 2.0, NORM_INF);
+    int trazoBajo = countNonZero(bajo.trazos), trazoNormal = countNonZero(normal.trazos),
+        trazoAlto = countNonZero(alto.trazos);
+    double tintaBajo = sum(bajo.trazos)[0], tintaNormal = sum(normal.trazos)[0], tintaAlto = sum(alto.trazos)[0];
+    // c) Normalización del parámetro que llega de la interfaz.
+    ParametrosEco p;
+    bool porDefecto = p.pesoDoG == 10;
+    p.pesoDoG = 0;
+    p.normalizarParametros();
+    int minimo = p.pesoDoG;
+    p.pesoDoG = 999;
+    p.normalizarParametros();
+    int maximo = p.pesoDoG;
+
+    Mat papeles[3], lienzo;
+    bitwise_not(bajo.trazos, papeles[0]);
+    bitwise_not(normal.trazos, papeles[1]);
+    bitwise_not(alto.trazos, papeles[2]);
+    hconcat(papeles, 3, lienzo);
+    imwrite(archivo("T45_trazo_peso_0.5_1.0_2.0.png"), lienzo);
+    bool ok = igual == 0 && doble == 0 && suma < 1e-5 && difReferencia == 0 && difDoble <= 1e-3 &&
+              trazoBajo <= trazoNormal && trazoNormal <= trazoAlto && tintaBajo < tintaNormal && tintaNormal < tintaAlto &&
+              porDefecto && minimo == 1 && maximo == 50;
+    return {ok ? 0 : 1,
+            "kernelDoG(k, 1) idéntico al kernel anterior y kernelDoG(k, 2) = 2 h exacto, con suma 0; con el peso por "
+            "defecto (10 = 1,0) la respuesta del boceto es la de filter2D con el kernel sin peso (diferencia 0) y con 20 "
+            "es el doble; el trazo (píxeles y tinta) crece con el peso; el parámetro se normaliza a 1..50",
+            "kernel: g = 1 dif. " + num(igual, 0) + ", g = 2 dif. " + num(doble, 0) + ", suma " + num(suma, 7) +
+                "; respuesta: dif. con la anterior " + num(difReferencia, 0) + ", con 2x " + num(difDoble, 6) +
+                "; píxeles de trazo con g = 0,5 / 1 / 2: " + to_string(trazoBajo) + " / " + to_string(trazoNormal) +
+                " / " + to_string(trazoAlto) + "; tinta " + num(tintaBajo, 0) + " / " + num(tintaNormal, 0) + " / " +
+                num(tintaAlto, 0) + "; por defecto " + (porDefecto ? "10" : "OTRO") + "; normalizado 0 -> " +
+                to_string(minimo) + ", 999 -> " + to_string(maximo),
+            "T45_trazo_peso_0.5_1.0_2.0.png"};
+}
+
 int main(int argc, char *argv[]){
     if(argc < 2){
-        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T44]" << endl;
+        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T45]" << endl;
         return 2;
     }
     rutaApp = fs::absolute(argv[1]).string();
@@ -2298,6 +2357,7 @@ int main(int argc, char *argv[]){
         {"T42", "Android: OpenCL si hay dispositivo; sin dispositivo, la ruta UMat cae a la CPU y lo informa", T42},
         {"T43", "Android: errores controlados, giro de pantalla y crear/liberar sin fugas", T43},
         {"T44", "Android: benchmark de la app con las funciones del escritorio", T44},
+        {"T45", "Peso del kernel DoG: g = 1 reproduce el boceto anterior; respuesta lineal y trazo creciente", T45},
     };
 
     int pasan = 0, fallan = 0, omitidas = 0;

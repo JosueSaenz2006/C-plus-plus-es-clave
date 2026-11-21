@@ -14,17 +14,32 @@ android {
         applicationId = "ups.giiata.estelas"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0-etapa4"
+        versionCode = 2
+        versionName = "1.1-etapa5"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        ndk {
-            abiFilters += listOf("arm64-v8a", "x86_64") // teléfonos actuales y el emulador
-        }
         externalNativeBuild {
             cmake {
                 // libopencv_java4.so usa c++_shared: la librería propia debe usar la misma STL.
                 arguments += listOf("-DOpenCV_DIR=$opencvSdk/native/jni", "-DANDROID_STL=c++_shared")
             }
+        }
+    }
+
+    // Un APK por ABI: app-arm64-v8a-debug.apk para el teléfono y app-x86_64-debug.apk para el emulador, y además el
+    // universal (app-universal-debug.apk) con las dos, como antes.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "x86_64")
+            isUniversalApk = true
+        }
+    }
+    // El SDK de OpenCV trae también armeabi-v7a y x86, para los que no se compila la librería propia: no se empaquetan
+    // (sin esto el APK universal las incluiría y en esos equipos la app no podría cargar libestelas.so).
+    packaging {
+        jniLibs {
+            excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**")
         }
     }
 
