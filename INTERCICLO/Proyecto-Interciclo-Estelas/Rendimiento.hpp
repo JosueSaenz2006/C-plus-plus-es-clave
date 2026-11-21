@@ -47,7 +47,7 @@ Equivalencia compararPipelines(const vector<Mat> &fotogramas, const ParametrosEc
 
 struct EstadoGPU{
     double uso = -1;       // % de uso de toda la GPU (-1 = nvidia-smi no disponible)
-    double memoriaMB = -1; // memoria de este proceso en la GPU
+    double memoriaMB = -1; // memoria de este proceso en la GPU (contextos OpenCL y OpenGL)
     string estado;         // estado de energía (P0 = máximo rendimiento), reloj SM y generación del enlace PCIe
 };
 EstadoGPU consultarGPU();                          // llama a nvidia-smi (~50 ms): no usar en cada fotograma

@@ -4,7 +4,7 @@
 
 Visión por Computador · Universidad Politécnica Salesiana, Cuenca · Docente: Vladimir Robles Bykbaev.
 
-El programa tiene dos modos: **A. eco temporal con boceto** (modo principal, Etapas 1 y 2 de la Parte I del proyecto integrador) y **B. siluetas** (versión del interciclo, experimental). Los resultados citados como T17–T31 son pruebas reales descritas en [PRUEBAS.md](PRUEBAS.md); las mediciones de rendimiento están en [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md).
+El programa tiene dos modos: **A. eco temporal con boceto** (modo principal, Etapas 1 a 3 de la Parte I del proyecto integrador) y **B. siluetas** (versión del interciclo, experimental). Los resultados citados como T17–T39 son pruebas reales descritas en [PRUEBAS.md](PRUEBAS.md); las mediciones de rendimiento están en [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md) y [ETAPA3_VTK.md](ETAPA3_VTK.md).
 
 ## A. Modo eco con boceto (Etapa 1 del integrador)
 
@@ -67,7 +67,7 @@ La salida es $\sum_k w_k\,\mathrm{Boceto}(I(t-k\Delta))$ y no $\mathrm{Boceto}(\
 - El boceto depende de la nitidez. Una imagen borrosa da trazos débiles (subir el kernel o bajar τ) y una escena con mucho detalle da muchos trazos (subir τ).
 - Todo lo que se mueve deja eco, también objetos pequeños y rápidos como los proyectiles de la demostración.
 - Las cifras salen de escenas sintéticas e imágenes fijas del repositorio. El modo eco todavía no se ha probado con la webcam.
-- VTK (`cv::viz`) y Android son las Etapas 3 y 4.
+- Android es la Etapa 4.
 
 ### A.6 Pipeline dual CPU / OpenCL (Etapa 2)
 
@@ -104,6 +104,22 @@ La salida es $\sum_k w_k\,\mathrm{Boceto}(I(t-k\Delta))$ y no $\mathrm{Boceto}(\
 **Equivalencia esperada.** CLAHE y el bilateral en OpenCL redondean distinto en unos pocos píxeles (±1 o 2 niveles). El kernel DoG multiplica una diferencia δ en un píxel por como mucho h(0,0) (0,089 con k = 11; 0,45 con k = 5), y la rampa del trazo por G = 50. En el trazo: |ΔD| ≤ G · h(0,0) · δ ≈ 4,5·δ con k = 11. El eco reparte cada capa con su peso w_k (0,2), así que en la salida la diferencia baja de nuevo. Solo cambian los píxeles cerca del umbral τ, por eso el error medio es mínimo aunque el máximo llegue a algunas decenas de niveles con kernels pequeños.
 
 **Memoria y OpenCL perezoso.** La aplicación no toca OpenCL hasta que se elige (barrita `OpenCL` o `--opencl`). Así, en modo CPU el proceso no carga el runtime de NVIDIA ni reserva VRAM, y la memoria de cada modo se puede comparar ejecutando la aplicación dos veces.
+
+### A.7 Vista 3D con VTK (Etapa 3)
+
+La salida del efecto (un `Mat` BGR en la RAM; con OpenCL, después de la única bajada desde la VRAM) se muestra como textura de un objeto 3D en una ventana `cv::viz::Viz3d`. La explicación completa, con matrices, tablas y verificación, está en [ETAPA3_VTK.md](ETAPA3_VTK.md), sección 4.
+
+**Decisiones:**
+- **Plano:** `viz::WImage3D` (`setImage` en cada fotograma).
+- **Prisma:** `viz::WMesh` con 24 vértices, sus coordenadas de textura (s, t) y una sola textura para las seis caras. `viz` no permite cambiar la textura de una malla, así que en cada fotograma se crea una con la misma geometría: una copia de la imagen en vez de seis.
+- **Iluminación apagada:** el color en pantalla es exactamente el del texel.
+- **Convención de OpenCV en todo** (x a la derecha, y hacia abajo, z hacia adelante). Así la cámara de VTK es la cámara pinhole de la Unidad 1:
+  - K = [[f, 0, c_x], [0, f, c_y], [0, 0, 1]], con f = (H/2) / tan(15°);
+  - cada cara se proyecta con la homografía H = K [r₁ r₂ t'] A, donde A lleva el píxel (u, v) de la imagen al punto ((u + ½)/W − ½)·a, ((v + ½)/H − ½)·b de la cara.
+- **Poses:** las caras son transformaciones afines rígidas [R_i | c_i] con det R_i = +1 y z_i hacia adentro. El objeto gira con R_y(θ), θ = ω·t (tiempo real, no por fotograma). La cámara se construye como `viz::makeCameraPose`.
+- **Planos de recorte:** VTK los calcula con los límites de lo visible. Un cubo invisible del tamaño de lo que barre el objeto al girar evita que se corte.
+- **Rendimiento:** la copia a la textura cuesta menos de 1 ms. El costo real está en dónde dibuja VTK. En este portátil Optimus, la Intel integrada dibuja por defecto y deja ociosa a la NVIDIA, que baja de energía. Con PRIME, la NVIDIA procesa y dibuja y los FPS reales suben de 25 a 72.
+
 
 ## B. Modo siluetas (interciclo, experimental)
 

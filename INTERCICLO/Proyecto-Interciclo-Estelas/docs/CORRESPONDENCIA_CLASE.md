@@ -16,7 +16,7 @@ Este documento separa lo que proviene de los ejemplos del docente (Dr. Vladimir 
 | Ejemplo 5 | Carpeta extraída | `Principal.cpp.profesor` (original), `CMakeLists.txt` y su diferencia con la versión adaptada |
 | Ejemplos 6 y 7 | Carpetas extraídas | `Principal.cpp` (con las mismas adaptaciones del estudiante) y `CMakeLists.txt` |
 | `Unidad-1.pdf` (26 diapositivas) | `MATERIAL DE CLASE/` | Texto extraído de 1.4 (muestreo, cuantificación, `b = M × N × k`); búsqueda de términos en el resto (1.3 cámara estenopeica, 1.5 espacios de color) |
-| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` y `~/Descargas` | Leído completo el 21 de noviembre: compilación de OpenCV 4.14, ejemplo C++ con CPU, OpenCL (`cv::UMat`) y `cv::viz`, y app Android con JNI. En la Etapa 1 se siguió su recomendación de usar OpenCV 4.14; la Etapa 2 parte de su sección "[2] OpenCL via UMat" (ver la matriz) |
+| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` y `~/Descargas` | Leído completo el 21 de noviembre: compilación de OpenCV 4.14, ejemplo C++ con CPU, OpenCL (`cv::UMat`) y `cv::viz`, y app Android con JNI. En la Etapa 1 se siguió su recomendación de usar OpenCV 4.14; la Etapa 2 parte de su sección "[2] OpenCL via UMat" y la Etapa 3, de "[3] VTK / cv::viz" (ver la matriz) |
 | `Guia-Proyecto-Integrador-Visión-Artificial-G9_.pdf` (15 páginas, versión del 1 de noviembre) | `~/Descargas` | Leída completa: requisitos y rúbrica de la Parte I (kernel propio que detecte bordes, 4 filtros más el propio, `cv::Mat` y `cv::UMat`, `cv::viz`, Android) |
 | `Vision_Parte2.pdf` | — | **No se encontró** en el equipo |
 | `referencias_profesor/` | — | **No existe**; se usaron las ubicaciones anteriores |
@@ -96,7 +96,13 @@ Los ejemplos originales no se modificaron.
 | `cv::ocl::finish()`, subida y bajada medidas aparte, calentamiento | No aparece: el tutorial solo cronometra la CPU | Una función con `UMat` encola kernels y vuelve enseguida; sin `finish()` se mediría el tiempo de encolar, no el de procesar | Extensión |
 | Plantilla `EcoBocetoT<M>` (M = `Mat` o `UMat`) | No aparece | Un solo código del efecto para los dos pipelines, sin duplicarlo | Extensión |
 | RAM del proceso (`/proc/self/status`) y VRAM del proceso (`nvidia-smi`) | No aparece; la guía pide mostrar la RAM y los recursos del sistema | Métricas en pantalla, resumen al salir y benchmark | Extensión pedida por la guía |
-| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 31 pruebas (16 del modo siluetas, 9 del modo eco y 6 del pipeline dual) | Extensión |
+| `cv::viz::Viz3d`, `showWidget`, `WCoordinateSystem`, `WText`, `WMesh` | Tutorial OpenCL del docente, sección "[3] VTK / cv::viz" (nube de puntos, ejes, rejilla, texto y un triángulo con `WMesh`; `window.spin()`) | Vista 3D (`Vista3D.cpp`): ventana VTK, ejes del mundo, métricas en texto y el prisma como `WMesh` | Tutorial |
+| `viz::WImage3D` con `setImage` en cada fotograma | No aparece en el tutorial; la guía lo pide como ejemplo ("viz::WImage3D sobre un plano o un cubo rotando") | El plano texturizado con la salida del efecto | Extensión pedida por la guía |
+| `viz::Mesh` con coordenadas de textura (`tcoords`, `texture`) | No aparece (el `WMesh` del tutorial es un triángulo de un color) | El prisma: 24 vértices, (s, t) por vértice y una sola textura para las seis caras | Extensión |
+| `spinOnce`, `setWidgetPose`, `setViewerPose`, `resetCamera`, `getScreenshot`, `registerKeyboardCallback`, `setOffScreenRendering` | No aparecen: el tutorial usa `spin()` (bloquea el programa) | Bucle de vídeo con la vista interactiva, giro del objeto, cámara inicial, exportación del vídeo 3D, teclas en la ventana VTK y render fuera de pantalla (pruebas) | Extensión |
+| Modelo pinhole: K, [R \| t], proyección perspectiva | Unidad 1 (formación de la imagen, cámara estenopeica) | La cámara de VTK es una cámara pinhole; T37 compara la proyección calculada con el render (≤ 2,5 px) | Clase (Unidad 1) |
+| `cv::Affine3d` (rotación y traslación) | No aparece en los ejemplos | Poses de las caras, giro del objeto y pose de la cámara | Extensión |
+| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 39 pruebas (16 del modo siluetas, 9 del modo eco, 6 del pipeline dual y 8 de la vista 3D) | Extensión |
 
 ## 5. Lo que no se tomó de clase y por qué
 

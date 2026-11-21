@@ -6,20 +6,24 @@ El programa toma vídeo de una webcam o de un archivo y deja una **estela de las
 
 | Modo | Qué hace | Estado |
 |---|---|---|
-| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me*. Corre en CPU (`cv::Mat`) o en GPU con OpenCL (`cv::UMat`) | Etapas 1 (efecto) y 2 (pipeline dual y benchmark) del integrador |
+| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me*. Corre en CPU (`cv::Mat`) o en GPU con OpenCL (`cv::UMat`), y el resultado se ve como **textura dinámica de un plano o un prisma 3D** en una ventana VTK (`cv::viz`) | Etapas 1 (efecto), 2 (pipeline dual y benchmark) y 3 (vista 3D) del integrador |
 | `siluetas` (experimental) | Versión del interciclo: recorta al sujeto restando un fondo de referencia y compone solo sus siluetas | Se conserva sin cambios |
 
 ![Original | preset de referencia (5 capas iguales) | eco con boceto](resultados/etapa1_original_referencia_boceto_t100.png)
 
 Vídeo de la demostración (original | referencia | boceto): [`resultados/etapa1_demo_eco.mp4`](resultados/etapa1_demo_eco.mp4).
 
-Todavía no están hechos la vista 3D con VTK ni la app Android (Etapas 3 y 4).
+![Vista 3D: el efecto como textura del prisma, en la ventana VTK real](resultados/etapa3/captura_pantalla_prisma_intel.png)
+
+Todavía no está hecha la app Android (Etapa 4).
 
 ## Requisitos
 
 - Linux con `g++` (C++17), CMake ≥ 3.16 y OpenCV con los módulos `core`, `imgproc`, `imgcodecs`, `highgui` y `videoio`.
 - **Versión principal: OpenCV 4.14** compilado según el tutorial del docente, en `~/vision-computador/librerias/opencv-4.14.0-cuda`. Si no existe esa carpeta, CMake usa el OpenCV del sistema; el proyecto también compila y pasa las pruebas con OpenCV 5.0.
 - OpenCL (opcional): una GPU con driver OpenCL; en este equipo, la RTX 3060 Laptop con el driver de NVIDIA. Sin OpenCL el programa funciona igual y lo avisa: la ruta `cv::UMat` se ejecuta en la CPU.
+- Vista 3D: el módulo `viz` de OpenCV, que necesita VTK; el OpenCV 4.14 del tutorial y el 5.0 del sistema lo traen (VTK 9.7). Sin `viz` el programa compila igual y usa la ventana 2D.
+- Portátiles con dos GPU (Optimus, como este): la ventana VTK dibuja por defecto en la gráfica integrada. Para que la NVIDIA procese **y** dibuje, se antepone `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia` al comando; con eso los FPS reales pasan de 25 a 72 ([docs/ETAPA3_VTK.md](docs/ETAPA3_VTK.md)).
 - Interfaz: OpenCV 4.14 usa GTK3 y OpenCV 5.0 usa Qt6. Con Qt en una sesión Wayland las ventanas se abren por XWayland, porque con Wayland nativo la imagen se veía de 1×1; para elegir otra plataforma: `QT_QPA_PLATFORM=wayland ./build/vision.bin`.
 
 ## Compilar
@@ -42,15 +46,22 @@ Genera `build/vision.bin` (la aplicación) y `build/pruebas.bin` (las pruebas). 
 ./build/vision.bin mi_video.mp4 --salida eco.avi     # además exporta el resultado (.avi = MJPG, .mp4 = mp4v)
 ./build/vision.bin mi_video.mp4 --sin-ventanas --salida eco.avi
 ./build/vision.bin mi_video.mp4 --opencl                  # empieza con el pipeline OpenCL (cv::UMat)
+./build/vision.bin mi_video.mp4 --objeto prisma --giro 30 # vista 3D: prisma girando 30 grados/s (por defecto, plano)
+./build/vision.bin mi_video.mp4 --2d                      # ventana 2D clásica en lugar de la vista 3D
+./build/vision.bin mi_video.mp4 --sin-ventanas --salida-3d vista.avi   # vídeo de la vista 3D, sin abrir ventanas (EGL)
+__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia ./build/vision.bin --opencl   # recomendado: todo en la NVIDIA
 ./build/vision.bin --ayuda
 ```
 
 La cámara debe estar **fija** (trípode o superficie estable): el fondo se conserva porque no cambia entre fotogramas. El modo eco no necesita capturar un fondo, así que funciona desde el primer fotograma.
 
-Se abren tres ventanas: `Composicion` (resultado a 960 px de ancho; el vídeo exportado conserva su resolución), `Depuracion` (lo que aporta cada filtro, en el orden del pipeline) y `Controles` (solo barritas):
+Se abren la **vista 3D** (`Vista 3D`, ventana VTK de 1280×720: la salida del efecto como textura del plano o del prisma, con las métricas abajo) y `Controles` (solo barritas). La ventana `Depuracion`, con lo que aporta cada filtro, se activa con su barrita. En la vista 3D, el ratón gira la cámara (botón izquierdo), acerca (rueda) y desplaza (botón central); `r` vuelve a encuadrar (tecla de VTK). Con `--2d` se ven, como antes, `Composicion` (960 px de ancho; el vídeo exportado conserva su resolución), `Depuracion` y `Controles`.
 
 | Trackbar | Inicial | Para qué sirve |
 |---|---|---|
+| Objeto 3D | 0 | Vista 3D: 0 = plano (`viz::WImage3D`), 1 = prisma de seis caras (`viz::WMesh` con coordenadas de textura) |
+| Giro | 0 | Vista 3D: grados por segundo del objeto alrededor de su eje vertical (0 a 90) |
+| Depuracion | 0 | Vista 3D: 1 = mostrar la ventana 2D con las etapas del boceto (con OpenCL baja cinco imágenes más de la VRAM en cada fotograma) |
 | OpenCL | 0 | 0 = pipeline CPU (`cv::Mat`), 1 = pipeline GPU (`cv::UMat` con OpenCL). Al cambiar, el eco empieza de nuevo |
 | IPP | 1 | Solo CPU: 1 = OpenCV por defecto (usa IPP de Intel), 0 = sin IPP. El bilateral de IPP usa un solo hilo hasta 1280×720 (ver [docs/ETAPA2_OPENCL.md](docs/ETAPA2_OPENCL.md)) |
 | Efecto | 1 | 0 = vídeo original |
@@ -70,17 +81,20 @@ Se abren tres ventanas: `Composicion` (resultado a 960 px de ancho; el vídeo ex
 |---|---|
 | ESC / `q` | Salir (cierra bien el vídeo de salida; Ctrl+C también) |
 | `p` / espacio | Pausar |
-| `g` | Guardar la composición como `captura_<n>.png` |
+| `g` | Guardar la composición como `captura_<n>.png` (y, con la vista 3D, la vista como `captura3d_<n>.png`) |
 | `r` | Preset de referencia: 5 capas cada 2 fotogramas, pesos iguales de 1/5, sin boceto |
 | `b` | Comparación controlada CPU vs OpenCL con los últimos 10 fotogramas y los parámetros actuales: mide la CPU con IPP, sin IPP y OpenCL, uno tras otro (el vídeo se detiene unos segundos) y deja el resultado en pantalla |
 
-En `Composicion` se ven, además del estado del eco:
+Con la ventana VTK enfocada, la aplicación solo atiende espacio, `b`, `g` y ESC; las demás teclas son de VTK (`r` reencuadra, `j` guarda una captura, `q` cierra la ventana y termina). Las demás teclas de la tabla funcionan con `Controles` enfocada.
+
+En la vista 3D (o en `Composicion`, con `--2d`) se ven, además del estado del eco:
 
 - el pipeline activo y su tiempo por fotograma: en OpenCL, subida + núcleo + bajada, cada parte medida con `std::chrono` y `cv::ocl::finish()`;
 - la RAM del proceso, el uso de CPU del proceso y, con `nvidia-smi`, el uso de la GPU, su estado de energía y la VRAM del proceso (se consulta una vez por segundo, en segundo plano);
-- los FPS reales del bucle (cámara + proceso + pantalla) y un aviso si la Mediana pasa de 5, porque esa ventana no tiene versión OpenCL.
+- con la vista 3D, el tiempo de la escena (copia a la textura) y de la presentación (render de VTK), y los FPS reales del bucle completo (cámara + proceso + escena + pantalla), distintos de los FPS de proceso;
+- un aviso si la Mediana pasa de 5, porque esa ventana no tiene versión OpenCL.
 
-Al salir, la aplicación imprime la mediana de cada parte del tiempo, la RAM pico y la VRAM del proceso. Los primeros 30 fotogramas no cuentan: incluyen la compilación de los kernels OpenCL.
+Al salir, la aplicación imprime la mediana de cada parte del tiempo (proceso, escena, presentación y bucle completo), la RAM pico y la memoria del proceso en la GPU. Los primeros 30 fotogramas no cuentan: incluyen la compilación de los kernels OpenCL. `--sin-pausa` quita la espera de 23 ms por fotograma, para medir los FPS máximos.
 
 ## Rendimiento: CPU (`cv::Mat`) frente a OpenCL (`cv::UMat`)
 
@@ -116,11 +130,11 @@ Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 seg
 
 ```bash
 cd build
-ctest --output-on-failure        # 31 pruebas, no necesitan cámara, monitor ni internet
+ctest --output-on-failure        # 39 pruebas, no necesitan cámara, monitor ni internet
 ./pruebas.bin ./vision.bin       # tabla con esperado, observado y evidencia → pruebas_salida/reporte.md
 ```
 
-T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. Resultado de la última ejecución: **31 de 31 pasan** con OpenCV 4.14 y con 5.0, y también con ASan + UBSan (detalle en [docs/PRUEBAS.md](docs/PRUEBAS.md)).
+T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. Resultado de la última ejecución: **39 de 39 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan (detalle en [docs/PRUEBAS.md](docs/PRUEBAS.md)).
 
 Con ASan, el driver de NVIDIA necesita `ASAN_OPTIONS=protect_shadow_gap=0` para que OpenCL arranque, y deja 183 bytes sin liberar al iniciarse, que se suprimen solo para su biblioteca: `echo leak:libnvidia-opencl.so > /tmp/lsan.supp` y luego `LSAN_OPTIONS=suppressions=/tmp/lsan.supp ctest`.
 
@@ -135,16 +149,19 @@ Proyecto-Interciclo-Estelas/
 ├── Principal.cpp      ← punto de entrada: argumentos, modos, ventanas, trackbars, teclas y exportación
 ├── EcoBoceto.hpp/.cpp ← modo eco: kernel DoG propio, 4 filtros, boceto y eco temporal; una sola plantilla para Mat (CPU) y UMat (OpenCL)
 ├── Rendimiento.hpp/.cpp ← Etapa 2: medición de cada pipeline, comparación CPU/OpenCL, RAM/VRAM y benchmark (--benchmark)
+├── Vista3D.hpp/.cpp   ← Etapa 3: geometría (caras, poses, pinhole) y ventana cv::viz con la textura dinámica
 ├── Utilidades.hpp/.cpp← modo siluetas: fondo, segmentación, historial de estelas y composición (interciclo)
-├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 31 pruebas en CTest
+├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 39 pruebas en CTest
 ├── tests/Pruebas.cpp  ← pruebas automáticas con fotogramas sintéticos
 ├── docs/
 │   ├── FUNDAMENTO_TECNICO.md    ← fórmulas y decisiones de los dos modos, limitaciones y mejoras
 │   ├── CORRESPONDENCIA_CLASE.md ← qué viene de los ejemplos del docente y qué es extensión
 │   ├── ETAPA2_OPENCL.md         ← informe de la Etapa 2: método, tablas CPU vs OpenCL, evidencia de GPU y limitaciones
 │   ├── graficas_etapa2.py       ← genera las gráficas de resultados/etapa2/ a partir de las mediciones
+│   ├── ETAPA3_VTK.md            ← informe de la Etapa 3: arquitectura, matemática 3D, capturas, FPS con y sin VTK
+│   ├── graficas_etapa3.py       ← genera la gráfica de latencia de resultados/etapa3/
 │   └── PRUEBAS.md               ← entorno, comandos y resultados reales
-└── resultados/        ← evidencias de las ejecuciones (imágenes, vídeos y registros; etapa2/ = benchmark)
+└── resultados/        ← evidencias de las ejecuciones (imágenes, vídeos y registros; etapa2/ = benchmark, etapa3/ = vista 3D)
 ```
 
 ## Origen del contenido

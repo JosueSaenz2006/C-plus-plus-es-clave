@@ -4,16 +4,18 @@
 //   - T01–T16: modo siluetas (GeneradorEstelas, interciclo).
 //   - T17–T25: modo eco temporal con boceto (EcoBoceto, Etapa 1 del integrador).
 //   - T26–T31: pipeline dual CPU (Mat) / OpenCL (UMat) (Etapa 2). Sin OpenCL, T26 y T31 quedan omitidas.
+//   - T32–T39: vista 3D con cv::viz (Etapa 3), dibujada fuera de pantalla con EGL. Sin viz o sin render, quedan omitidas.
 //   - Escena simple: fondo uniforme + rectángulo que avanza en horizontal (con ruido de sensor).
 //   - Escena de demostración: fondo con textura + persona esquemática que esquiva proyectiles virtuales.
 //
-// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T31]
+// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T39]
 //       Sin identificador ejecuta todas y escribe pruebas_salida/reporte.md
 // Código de salida: 0 = PASA, 1 = FALLA, 77 = OMITIDA (CTest la muestra como "Skipped").
 
 #include "Utilidades.hpp"
 #include "EcoBoceto.hpp"
 #include "Rendimiento.hpp"
+#include "Vista3D.hpp"
 
 #include <algorithm>
 #include <numeric>    // accumulate
@@ -31,6 +33,9 @@
 #include <opencv2/core/ocl.hpp>
 #include <opencv2/imgcodecs/imgcodecs.hpp>
 #include <opencv2/videoio/videoio.hpp>
+#ifdef CON_VISTA_3D
+#include <opencv2/viz.hpp> // T37 compara la pose de la cámara con viz::makeCameraPose
+#endif
 
 namespace fs = std::filesystem;
 
@@ -1641,9 +1646,368 @@ Resultado T31(){
             "demo_entrada.avi, demo_eco_opencl.avi"};
 }
 
+// ---------- Etapa 3: vista 3D (cv::viz / VTK), dibujada fuera de pantalla con EGL ----------
+
+const Size TAM_VENTANA_PRUEBA(640, 480);
+
+// Motivo por el que no hay render 3D real en esta sesión ("" si lo hay). Se comprueba una vez dibujando un plano blanco.
+string motivoSinRender3D(){
+    static string motivo = "?";
+    if(motivo != "?"){
+        return motivo;
+    }
+    if(!Vista3D::disponible()){
+        return motivo = "este OpenCV no tiene el módulo viz";
+    }
+    Vista3D v("comprobacion-render", TAM_VENTANA_PRUEBA, true);
+    v.mostrar(Mat(48, 64, CV_8UC3, Scalar::all(255)), Vista3D::PLANO, 0);
+    Mat c = v.captura();
+    bool ok = c.size() == TAM_VENTANA_PRUEBA && c.at<Vec3b>(c.rows / 2, c.cols / 2) == Vec3b(255, 255, 255);
+    return motivo = ok ? "" : "VTK no pudo dibujar fuera de pantalla (sin EGL o sin GPU)";
+}
+
+Resultado omitidaSinRender(){
+    return {77, "render 3D real fuera de pantalla", motivoSinRender3D(), ""};
+}
+
+// Cuatro esquinas del objeto plano en el mundo, para un giro dado.
+vector<Point2d> esquinasProyectadas(Vista3D &v, Size imagen, double angulo){
+    vector<Point2d> p;
+    for(Vec2d st : {Vec2d(0, 0), Vec2d(1, 0), Vec2d(1, 1), Vec2d(0, 1)}){
+        p.push_back(proyectar(v.intrinsecos(), v.camara(), poseObjeto(angulo) * puntoLocal(st, tamPlano(imagen))));
+    }
+    return p;
+}
+
+// Esquinas del plano blanco en una captura: en un cuadrilátero convexo poco inclinado son los puntos extremos de x + y
+// y de x - y. Solo usa core e imgproc básico, así que funciona igual con OpenCV 4.14 y 5.0.
+vector<Point2d> esquinasDetectadas(const Mat &captura){
+    Mat blanco;
+    inRange(captura, Scalar(200, 200, 200), Scalar(255, 255, 255), blanco); // los ejes de color no cuentan
+    vector<Point> puntos;
+    findNonZero(blanco, puntos);
+    if(puntos.empty()){
+        return {};
+    }
+    Point arribaIzq = puntos[0], arribaDer = puntos[0], abajoDer = puntos[0], abajoIzq = puntos[0];
+    for(const Point &q : puntos){
+        arribaIzq = q.x + q.y < arribaIzq.x + arribaIzq.y ? q : arribaIzq;
+        abajoDer = q.x + q.y > abajoDer.x + abajoDer.y ? q : abajoDer;
+        arribaDer = q.x - q.y > arribaDer.x - arribaDer.y ? q : arribaDer;
+        abajoIzq = q.x - q.y < abajoIzq.x - abajoIzq.y ? q : abajoIzq;
+    }
+    return {arribaIzq, arribaDer, abajoDer, abajoIzq};
+}
+
+// Mayor distancia entre cada esquina proyectada y la detectada más cercana (px); -1 si no hay 4 esquinas.
+double errorEsquinas(const vector<Point2d> &proyectadas, const vector<Point2d> &detectadas){
+    if(detectadas.size() != 4){
+        return -1;
+    }
+    double peor = 0;
+    for(const Point2d &p : proyectadas){
+        double cercana = 1e9;
+        for(const Point2d &d : detectadas){
+            cercana = std::min(cercana, norm(p - d));
+        }
+        peor = std::max(peor, cercana);
+    }
+    return peor;
+}
+
+Resultado T32(){
+    if(!Vista3D::disponible()){
+        return {77, "OpenCV con el módulo viz", "este OpenCV no tiene viz", ""};
+    }
+    Vista3D v("T32", TAM_VENTANA_PRUEBA, true);
+    v.mostrar(Mat(48, 64, CV_8UC3, Scalar::all(255)), Vista3D::PLANO, 0);
+    Mat c = v.captura();
+    imwrite(archivo("T32_render.png"), c);
+    bool tamOk = c.size() == TAM_VENTANA_PRUEBA;
+    Vec3b centro = tamOk ? c.at<Vec3b>(c.rows / 2, c.cols / 2) : Vec3b(), esquina = tamOk ? c.at<Vec3b>(3, 3) : Vec3b();
+    bool ok = tamOk && centro == Vec3b(255, 255, 255) && esquina == Vec3b(25, 25, 25);
+    return {ok ? 0 : 1,
+            "viz disponible; una ventana VTK fuera de pantalla de 640x480 dibuja el plano con la textura blanca en el centro "
+            "y el fondo (25, 25, 25) en la esquina",
+            "VTK " + Vista3D::versionVTK() + "; captura " + to_string(c.cols) + "x" + to_string(c.rows) + "; centro (" +
+                to_string(centro[0]) + ", " + to_string(centro[1]) + ", " + to_string(centro[2]) + "); esquina (" +
+                to_string(esquina[0]) + ", " + to_string(esquina[1]) + ", " + to_string(esquina[2]) + ")",
+            "T32_render.png"};
+}
+
+Resultado T33(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    // Cuadrantes de colores: el centro de cada uno se lleva por píxel -> (s, t) -> punto local -> pantalla (pinhole) y en
+    // ese píxel de la captura debe estar su color. Comprueba a la vez el mapeo de la textura, el BGR y la orientación.
+    Mat img(240, 320, CV_8UC3);
+    img(Rect(0, 0, 160, 120)).setTo(Scalar(0, 0, 255));      // arriba-izq.: rojo
+    img(Rect(160, 0, 160, 120)).setTo(Scalar(0, 255, 0));    // arriba-der.: verde
+    img(Rect(0, 120, 160, 120)).setTo(Scalar(255, 0, 0));    // abajo-izq.: azul
+    img(Rect(160, 120, 160, 120)).setTo(Scalar(255, 255, 255));
+    Vista3D v("T33", TAM_VENTANA_PRUEBA, true);
+    v.mostrar(img, Vista3D::PLANO, 0);
+    Mat c = v.captura();
+    imwrite(archivo("T33_plano_cuadrantes.png"), c);
+    struct Caso{ Point2d pixel; Vec3b color; string nombre; };
+    vector<Caso> casos = {{{80, 60}, {0, 0, 255}, "rojo"}, {{240, 60}, {0, 255, 0}, "verde"},
+                          {{80, 180}, {255, 0, 0}, "azul"}, {{240, 180}, {255, 255, 255}, "blanco"}};
+    int aciertos = 0;
+    string observado;
+    for(const Caso &k : casos){
+        Point2d p = proyectar(v.intrinsecos(), v.camara(), puntoLocal(coordTextura(k.pixel, img.size()), tamPlano(img.size())));
+        Vec3b visto = c.at<Vec3b>(cvRound(p.y), cvRound(p.x));
+        aciertos += norm(Vec3i(visto) - Vec3i(k.color), NORM_INF) <= 2;
+        observado += k.nombre + " en (" + num(p.x, 0) + ", " + num(p.y, 0) + ") = (" + to_string(visto[0]) + ", " +
+                     to_string(visto[1]) + ", " + to_string(visto[2]) + "); ";
+    }
+    return {aciertos == 4 ? 0 : 1,
+            "el centro de cada cuadrante, proyectado con el modelo pinhole, cae sobre su color en la captura (±2): rojo "
+            "arriba-izq., verde arriba-der., azul abajo-izq., blanco abajo-der.",
+            observado + "aciertos " + to_string(aciertos) + "/4", "T33_plano_cuadrantes.png"};
+}
+
+Resultado T34(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    // Cada fotograma i es de un color que codifica i (B = i, G = 255 - i). Tras cada actualización, el centro de la
+    // captura debe tener exactamente ese color: ningún fotograma se pierde, se repite ni llega fuera de orden. El objeto
+    // cambia de plano a prisma y de vuelta (la escena se rehace).
+    Vista3D v("T34", TAM_VENTANA_PRUEBA, true);
+    int n = 120, errores = 0, primerError = -1;
+    for(int i = 0; i < n; i++){
+        Mat f(240, 320, CV_8UC3, Scalar(i, 255 - i, 128));
+        v.mostrar(f, (i / 40) % 2 == 1 ? Vista3D::PRISMA : Vista3D::PLANO, 0);
+        Vec3b centro = v.captura().at<Vec3b>(TAM_VENTANA_PRUEBA.height / 2, TAM_VENTANA_PRUEBA.width / 2);
+        if(centro != Vec3b(i, 255 - i, 128)){
+            errores++;
+            primerError = primerError < 0 ? i : primerError;
+        }
+    }
+    return {errores == 0 ? 0 : 1,
+            "120 fotogramas (40 en el plano, 40 en el prisma, 40 en el plano): el color decodificado en la captura es el del "
+            "fotograma recién enviado, en orden",
+            "fotogramas con otro color = " + to_string(errores) + (primerError >= 0 ? " (el primero, " + to_string(primerError) + ")" : ""),
+            ""};
+}
+
+Resultado T35(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    string dispositivo = describirOpenCL();
+    if(!ocl::useOpenCL()){
+        return {77, "un dispositivo OpenCL activo", "OpenCL " + dispositivo, ""};
+    }
+    string entrada = archivo("demo_entrada.avi"), cpu3d = archivo("vista3d_cpu.avi"), ocl3d = archivo("vista3d_opencl.avi");
+    if(!generarVideoDemo(entrada)){
+        return SIN_CODEC;
+    }
+    auto [codigoCPU, textoCPU] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --salida-3d " + comillas(cpu3d)));
+    auto [codigoOCL, textoOCL] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --opencl --salida-3d " + comillas(ocl3d)));
+    VideoCapture a(cpu3d), b(ocl3d);
+    Mat fa, fb;
+    int fotogramas = 0;
+    double suma = 0;
+    Rect zona(0, 0, TAM_VENTANA_PRUEBA.width * 2, 590); // sin las líneas de métricas de abajo, que dicen CPU u OpenCL
+    while(a.read(fa) && b.read(fb)){
+        suma += diferenciaMedia(fa(zona), fb(zona));
+        if(fotogramas++ == 100){
+            Mat par;
+            hconcat(fa, fb, par);
+            imwrite(archivo("T35_vista3d_cpu_opencl_t100.png"), par);
+        }
+    }
+    double dif = fotogramas > 0 ? suma / fotogramas : 999;
+    bool ok = codigoCPU == 0 && codigoOCL == 0 && textoOCL.find("Pipeline: OpenCL (UMat)") != string::npos &&
+              fotogramas == FOTOGRAMAS_DEMO && dif <= 3.0;
+    return {ok ? 0 : 1,
+            "la aplicación exporta la vista 3D (plano, fuera de pantalla) con el pipeline CPU y con OpenCL: 170 fotogramas "
+            "cada una y diferencia media <= 3 (redondeos de OpenCL y MJPG), es decir, la textura muestra la salida descargada "
+            "de la VRAM",
+            "códigos " + to_string(codigoCPU) + " / " + to_string(codigoOCL) + "; fotogramas comparados = " +
+                to_string(fotogramas) + "; diferencia media = " + num(dif, 2) + "; \"" + lineaQueEmpieza(textoOCL, "Vista 3D (") + "\"",
+            "T35_vista3d_cpu_opencl_t100.png, vista3d_cpu.avi, vista3d_opencl.avi"};
+}
+
+Resultado T36(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    Vista3D v("T36", TAM_VENTANA_PRUEBA, true);
+    vector<Mat> fotogramas = secuenciaDemo(Size(640, 480), 40);
+    double ram300 = 0, ram600 = 0, vram300 = -1, vram600 = -1;
+    for(int i = 1; i <= 600; i++){
+        v.mostrar(fotogramas[i % fotogramas.size()], Vista3D::PRISMA, i * 1.5); // malla nueva en cada fotograma
+        v.captura();
+        if(i == 300){
+            ram300 = memoriaRAMMB();
+            vram300 = consultarGPU().memoriaMB;
+        }else if(i == 600){
+            ram600 = memoriaRAMMB();
+            vram600 = consultarGPU().memoriaMB;
+        }
+    }
+    bool hayVRAM = vram300 >= 0 && vram600 >= 0;
+    bool ok = ram600 - ram300 <= 16 && (!hayVRAM || vram600 - vram300 <= 16);
+    return {ok ? 0 : 1,
+            "600 fotogramas 640x480 en el prisma girando (malla y textura nuevas en cada uno): entre el fotograma 300 y el 600 "
+            "la RAM y la memoria del proceso en la GPU crecen <= 16 MB (una fuga de una textura por fotograma sumaría >= 276 MB)",
+            "RAM " + num(ram300, 1) + " -> " + num(ram600, 1) + " MB; memoria en la GPU " +
+                (hayVRAM ? num(vram300, 0) + " -> " + num(vram600, 0) + " MB" : string("no medible")),
+            ""};
+}
+
+Resultado T37(){
+    // a) Geometría: bases ortonormales directas, z hacia adentro y 8 esquinas compartidas por las caras.
+    Size imagen(640, 480);
+    int fallosGeometria = 0;
+    for(const Cara &c : carasPrisma(imagen)){
+        Matx33d R = c.pose.rotation();
+        fallosGeometria += norm(R.t() * R - Matx33d::eye()) > 1e-12 || fabs(determinant(R) - 1) > 1e-12 ||
+                           Vec3d(R(0, 2), R(1, 2), R(2, 2)).dot(c.pose.translation()) >= 0;
+    }
+    Mat vertices, coordTex, triangulos;
+    mallaPrisma(imagen, vertices, coordTex, triangulos);
+    vector<Vec3d> distintos;
+    for(int i = 0; i < vertices.cols; i++){
+        Vec3d p = vertices.at<Vec3d>(0, i);
+        if(none_of(distintos.begin(), distintos.end(), [&](const Vec3d &q){ return norm(p - q) < 1e-9; })){
+            distintos.push_back(p);
+        }
+    }
+    fallosGeometria += distintos.size() != 8 || triangulos.total() != 48;
+    // b) Giro: R_y(90°) lleva x a -z y conserva y.
+    Vec3d x90 = poseObjeto(90) * Vec3d(1, 0, 0), y90 = poseObjeto(90) * Vec3d(0, 1, 0);
+    fallosGeometria += norm(x90 - Vec3d(0, 0, -1)) > 1e-12 || norm(y90 - Vec3d(0, 1, 0)) > 1e-12;
+    string observado = "bases incorrectas o giro incorrecto = " + to_string(fallosGeometria) + "; vértices distintos = " +
+                       to_string(distintos.size()) + "/8";
+#ifdef CON_VISTA_3D
+    double difPoseCamara = 0; // nuestra poseCamara = viz::makeCameraPose
+    for(Vec3d pos : {Vec3d(0, 0, -6.6), Vec3d(6, -4.5, -9.5), Vec3d(-3, 2, 5)}){
+        difPoseCamara = std::max(difPoseCamara, norm(poseCamara(pos, {0, 0, 0}, {0, 1, 0}).matrix -
+                                                     viz::makeCameraPose(pos, {0, 0, 0}, {0, 1, 0}).matrix, NORM_INF));
+    }
+    fallosGeometria += difPoseCamara > 1e-12;
+    observado += "; |poseCamara - viz::makeCameraPose| = " + cientifico(difPoseCamara);
+#endif
+    if(!motivoSinRender3D().empty()){
+        return {fallosGeometria == 0 ? 0 : 1, "geometría de las caras, giro y pose de la cámara (sin render: " +
+                motivoSinRender3D() + ")", observado, ""};
+    }
+    // c) Proyección: las esquinas del plano proyectadas con K y la pose de la cámara de VTK coinciden con las del render.
+    Vista3D v("T37", TAM_VENTANA_PRUEBA, true);
+    Mat blanco(imagen, CV_8UC3, Scalar::all(255));
+    struct Vista{ string nombre; double angulo; bool oblicua; };
+    double peor = 0;
+    string errores;
+    for(const Vista &vista : {Vista{"frontal", 0, false}, Vista{"objeto girado 35 grados", 35, false},
+                              Vista{"camara oblicua", 0, true}}){
+        v.mostrar(blanco, Vista3D::PLANO, vista.angulo);
+        if(vista.oblicua){
+            v.fijarCamara(poseCamara({3, -2, -6}, {0, 0, 0}, {0, 1, 0}));
+        }
+        Mat c = v.captura();
+        vector<Point2d> proyectadas = esquinasProyectadas(v, imagen, vista.angulo), detectadas = esquinasDetectadas(c);
+        double e = errorEsquinas(proyectadas, detectadas);
+        Mat evidencia = c.clone(); // amarillo: esquinas proyectadas con el modelo pinhole; celeste: detectadas en el render
+        for(const Point2d &q : proyectadas){
+            circle(evidencia, q, 7, Scalar(0, 255, 255), 2);
+        }
+        for(const Point2d &q : detectadas){
+            drawMarker(evidencia, q, Scalar(255, 255, 0), MARKER_CROSS, 14, 2);
+        }
+        imwrite(archivo("T37_" + to_string((int)vista.angulo) + (vista.oblicua ? "_oblicua" : "") + ".png"), evidencia);
+        peor = e < 0 ? 1e9 : std::max(peor, e);
+        errores += vista.nombre + " " + (e < 0 ? string("sin 4 esquinas") : num(e, 2) + " px") + "; ";
+    }
+    bool ok = fallosGeometria == 0 && peor <= 3;
+    return {ok ? 0 : 1,
+            "caras: R ortonormal con det = +1 y z hacia adentro, 8 vértices distintos; R_y(90°) correcto; poseCamara = "
+            "viz::makeCameraPose; las 4 esquinas del plano proyectadas (pinhole con K y la pose de VTK) a <= 3 px de las "
+            "detectadas en el render, en 3 vistas",
+            observado + "; error de proyección: " + errores, "T37_*.png"};
+}
+
+Resultado T38(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    Mat f = secuenciaDemo(Size(640, 480), 1)[0];
+    double ram3 = 0, ram10 = 0, vram3 = -1, vram10 = -1;
+    int capturasVacias = 0;
+    for(int k = 1; k <= 10; k++){
+        {
+            Vista3D v("T38-" + to_string(k), TAM_VENTANA_PRUEBA, true);
+            for(int i = 0; i < 5; i++){
+                v.mostrar(f, k % 2 ? Vista3D::PRISMA : Vista3D::PLANO, i * 10.0);
+                capturasVacias += v.captura().empty();
+            }
+        } // aquí se destruye la ventana: se liberan su contexto OpenGL, la textura y los widgets
+        if(k == 3){
+            ram3 = memoriaRAMMB();
+            vram3 = consultarGPU().memoriaMB;
+        }else if(k == 10){
+            ram10 = memoriaRAMMB();
+            vram10 = consultarGPU().memoriaMB;
+        }
+    }
+    bool hayVRAM = vram3 >= 0 && vram10 >= 0;
+    bool ok = capturasVacias == 0 && ram10 - ram3 <= 16 && (!hayVRAM || vram10 - vram3 <= 16);
+    return {ok ? 0 : 1,
+            "10 veces: crear la vista 3D, dibujar 5 fotogramas y destruirla. Sin errores ni capturas vacías; entre la vuelta 3 "
+            "y la 10 la RAM y la memoria en la GPU crecen <= 16 MB",
+            "capturas vacías = " + to_string(capturasVacias) + "; RAM " + num(ram3, 1) + " -> " + num(ram10, 1) +
+                " MB; memoria en la GPU " + (hayVRAM ? num(vram3, 0) + " -> " + num(vram10, 0) + " MB" : string("no medible")),
+            ""};
+}
+
+Resultado T39(){
+    if(!motivoSinRender3D().empty()){
+        return omitidaSinRender();
+    }
+    string entrada = archivo("demo_entrada.avi"), salida3d = archivo("demo_prisma_3d.avi");
+    if(!generarVideoDemo(entrada)){
+        return SIN_CODEC;
+    }
+    auto [codigo, texto] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --objeto prisma --giro 30 --salida-3d " +
+                                               comillas(salida3d)));
+    VideoCapture video3d(salida3d);
+    int fotogramas = 0, conObjeto = 0;
+    Mat f, f60, f120;
+    while(video3d.read(f)){
+        Mat gris;
+        cvtColor(f, gris, COLOR_BGR2GRAY);
+        conObjeto += countNonZero(gris > 100) > (int)(f.total() / 20); // el prisma (papel blanco) ocupa más del 5 % de la vista
+        if(fotogramas == 60){
+            f60 = f.clone();
+        }else if(fotogramas == 120){
+            f120 = f.clone();
+        }
+        fotogramas++;
+    }
+    double cambio = f60.empty() || f120.empty() ? 0 : diferenciaMedia(f60, f120);
+    if(!f120.empty()){
+        imwrite(archivo("T39_prisma_t120.png"), f120);
+    }
+    bool ok = codigo == 0 && texto.find("Vista 3D: fuera de pantalla") != string::npos &&
+              fotogramasProcesados(texto) == FOTOGRAMAS_DEMO && fotogramas == FOTOGRAMAS_DEMO &&
+              video3d.get(CAP_PROP_FRAME_WIDTH) == 1280 && conObjeto == FOTOGRAMAS_DEMO && cambio > 1;
+    return {ok ? 0 : 1,
+            "con un vídeo de archivo y sin cámara ni ventanas, la aplicación dibuja el prisma girando fuera de pantalla y "
+            "exporta 170 fotogramas de 1280x720; en todos se ve el objeto y la escena cambia entre el fotograma 60 y el 120",
+            "código " + to_string(codigo) + "; fotogramas procesados = " + to_string(fotogramasProcesados(texto)) +
+                "; fotogramas 3D = " + to_string(fotogramas) + " de " + num(video3d.get(CAP_PROP_FRAME_WIDTH), 0) + "x" +
+                num(video3d.get(CAP_PROP_FRAME_HEIGHT), 0) + "; con objeto visible = " + to_string(conObjeto) +
+                "; cambio medio 60 -> 120 = " + num(cambio, 1) + "; \"" + lineaQueEmpieza(texto, "Vista 3D (") + "\"",
+            "T39_prisma_t120.png, demo_prisma_3d.avi"};
+}
+
 int main(int argc, char *argv[]){
     if(argc < 2){
-        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T31]" << endl;
+        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T39]" << endl;
         return 2;
     }
     rutaApp = fs::absolute(argv[1]).string();
@@ -1681,6 +2045,14 @@ int main(int argc, char *argv[]){
         {"T29", "Sin OpenCL: la ruta UMat cae a la CPU y la aplicación avisa y sigue", T29},
         {"T30", "Memoria e historial estables con OpenCL (400 fotogramas, búfer de 81)", T30},
         {"T31", "Aplicación con --opencl: anuncia el dispositivo y exporta lo mismo que la CPU", T31},
+        {"T32", "Vista 3D: módulo viz disponible y render real fuera de pantalla (EGL)", T32},
+        {"T33", "Vista 3D: la textura se ve completa y derecha (píxel -> textura -> pantalla)", T33},
+        {"T34", "Vista 3D: cada fotograma llega a la textura, en orden, también al cambiar de objeto", T34},
+        {"T35", "Vista 3D: la aplicación muestra la salida real de CPU y de OpenCL", T35},
+        {"T36", "Vista 3D: 600 fotogramas del prisma girando sin crecer la memoria", T36},
+        {"T37", "Vista 3D: poses de las caras y proyección pinhole iguales al render de VTK", T37},
+        {"T38", "Vista 3D: crear y cerrar la vista 10 veces libera los recursos", T38},
+        {"T39", "Vista 3D: vídeo de archivo sin webcam, exportado fuera de pantalla", T39},
     };
 
     int pasan = 0, fallan = 0, omitidas = 0;

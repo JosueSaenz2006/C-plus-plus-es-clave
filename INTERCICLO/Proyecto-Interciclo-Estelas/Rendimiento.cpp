@@ -215,22 +215,24 @@ Equivalencia compararPipelines(const vector<Mat> &fotogramas, const ParametrosEc
 
 EstadoGPU consultarGPU(){
     EstadoGPU e;
-    // Uso de toda la GPU y memoria por proceso (NVIDIA). Con otra GPU o sin nvidia-smi no imprime nada.
+    // Uso de toda la GPU y memoria por proceso (NVIDIA). Con otra GPU o sin nvidia-smi no imprime nada. La memoria sale
+    // de "pmon", que incluye los contextos de cómputo (OpenCL) y de gráficos (OpenGL de la vista 3D); la consulta de
+    // procesos de cómputo no ve los de gráficos.
     FILE *tubo = popen("nvidia-smi --query-gpu=utilization.gpu,pstate,clocks.sm,pcie.link.gen.gpucurrent "
-                       "--format=csv,noheader,nounits 2>/dev/null; "
-                       "nvidia-smi --query-compute-apps=pid,used_memory --format=csv,noheader,nounits 2>/dev/null", "r");
+                       "--format=csv,noheader,nounits 2>/dev/null; nvidia-smi pmon -c 1 -s m 2>/dev/null", "r");
     if(!tubo){
         return e;
     }
     char linea[256];
     while(fgets(linea, sizeof(linea), tubo)){
-        int pid = 0, pstate = 0, pcie = 0;
+        int gpu = 0, pid = 0, pstate = 0, pcie = 0;
         double mb = 0, uso = 0, reloj = 0;
+        char tipo[8];
         if(e.uso < 0 && sscanf(linea, "%lf, P%d, %lf, %d", &uso, &pstate, &reloj, &pcie) == 4){ // línea de la GPU
             e.uso = uso;
             e.estado = format("P%d %.0f MHz PCIe gen%d", pstate, reloj, pcie);
-        }else if(sscanf(linea, "%d, %lf", &pid, &mb) == 2 && pid == getpid()){ // "pid, MiB" de un proceso en la GPU
-            e.memoriaMB = max(e.memoriaMB, 0.0) + mb;
+        }else if(linea[0] != '#' && sscanf(linea, "%d %d %7s %lf", &gpu, &pid, tipo, &mb) == 4 && pid == getpid()){
+            e.memoriaMB = max(e.memoriaMB, 0.0) + mb; // "gpu pid tipo(C/G/C+G) MB ..." de pmon
         }
     }
     pclose(tubo);
