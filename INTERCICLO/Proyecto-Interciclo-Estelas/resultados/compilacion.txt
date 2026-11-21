@@ -1,14 +1,15 @@
-[ 33%] Building CXX object CMakeFiles/pruebas.bin.dir/Utilidades.cpp.o
-[ 25%] Building CXX object CMakeFiles/pruebas.bin.dir/tests/Pruebas.cpp.o
-[ 33%] Building CXX object CMakeFiles/pruebas.bin.dir/Vista3D.cpp.o
-[ 33%] Building CXX object CMakeFiles/pruebas.bin.dir/Rendimiento.cpp.o
-[ 41%] Building CXX object CMakeFiles/pruebas.bin.dir/EcoBoceto.cpp.o
-[ 50%] Building CXX object CMakeFiles/vision.bin.dir/EcoBoceto.cpp.o
-[ 58%] Building CXX object CMakeFiles/vision.bin.dir/Principal.cpp.o
-[ 66%] Building CXX object CMakeFiles/vision.bin.dir/Utilidades.cpp.o
-[ 75%] Building CXX object CMakeFiles/vision.bin.dir/Rendimiento.cpp.o
-[ 83%] Building CXX object CMakeFiles/vision.bin.dir/Vista3D.cpp.o
-[ 91%] Linking CXX executable vision.bin
-[ 91%] Built target vision.bin
+[  7%] Building CXX object CMakeFiles/vision.bin.dir/Utilidades.cpp.o
+[ 15%] Building CXX object CMakeFiles/vision.bin.dir/EcoBoceto.cpp.o
+[ 23%] Building CXX object CMakeFiles/vision.bin.dir/Principal.cpp.o
+[ 30%] Building CXX object CMakeFiles/vision.bin.dir/Vista3D.cpp.o
+[ 38%] Building CXX object CMakeFiles/pruebas.bin.dir/tests/Pruebas.cpp.o
+[ 53%] Building CXX object CMakeFiles/vision.bin.dir/Rendimiento.cpp.o
+[ 53%] Building CXX object CMakeFiles/pruebas.bin.dir/android/app/src/main/cpp/ProcesadorAndroid.cpp.o
+[ 61%] Building CXX object CMakeFiles/pruebas.bin.dir/Utilidades.cpp.o
+[ 69%] Building CXX object CMakeFiles/pruebas.bin.dir/EcoBoceto.cpp.o
+[ 76%] Building CXX object CMakeFiles/pruebas.bin.dir/Rendimiento.cpp.o
+[ 84%] Building CXX object CMakeFiles/pruebas.bin.dir/Vista3D.cpp.o
+[ 92%] Linking CXX executable vision.bin
+[ 92%] Built target vision.bin
 [100%] Linking CXX executable pruebas.bin
 [100%] Built target pruebas.bin

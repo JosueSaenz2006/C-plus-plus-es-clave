@@ -1,0 +1,13 @@
+# Dispositivo: emulador (AVD estelas_api36)
+ro.product.model=sdk_gphone64_x86_64
+ro.build.version.release=16
+ro.build.version.sdk=36
+ro.product.cpu.abi=x86_64
+ro.hardware=ranchu
+ro.kernel.qemu=1
+vendor libOpenCL: ls: /vendor/lib64/libOpenCL*: No such file or directory
+CPU del anfitrión:  11th Gen Intel(R) Core(TM) i7-11370H @ 3.30GHz (KVM, 4 vCPU por defecto del AVD)
+hw.camera.back=emulated
+hw.camera.back.orientation=90
+hw.cpu.ncore=4
+hw.ramSize=4096

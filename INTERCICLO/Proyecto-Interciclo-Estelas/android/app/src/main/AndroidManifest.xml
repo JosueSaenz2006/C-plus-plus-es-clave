@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permisos y características de la cámara (sección 3.7 del tutorial) -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="true" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+
+    <application
+        android:label="Estelas"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- OpenCL del fabricante. Desde Android 12 una app solo puede cargar estas librerías del sistema si las declara;
+             required="false": sin ellas la app se instala igual y usa la CPU. -->
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL-pixel.so" android:required="false" />
+
+        <!-- configChanges: al girar la pantalla la actividad no se destruye; la cámara se reinicia con la nueva orientación
+             y el procesador nativo (con sus parámetros) sigue siendo el mismo. -->
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

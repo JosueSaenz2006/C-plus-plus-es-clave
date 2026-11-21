@@ -35,7 +35,7 @@ El mismo efecto de la Etapa 1 (eco temporal con boceto: CLAHE, mediana, bilatera
 | `EcoBoceto.hpp/.cpp` | `bocetar()` y `procesar()` pasan a la plantilla `EcoBocetoT<M>`, compilada con `M = Mat` (`EcoBoceto`, CPU) y `M = UMat` (`EcoBocetoOCL`, OpenCL). Los parámetros viven en `ParametrosEco`, compartido por los dos. Perfil opcional por etapa (`perfilar`, `marcar()`). Ninguna operación del algoritmo cambió |
 | `Rendimiento.hpp/.cpp` (nuevo) | `medirPipeline` (subida, núcleo y bajada con `std::chrono` y `cv::ocl::finish()`, calentamiento, perfil, ritmo de cámara), `compararPipelines` (diferencia máxima, MAE, PSNR y por etapa), `consultarGPU` (`nvidia-smi`), `memoriaRAMMB` (`/proc/self/status`), `describirOpenCL` y `ejecutarBenchmark` (barrido → CSV y Markdown) |
 | `Principal.cpp` | Barritas `OpenCL` e `IPP`; tiempos, RAM, CPU, GPU y VRAM en pantalla; tecla `b` (comparación controlada); opciones `--opencl`, `--benchmark` y `--medidos`; resumen de rendimiento y memoria al salir; OpenCL se activa solo cuando se elige |
-| `tests/Pruebas.cpp` | T26–T31 (sección A de [PRUEBAS.md](PRUEBAS.md)) |
+| `tests/Pruebas.cpp` | T26–T31 (sección C de [PRUEBAS.md](PRUEBAS.md)) |
 | `CMakeLists.txt` | `Rendimiento.cpp` en los dos ejecutables; 31 pruebas en CTest |
 | `docs/graficas_etapa2.py` (nuevo) | Gráficas de `resultados/etapa2/` a partir de los CSV y registros |
 

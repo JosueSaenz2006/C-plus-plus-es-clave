@@ -4,27 +4,122 @@
 
 Todos los resultados de este documento salen de comandos ejecutados en el equipo descrito. Secciones:
 
-- A: Etapa 3 del proyecto integrador (vista 3D con VTK).
-- B: Etapa 2 (pipeline dual CPU / OpenCL).
-- C: Etapa 1 (las tres del 21 de noviembre de 2026).
-- D: interciclo (5 de noviembre).
+- A: Etapa 4 del proyecto integrador (app Android con JNI).
+- B: Etapa 3 (vista 3D con VTK).
+- C: Etapa 2 (pipeline dual CPU / OpenCL).
+- D: Etapa 1 (las tres del 21 de noviembre de 2026).
+- E: interciclo (5 de noviembre).
 
-Los registros de [`resultados/`](../resultados/) (`compilacion.txt`, `ctest.txt`, `salida_pruebas.txt` y `reporte_pruebas.md`) son de la última ejecución, la de la sección A. Las mediciones de rendimiento están en [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md) y [ETAPA3_VTK.md](ETAPA3_VTK.md).
+Los registros de [`resultados/`](../resultados/) (`compilacion.txt`, `ctest.txt`, `salida_pruebas.txt` y `reporte_pruebas.md`) son de la última ejecución, la de la sección A. Las mediciones de rendimiento están en [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md), [ETAPA3_VTK.md](ETAPA3_VTK.md) y [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md).
 
-## A. Etapa 3 del integrador: vista 3D con VTK (21 de noviembre de 2026)
+## A. Etapa 4 del integrador: app Android con JNI (21 de noviembre de 2026)
 
-Rama `feat/integrador-etapa3-vtk`, a partir del commit `58618c3` de la Etapa 2. Compilación desde cero con OpenCV 4.14 (VTK 9.7.1) y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan. El rendimiento con y sin VTK está en [ETAPA3_VTK.md](ETAPA3_VTK.md).
+Rama `feat/integrador-etapa4-android`, a partir del commit `2a6dae2` de la Etapa 3. La app, su arquitectura y sus métricas están en [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md).
+
+**No hubo teléfono físico conectado** (`adb devices` vacío y `lsusb` sin dispositivo Android). Lo validado en Android es en un emulador.
 
 ### A.1 Entorno
 
-El de la sección B.1. Detalles relevantes para el render:
+- **Escritorio:** el de la sección C.1.
+- **Herramientas de Android:** las de la sección 2 de [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md): Android Studio Rabbit 2, Gradle 9.6.0, AGP 9.5.2, NDK 30.0.16248370, CMake 3.22.1 y OpenCV Android SDK 4.14.0.
+- **Emulador:** AVD `estelas_api36`, con Android 16 (API 36) x86_64, 4 vCPU por KVM sobre el i7-11370H, 4 GB, cámara trasera emulada y **sin OpenCL** (no existe `/vendor/lib64/libOpenCL*`). Detalle en `resultados/etapa4/emulador/dispositivo.txt`.
+
+### A.2 Comandos ejecutados
+
+```bash
+rm -rf build && cmake -S . -B build && cmake --build build -j8   # 0 avisos (resultados/compilacion.txt)
+cd build && ctest -j4                                            # 44/44 (resultados/ctest.txt)
+./pruebas.bin ./vision.bin                                       # 44 pasan (resultados/salida_pruebas.txt y reporte_pruebas.md)
+# En carpetas temporales fuera del proyecto:
+cmake -S . -B <tmp>/build-cv5 -DOpenCV_DIR=/usr/lib/cmake/opencv5 && cmake --build <tmp>/build-cv5 && ctest   # 44/44
+cmake -S . -B <tmp>/build-asan -DCMAKE_BUILD_TYPE=Debug \
+      -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=undefined"
+ASAN_OPTIONS=protect_shadow_gap=0 LSAN_OPTIONS=suppressions=<tmp>/lsan.supp ctest -R "T4[0-24]"           # 4/4
+ASAN_OPTIONS=protect_shadow_gap=0:quarantine_size_mb=0 LSAN_OPTIONS=suppressions=<tmp>/lsan.supp ctest -R T43  # 1/1
+# Android, en la carpeta android/ y con el emulador encendido:
+./gradlew assembleDebug connectedDebugAndroidTest   # 9/9 (resultados/etapa4/gradle_pruebas_instrumentadas.txt)
+```
+
+### A.3 Resultados de la capa nativa en el escritorio (T40–T44)
+
+`ProcesadorAndroid.cpp` (la capa nativa de la app) no depende de JNI: el escritorio la compila y la prueba con fotogramas sintéticos.
+
+| ID | Caso | Esperado | Observado | Resultado |
+|---|---|---|---|---|
+| T40 | Misma salida que el núcleo | 40 fotogramas 640×480 en RGBA, como los entrega la cámara de Android: salida idéntica a `EcoBoceto` con el mismo BGR, en RGBA del mismo tamaño. La vista Original es exacta y las 4 vistas miden 640×480 | Diferencia máxima 0; RGBA 640×480; Original 0; vistas 640×480 | **PASA** |
+| T41 | Parámetros e historial | Los valores por defecto coinciden con el escritorio. Un arreglo de otro tamaño lanza excepción. Lo que sale del rango se normaliza. Con N = 9 y Δ = 10, el búfer queda en 81 y hay 30 recientes. Cambiar a OpenCL reinicia el eco. En siluetas, la calibración avanza y «Recapturar fondo» la reinicia | k 12 → 13, mediana 100 → 15, capas −3 → 1, peso 500 → 100, vista 9 → 3; búfer 81; 30 recientes; reinicio sí; calibración 120 → 115 → 119 | **PASA** |
+| T42 | OpenCL con y sin dispositivo | **Con la RTX:** OpenCL activo en 20 de 20, subida y bajada medidas, diferencia media ≤ 0,5 (criterio de T28). **En un proceso con `OPENCV_OPENCL_DEVICE=disabled`:** 0 de 20 con OpenCL y salida idéntica a la CPU | **Con la RTX:** 20 de 20; máxima 11 y media 0,0070; subida 1,59 y bajada 1,21 ms. **Sin dispositivo:** código 0, «no disponible», 0 de 20, diferencia 0 | **PASA** |
+| T43 | Errores, giro y fugas | Fotograma vacío, BGR o gris: excepción controlada. El giro de 640×480 a 480×640 reinicia el eco. 30 ciclos de crear, procesar y liberar, alternando CPU y OpenCL: la RAM crece ≤ 16 MB | 3 de 3 excepciones; búfer de 9 a 1 y salida 480×640; RAM 511,8 → 511,8 MB | **PASA** |
+| T44 | Benchmark de la app | `benchmarkAndroid` escribe md y csv con 640×480, 1280×720 y ritmo de cámara, el perfil, la equivalencia y sus imágenes | 6 de 6 filas (CPU y OpenCL); secciones completas; 3 imágenes | **PASA** |
+
+T01–T39 siguen pasando con las mismas cifras funcionales de las secciones B a E. **Resumen: 44 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14, y también 44 de 44 con OpenCV 5.0.
+
+### A.4 Pruebas instrumentadas en Android (emulador)
+
+`connectedDebugAndroidTest` instala la app y las pruebas en el emulador, y las ejecuta sobre el Android real de la imagen (ART, JNI y la cámara virtual). Resultado: **9 pasan, 0 fallan**.
+
+Evidencia en `resultados/etapa4/emulador/`:
+- `pruebas_instrumentadas_android16.xml`;
+- `logcat_estelas.txt`, con la línea de OpenCL y los errores que las pruebas provocan a propósito.
+
+Qué comprueba cada una:
+
+| Prueba | Qué comprueba |
+|---|---|
+| `crearYLiberar` | Crear, leer los parámetros por defecto, liberar dos veces y usar después de liberar (`IllegalStateException`) |
+| `devuelveRgbaDelMismoTamanoYVistaOriginalExacta` | Salida RGBA del mismo tamaño en las 4 vistas; Original y efecto apagado devuelven la entrada exacta |
+| `conservaElHistorialTemporal` | Con 2 capas, Δ = 1 y 50 %: el cuadrado anterior y el actual valen ≈ 158, el fondo 60 |
+| `normalizaParametrosFueraDeRango` | El kernel queda impar y la mediana, las capas, el peso y la vista dentro de su rango |
+| `rechazaEntradasInvalidasSinCerrarLaApp` | Parámetros de otro tamaño o nulos, `Mat` gris o vacía, dirección nula y procesador 0: excepciones de Java, y la app sigue funcionando |
+| `openCLSiHayDispositivoYCpuSiNo` | En el emulador, `haveOpenCL()=0`: con OpenCL pedido, 12 de 12 fotogramas con `T_OPENCL = 0` y salida idéntica a la CPU (diferencia máxima 0,0) |
+| `modoSiluetasCalibraYProcesa` | Modo siluetas por JNI |
+| `benchmarkConFotogramasYSinEllos` | Sin fotogramas avisa con una excepción; con 10 escribe `benchmark_android.md` y `.csv` |
+| `CicloDeVidaTest.pausaReanudaGiraRecreaYCierra` | Con la cámara virtual, en orden: procesa; en pausa no procesa nada (1,5 s); reanuda; al girar a vertical y volver no recrea la actividad y el fotograma pasa a 480×640 y vuelve a 640×480; al recrearla conserva los parámetros; cierra |
+
+### A.5 Verificaciones adicionales
+
+| Verificación | Resultado |
+|---|---|
+| OpenCV 5.0 | 0 avisos; 44 de 44 |
+| ASan + UBSan (OpenCV 4.14) | T40–T42 y T44 pasan sin errores de memoria ni comportamiento indefinido. T43 pasa con `quarantine_size_mb=0`. Con la cuarentena por defecto la RAM sube 25,5 MB, porque ASan retiene la memoria liberada, no por una fuga: LeakSanitizer solo informa los 183 bytes conocidos del driver NVIDIA. Sin cuarentena sube 2,5 MB |
+| APK de depuración | Compila sin avisos de C++ (`-Wall -Wextra`). `libestelas.so` depende de `libopencv_java4.so`, exporta 9 funciones JNI, está alineada a 16 KB y no contiene rutas de este equipo (`resultados/etapa4/apk_contenido.txt`) |
+| App en el emulador | Capturas de las 4 vistas, del modo siluetas, del giro y del benchmark; registro por segundo de 7,5 minutos; benchmark desde el botón ([ETAPA4_ANDROID.md](ETAPA4_ANDROID.md), secciones 6 y 9) |
+
+### A.6 Pendiente: teléfono físico
+
+Falta todo lo que solo puede medir un teléfono:
+- la cámara real;
+- el OpenCL del fabricante y qué etapas caen a la CPU;
+- los tiempos en un SoC real;
+- el estrangulamiento térmico;
+- las pruebas instrumentadas en arm64.
+
+El procedimiento está en la sección 10.5 de [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md).
+
+### A.7 Hallazgos durante la etapa
+
+1. **AGP 9 rechaza `proguard-android.txt`** en el `build.gradle` del OpenCV SDK. El proyecto no se configura hasta hacer el cambio a `proguard-android-optimize.txt`, el mismo paso del tutorial.
+2. **`find_package(OpenCV)` sin componentes enlaza los módulos estáticos** del SDK de Android. Como `OpenCVLoader` además carga `libopencv_java4.so`, el proceso tendría dos copias de OpenCV, cada una con su estado OpenCL. Se enlaza el componente compartido `opencv_java`, como en los ejemplos oficiales.
+3. **`cv::ocl::setUseOpenCL` vale para un solo hilo,** y la cámara entrega los fotogramas en su propio hilo. Por eso se fija en cada fotograma, y la etiqueta OpenCL se decide con `useOpenCL()` después de procesar.
+4. **Los mensajes de `CV_Assert` metían rutas absolutas de este equipo en el APK.** Se corrigió con `-ffile-prefix-map`.
+5. **El panel de controles tapaba media vista «Original | Estelas».** Ahora la cámara y el panel van lado a lado en horizontal y uno sobre otro en vertical.
+6. **El aviso de calibración de siluetas quedaba bajo las métricas.** Ahora va a media altura y con contorno.
+7. **Con ASan, la cuarentena hace crecer la RAM** en las pruebas de crear y liberar. Se comprobó repitiendo con `quarantine_size_mb=0`.
+
+## B. Etapa 3 del integrador: vista 3D con VTK (21 de noviembre de 2026)
+
+Rama `feat/integrador-etapa3-vtk`, a partir del commit `58618c3` de la Etapa 2. Compilación desde cero con OpenCV 4.14 (VTK 9.7.1) y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan. El rendimiento con y sin VTK está en [ETAPA3_VTK.md](ETAPA3_VTK.md).
+
+### B.1 Entorno
+
+El de la sección C.1. Detalles relevantes para el render:
 
 - la ventana VTK dibuja por defecto en la Intel Iris Xe (GLX por XWayland, sesión Wayland de KDE);
 - con PRIME dibuja en la RTX 3060;
 - fuera de pantalla, con EGL, también dibuja en la RTX;
 - la pantalla es de 1920×1080 a 144 Hz.
 
-### A.2 Comandos ejecutados
+### B.2 Comandos ejecutados
 
 ```bash
 rm -rf build && cmake -S . -B build && cmake --build build -j8   # 0 avisos (resultados/compilacion.txt)
@@ -39,7 +134,7 @@ ASAN_OPTIONS=protect_shadow_gap=0:detect_leaks=0 ctest -j4 -R "T3[2-9]"         
 
 La medición en la pantalla real (13 corridas, con ventanas en el escritorio) está en [`resultados/etapa3/app_pantalla.txt`](../resultados/etapa3/app_pantalla.txt).
 
-### A.3 Resultados de las pruebas de la vista 3D (T32–T39)
+### B.3 Resultados de las pruebas de la vista 3D (T32–T39)
 
 Las ocho pruebas dibujan de verdad con VTK, fuera de pantalla (EGL), sin abrir ventanas. Si la sesión no puede dibujar, quedan omitidas y dicen por qué.
 
@@ -54,9 +149,9 @@ Las ocho pruebas dibujan de verdad con VTK, fuera de pantalla (EGL), sin abrir v
 | T38 | Cierre seguro | 10 veces crear, usar y destruir la vista: sin capturas vacías; RAM y GPU crecen ≤ 16 MB entre la vuelta 3 y la 10 | 0 vacías; RAM 481,3 → 481,3 MB; GPU 118 → 118 MB | **PASA** |
 | T39 | Vídeo de archivo, sin webcam | La aplicación (`--sin-ventanas --objeto prisma --giro 30 --salida-3d`) exporta 170 fotogramas de 1280×720, con el objeto visible y la escena cambiando | Código 0; 170 procesados y 170 exportados de 1280×720; objeto en 170/170; cambio 14,5 | **PASA** |
 
-T01–T31 siguen pasando con las mismas cifras funcionales de las secciones B a D. Solo cambian las mediciones de tiempo y memoria: T11 tardó 4,77 s; aislada dio 4,72 y luego 3,25 s, que es variación de una medición de reloj de extremo a extremo. **Resumen: 39 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14, y también 39/39 con OpenCV 5.0.
+T01–T31 siguen pasando con las mismas cifras funcionales de las secciones C a E. Solo cambian las mediciones de tiempo y memoria: T11 tardó 4,77 s; aislada dio 4,72 y luego 3,25 s, que es variación de una medición de reloj de extremo a extremo. **Resumen: 39 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14, y también 39/39 con OpenCV 5.0.
 
-### A.4 Verificaciones adicionales
+### B.4 Verificaciones adicionales
 
 | Verificación | Resultado |
 |---|---|
@@ -65,7 +160,7 @@ T01–T31 siguen pasando con las mismas cifras funcionales de las secciones B a 
 | Pantalla real: aplicación con ventanas (OpenCV 4.14, GTK3 + VTK por XWayland) | 13 corridas con código 0: sin ventanas, 2D y VTK; plano y prisma; CPU y OpenCL; Intel y NVIDIA (PRIME); con y sin vsync; exportando la ventana. Tiempos y memoria en [ETAPA3_VTK.md](ETAPA3_VTK.md), sección 6 |
 | Capturas de la ventana real | `resultados/etapa3/captura_pantalla_*.png` y `vista3d_prisma_pantalla.mp4` |
 
-### A.5 Hallazgos durante la etapa
+### B.5 Hallazgos durante la etapa
 
 Descritos en la sección 9 de [ETAPA3_VTK.md](ETAPA3_VTK.md):
 1. El paquete CMake de VTK falla con CMake 4.
@@ -77,20 +172,20 @@ Descritos en la sección 9 de [ETAPA3_VTK.md](ETAPA3_VTK.md):
 
 En rendimiento, el hallazgo principal es Optimus: sin PRIME, VTK dibuja en la Intel y la NVIDIA baja de energía.
 
-### A.6 Pendiente de validar
+### B.6 Pendiente de validar
 
 - El giro, el acercamiento y el desplazamiento con el ratón, y las teclas en la ventana VTK: requieren manos en el escritorio.
 - La webcam: no estaba conectada.
 
-## B. Etapa 2 del integrador: pipeline dual CPU / OpenCL (21 de noviembre de 2026)
+## C. Etapa 2 del integrador: pipeline dual CPU / OpenCL (21 de noviembre de 2026)
 
 Rama `feat/integrador-etapa2-opencl-benchmark`, a partir del commit `6e5811d` de la Etapa 1. Compilación desde cero con OpenCV 4.14 y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan.
 
-### B.1 Entorno
+### C.1 Entorno
 
-El de la sección C.1, más la GPU NVIDIA GeForce RTX 3060 Laptop: driver 620.70.06, OpenCL 3.0 CUDA, enlace PCIe 4.0 ×4. Detalle en [`resultados/etapa2/entorno.txt`](../resultados/etapa2/entorno.txt) y en la sección 2 de [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md).
+El de la sección D.1, más la GPU NVIDIA GeForce RTX 3060 Laptop: driver 620.70.06, OpenCL 3.0 CUDA, enlace PCIe 4.0 ×4. Detalle en [`resultados/etapa2/entorno.txt`](../resultados/etapa2/entorno.txt) y en la sección 2 de [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md).
 
-### B.2 Comandos ejecutados
+### C.2 Comandos ejecutados
 
 ```bash
 rm -rf build && cmake -S . -B build && cmake --build build -j8   # OpenCV 4.14; 0 avisos del proyecto (resultados/compilacion.txt)
@@ -105,7 +200,7 @@ ASAN_OPTIONS=protect_shadow_gap=0 LSAN_OPTIONS=suppressions=<tmp>/lsan.supp \
 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ctest -j4                                                   # 31/31
 ```
 
-### B.3 Resultados de las pruebas del pipeline dual (T26–T31)
+### C.3 Resultados de las pruebas del pipeline dual (T26–T31)
 
 Los fotogramas salen de la escena de demostración (la persona esquemática, 640×360), reescalados a cada tamaño. Sin OpenCL, T26 y T31 quedan omitidas (código 77) y T27–T30 prueban la ruta `cv::UMat` en la CPU.
 
@@ -118,11 +213,11 @@ Los fotogramas salen de la escena de demostración (la persona esquemática, 640
 | T30 | Memoria e historial estables | 400 fotogramas 640×480 con N = 9 y Δ = 10: búfer = min(t, 81) en CPU y OpenCL; RAM y VRAM del proceso crecen ≤ 16 MB entre los fotogramas 200 y 400 (una fuga de un fotograma por iteración sumaría ≥ 184 MB) | 0 fotogramas con búfer incorrecto; RAM 397,1 → 397,1 MB; VRAM 208 → 208 MB | **PASA** |
 | T31 | Aplicación con `--opencl` | Anuncia el dispositivo, procesa 170 fotogramas, imprime tiempos y memoria y exporta lo mismo que el núcleo CPU (diferencia ≤ 3, MJPG) | Dispositivo anunciado; 170 fotogramas; diferencia 1,42; "subida 0,19 + núcleo 1,31 + bajada 0,18 = 1,68 ms"; RAM pico 250,2 MB, VRAM 130 MB | **PASA** |
 
-T01–T25 siguen pasando con las mismas cifras de las secciones C y D. Comparadas línea por línea con el registro de la Etapa 1, solo cambia el tiempo de T11 (3,10 → 3,22 s); el pipeline CPU convertido en plantilla da resultados idénticos. **Resumen: 31 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14, con 5.0 y con ASan + UBSan.
+T01–T25 siguen pasando con las mismas cifras de las secciones D y E. Comparadas línea por línea con el registro de la Etapa 1, solo cambia el tiempo de T11 (3,10 → 3,22 s); el pipeline CPU convertido en plantilla da resultados idénticos. **Resumen: 31 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14, con 5.0 y con ASan + UBSan.
 
 Los umbrales de T26–T28 salen del análisis de error de [FUNDAMENTO_TECNICO.md (A.6)](FUNDAMENTO_TECNICO.md). CLAHE y el bilateral en OpenCL redondean distinto en unos pocos píxeles; el trazo amplifica esa diferencia (|ΔD| ≤ G·|ΔE| + 1); el eco la reparte entre las capas. El resultado esperable es un MAE de centésimas con máximos aislados de unas decenas de niveles, no una diferencia nula.
 
-### B.4 Verificaciones adicionales
+### C.4 Verificaciones adicionales
 
 | Verificación | Resultado |
 |---|---|
@@ -133,7 +228,7 @@ Los umbrales de T26–T28 salen del análisis de error de [FUNDAMENTO_TECNICO.md
 | Aplicación sin ventanas en cada modo (memoria y tiempos) | CPU 104 MB de RAM y 0 de VRAM; OpenCL 272 MB de RAM y 146 MB de VRAM (sección 4.8 del informe) |
 | Compilación JIT | Primer fotograma: 874–924 ms con las cachés de OpenCV y del driver vacías; 6,9 ms con las dos llenas (sección 4.5) |
 
-### B.5 Hallazgos durante la etapa
+### C.5 Hallazgos durante la etapa
 
 Descritos en la sección 6 de [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md):
 
@@ -143,17 +238,17 @@ Descritos en la sección 6 de [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md):
 4. Había un CSV mal formado.
 5. OpenCL necesita `protect_shadow_gap=0` bajo ASan.
 
-### B.6 Pendiente de validar
+### C.6 Pendiente de validar
 
 - La webcam: no estaba conectada.
 - Las ventanas con OpenCV 4.14 (GTK3) en la sesión Wayland: la interfaz solo se ejecutó con Qt offscreen y OpenCV 5.0.
 - La tecla `b` y las barritas `OpenCL` e `IPP` movidas con el ratón, y la demostración en vivo con `nvidia-smi` al lado.
 
-## C. Etapa 1 del integrador: modo eco con boceto (21 de noviembre de 2026)
+## D. Etapa 1 del integrador: modo eco con boceto (21 de noviembre de 2026)
 
 Rama `feat/integrador-etapa1-eco-boceto`. Compilación desde cero con OpenCV 4.14 (versión principal) y comprobación aparte con OpenCV 5.0.
 
-### C.1 Entorno
+### D.1 Entorno
 
 | Componente | Versión / estado |
 |---|---|
@@ -163,7 +258,7 @@ Rama `feat/integrador-etapa1-eco-boceto`. Compilación desde cero con OpenCV 4.1
 | OpenCV de compatibilidad | 5.0.0 del sistema (pacman); interfaz Qt6 |
 | Webcam | No conectada durante esta etapa |
 
-### C.2 Comandos ejecutados
+### D.2 Comandos ejecutados
 
 ```bash
 rm -rf build && cmake -S . -B build      # OpenCV 4.14.0 (resultados/compilacion.txt)
@@ -176,7 +271,7 @@ cmake -S . -B <tmp>/build-cv5 -DOpenCV_DIR=/usr/lib/cmake/opencv5 && cmake --bui
 
 La configuración con 4.14 muestra un aviso de CMake (`CMP0146`, el módulo FindCUDA) que sale del `OpenCVConfig.cmake` de ese build con CUDA, no del proyecto. Forzar la política solo lo cambiaba por otro aviso, así que se dejó.
 
-### C.3 Resultados de las pruebas del modo eco (T17–T25)
+### D.3 Resultados de las pruebas del modo eco (T17–T25)
 
 Fotogramas sintéticos generados en las propias pruebas: niveles uniformes (T18), el rectángulo de T01–T16 sin ruido (T20), la pared con textura de la demostración con un sujeto que la cruza (T19), patrones para cada filtro (T22) y la persona esquemática que esquiva proyectiles (T23, T25). Cada prueba compara con la definición matemática calculada aparte, no con la propia clase.
 
@@ -192,9 +287,9 @@ Fotogramas sintéticos generados en las propias pruebas: niveles uniformes (T18)
 | T24 | Extremos | 8 combinaciones × 12 fotogramas y 7 entradas raras con la carga máxima de filtros, sin fallos | 0 comprobaciones fallidas; 7/7 entradas raras | **PASA** |
 | T25 | Aplicación en modo eco | Sin `--modo` usa el eco; 170 fotogramas 640×360; diferencia con EcoBoceto en memoria ≤ 3 (MJPG) | Modo eco anunciado; 170 fotogramas (+0); 640×360; diferencia media 1,42 | **PASA** |
 
-T01–T16 (modo siluetas) siguen pasando con las mismas cifras de la sección D. Solo cambian T11 (ahora usa el modo eco por defecto: 170 fotogramas en 3,10 s) y los tamaños de archivo de T13. T12 pide `--modo siluetas` porque compara con `GeneradorEstelas`. **Resumen: 25 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14 y también con 5.0.
+T01–T16 (modo siluetas) siguen pasando con las mismas cifras de la sección E. Solo cambian T11 (ahora usa el modo eco por defecto: 170 fotogramas en 3,10 s) y los tamaños de archivo de T13. T12 pide `--modo siluetas` porque compara con `GeneradorEstelas`. **Resumen: 25 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14 y también con 5.0.
 
-### C.4 Verificaciones adicionales
+### D.4 Verificaciones adicionales
 
 | Verificación | Resultado |
 |---|---|
@@ -205,22 +300,22 @@ T01–T16 (modo siluetas) siguen pasando con las mismas cifras de la sección D.
 | Tiempo orientativo en la aplicación (T11, CPU, OpenCV 4.14) | 170 fotogramas de 640×360 con eco y boceto en 3,10 s (unos 18 ms por fotograma, incluida la lectura del vídeo). No es un benchmark: la medición CPU frente a OpenCL es la Etapa 2 |
 | Boceto en imágenes reales del repositorio (San Basilio y un gato del dataset de clase), valores por defecto | `resultados/etapa1_boceto_imagenes_reales.png` |
 
-### C.5 Hallazgos durante la etapa
+### D.5 Hallazgos durante la etapa
 
 1. **CLAHE y los histogramas de dos niveles.** La primera versión de T22 esperaba que CLAHE duplicara el trazo de un cuadrado de 40 sobre 52, y solo subió 1,46 veces. Con límite de recorte 2,0, CLAHE recorta los dos picos del histograma y casi no estira esa diferencia: actúa donde el histograma es continuo y estrecho, como en una zona en penumbra. El caso se cambió por una escena con iluminación desigual (I = L · R). Fue un error en el diseño de la prueba, no del código.
 2. **Memoria compartida entre etapas (corregido antes de compilar).** Si un filtro apagado se asignaba con `=`, dos etapas compartían la misma imagen y, al reactivar el bilateral, su entrada y su salida serían la misma, algo que OpenCV no admite. Se usa `copyTo`. T24 lo ejercita con parámetros extremos y cambios de tamaño.
 3. **Valores por defecto del boceto.** Con ganancia 25 y k = 9, los contornos de imágenes poco nítidas casi no aparecían. Se probaron 25, 50 y 80 con k = 9, 11 y 13 en imágenes reales del repositorio, y se fijaron ganancia 50, k = 11 y τ = 1.
 
-### C.6 Pendiente de validar
+### D.6 Pendiente de validar
 
 - El modo eco con la webcam: no estaba conectada.
 - Las ventanas con OpenCV 4.14 (GTK3) en la sesión Wayland: solo se probó la interfaz con Qt offscreen (OpenCV 5.0), porque no hay Xvfb.
 - La tecla `r` y las barritas movidas con el ratón.
-- El rendimiento con 1280×720 y con kernels grandes: medido en la Etapa 2 (sección B y [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md)).
+- El rendimiento con 1280×720 y con kernels grandes: medido en la Etapa 2 (sección C y [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md)).
 
-## D. Interciclo: modo siluetas (5 de noviembre de 2026)
+## E. Interciclo: modo siluetas (5 de noviembre de 2026)
 
-### D.1 Entorno
+### E.1 Entorno
 
 | Componente | Versión / estado |
 |---|---|
@@ -231,7 +326,7 @@ T01–T16 (modo siluetas) siguen pasando con las mismas cifras de la sección D.
 | Webcam | Cámara integrada del portátil (`Integrated Camera`, `/dev/video0`), conectada a mitad del trabajo. Las pruebas automáticas no la usan |
 | Herramienta opcional | `ffmpeg`, solo para unir los vídeos de la demostración lado a lado |
 
-### D.2 Comandos ejecutados
+### E.2 Comandos ejecutados
 
 ```bash
 rm -rf build
@@ -244,7 +339,7 @@ ctest -j4                        # 16/16 (resultados/ctest.txt)
 
 La ejecución final se hizo en una carpeta de compilación nueva fuera del proyecto (equivalente a borrar `build`), para no interrumpir el programa que estaba abierto con la webcam.
 
-### D.3 Resultados de las pruebas automáticas
+### E.3 Resultados de las pruebas automáticas
 
 Las pruebas generan sus propios fotogramas con `cv::Mat`: un fondo uniforme con ruido gaussiano (σ = 4) y un rectángulo de 40×80 que avanza 8 px por fotograma; y, para la demostración, un fondo con textura y una persona esquemática que esquiva proyectiles (ruido σ = 2). Las semillas son fijas: los números se repiten en cada ejecución, salvo los tiempos.
 
@@ -280,7 +375,7 @@ Notas sobre los criterios:
 - **T16** reproduce la cara del usuario con la webcam: una cara que difiere solo 25 niveles del fondo (umbral 35), con ojos y boca oscuros, sobre un suéter oscuro, con y sin cabello encima.
 - **T15** usa estelas separadas 80 px y mide el perfil del canal R a través del contorno, promediando 40 filas para quitar el ruido. El sujeto es más rojo que el fondo: si el negro de fuera de la silueta se mezclara, el contorno bajaría del valor del fondo.
 
-### D.4 Verificaciones adicionales
+### E.4 Verificaciones adicionales
 
 | Verificación | Comando | Resultado |
 |---|---|---|
@@ -292,7 +387,7 @@ Notas sobre los criterios:
 | Errores de línea de comandos | `--inventada`, `--salida` sin nombre, `--salida /directorio/inexistente/x.avi` | Código 1 con mensaje en los tres casos |
 | Fragilidad del Ejemplo 7 | `getStructuringElement(MORPH_CROSS, Size(0,0))` en un programa aparte | `cv::Exception`: `anchor.inside(Rect(0, 0, ksize.width, ksize.height))`. Este proyecto limita el kernel a impar ≥ 1 |
 
-### D.5 Webcam real
+### E.5 Webcam real
 
 Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; solo se midieron números. El efecto con una persona real lo vio el usuario en su pantalla.
 
@@ -304,7 +399,7 @@ Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; 
 | Programa con ventanas | `./vision.bin 0` en el escritorio | Primera versión: la imagen no se veía (defecto 3). Con el arreglo: una sesión de 17 796 fotogramas (unos 10 minutos a 30 fps) terminó normalmente (código 0). La versión con Borroso y Difuminado: sesión de 17 040 fotogramas (unos 9,5 minutos); la tecla `f` recapturó el fondo, que quedó listo 120 fotogramas después (3 s de espera + 30 de promedio), y terminó normalmente (código 0) |
 | Cara del usuario | Capturas de pantalla del usuario (Umbral 56 y 91) | La máscara tenía un hueco donde estaba la cara (piel parecida a la pared crema) y las estelas se pintaban sobre ella. Se reprodujo en T16 y se añadieron los bordes de Canny (activados por defecto) y el relleno vertical (opcional) |
 
-### D.6 Defectos encontrados durante el desarrollo
+### E.6 Defectos encontrados durante el desarrollo
 
 1. **Compilación: `contourArea` no declarada.** En OpenCV 5 esa función pasó del módulo `imgproc` al nuevo módulo `geometry`, que OpenCV 4 no tiene (lo mismo ocurre con `boundingRect`). Se usa `connectedComponentsWithStats`, que está en `imgproc` en ambas versiones, para el área y el recuadro de cada región.
 2. **Primera ejecución de CTest: T02 falló** (IoU mínimo 0,042 = 3200 / 76 800: en algún fotograma la máscara cubría toda la imagen). Diagnóstico: el **fotograma sintético de entrada** llegaba con el canal R entero en 0 o en 255. La causa estaba en el generador de ruido de las pruebas, que llamaba `rng.fill(ruido, RNG::NORMAL, 0, sigma)` con escalares sueltos: en este OpenCV 5.0.0 eso dejó valores basura en el tercer canal en 31 de 60 fotogramas de un programa de diagnóstico; con `Scalar::all(0), Scalar::all(sigma)` hubo 0 de 60. El fallo dependía del estado de la memoria, por eso cambiaba según los hilos y la optimización, y con AddressSanitizer no aparecía. El código de la aplicación no tenía el defecto (no pasa escalares sueltos a parámetros `InputArray`). Corrección: `Scalar::all(...)` más una verificación con `meanStdDev` que detiene la prueba si el ruido generado no tiene media ≈ 0 y desviación ≈ σ.
@@ -321,7 +416,7 @@ Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; 
 4. **Compilación: `DIST_L2` no declarada.** En OpenCV 5 la constante pasó al módulo `geometry` aunque `distanceTransform` sigue en `imgproc`. Se usa su valor (2) con un nombre propio, `DISTANCIA_EUCLIDEA`, para no depender de un módulo que OpenCV 4 no tiene.
 5. **El relleno vertical activado por defecto hizo fallar T02** (IoU de la persona 0,588): en la demostración, un proyectil pegado al torso se unió con los pies y el relleno llenó todo lo que había entre ambos. Como Canny solo ya recupera la cara en T16, el relleno quedó apagado por defecto y T02 volvió a 0,923.
 
-### D.7 Evidencias
+### E.7 Evidencias
 
 | Archivo en `resultados/` | Contenido |
 |---|---|
@@ -342,7 +437,7 @@ ffmpeg -i build/pruebas_salida/T12/demo_entrada.avi -i build/pruebas_salida/T12/
        -filter_complex hstack -c:v libx264 -pix_fmt yuv420p -crf 23 resultados/demo_comparacion.mp4
 ```
 
-### D.8 Verificaciones que no se pudieron realizar
+### E.8 Verificaciones que no se pudieron realizar
 
 - **Calidad del efecto con una persona real.** No se miraron imágenes de la cámara; solo el usuario vio el resultado. Sombras, desenfoque de movimiento y cambios de luz con la webcam no se midieron con números.
 - **Canny y relleno con la cara real.** Se midieron con la escena sintética de T16; falta que el usuario confirme con su cámara que la cara ya no queda como un hueco.

@@ -6,7 +6,7 @@ El programa toma vídeo de una webcam o de un archivo y deja una **estela de las
 
 | Modo | Qué hace | Estado |
 |---|---|---|
-| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me*. Corre en CPU (`cv::Mat`) o en GPU con OpenCL (`cv::UMat`), y el resultado se ve como **textura dinámica de un plano o un prisma 3D** en una ventana VTK (`cv::viz`) | Etapas 1 (efecto), 2 (pipeline dual y benchmark) y 3 (vista 3D) del integrador |
+| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me*. Corre en CPU (`cv::Mat`) o en GPU con OpenCL (`cv::UMat`), y el resultado se ve como **textura dinámica de un plano o un prisma 3D** en una ventana VTK (`cv::viz`) | Etapas 1 (efecto), 2 (pipeline dual y benchmark), 3 (vista 3D) y 4 (app Android con el mismo núcleo C++) del integrador |
 | `siluetas` (experimental) | Versión del interciclo: recorta al sujeto restando un fondo de referencia y compone solo sus siluetas | Se conserva sin cambios |
 
 ![Original | preset de referencia (5 capas iguales) | eco con boceto](resultados/etapa1_original_referencia_boceto_t100.png)
@@ -15,7 +15,7 @@ Vídeo de la demostración (original | referencia | boceto): [`resultados/etapa1
 
 ![Vista 3D: el efecto como textura del prisma, en la ventana VTK real](resultados/etapa3/captura_pantalla_prisma_intel.png)
 
-Todavía no está hecha la app Android (Etapa 4).
+La **app Android** (Etapa 4) procesa la cámara con el mismo `EcoBoceto` en C++, por JNI. Funciona en el emulador de Android 16; la validación en un teléfono físico está pendiente (sección [App Android](#app-android-etapa-4)).
 
 ## Requisitos
 
@@ -126,15 +126,39 @@ nvidia-smi --query-gpu=pstate,utilization.gpu,clocks.sm,memory.used,pcie.link.ge
 
 Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 segundos para salir del encuadre (se promedian 30 fotogramas de la escena vacía), y la tecla `f` recaptura el fondo. Sus barritas son Umbral, Kernel, Canny y Relleno (en `Depuracion`) y Estelas, Separacion, Intensidad, Borroso, Difuminado y Efecto (en `Composicion`). Falla cuando la cámara cambia la exposición o la piel se parece a la pared; el modo eco no tiene esos problemas porque no segmenta. Detalle en [docs/FUNDAMENTO_TECNICO.md](docs/FUNDAMENTO_TECNICO.md).
 
+## App Android (Etapa 4)
+
+La carpeta `android/` es una app nativa:
+- **Interfaz en Java:** cámara Camera2, 4 vistas (estelas, original, original | estelas, etapas del boceto), modo eco o siluetas, los mismos controles que las barritas y un interruptor OpenCL. También muestra métricas por segundo y tiene un botón de benchmark.
+- **Procesamiento:** ocurre en C++ por JNI. `EcoBoceto.cpp`, `Rendimiento.cpp` y `Utilidades.cpp` se compilan desde esta carpeta, sin copias.
+- **OpenCL:** la app no lo supone. Si el teléfono no tiene un dispositivo OpenCL, usa la CPU y lo dice.
+
+```bash
+cd android
+JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug             # APK: app/build/outputs/apk/debug/app-debug.apk
+~/Android/Sdk/platform-tools/adb install -r -g app/build/outputs/apk/debug/app-debug.apk
+JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest # 9 pruebas instrumentadas (JNI y ciclo de vida)
+```
+
+Antes hace falta `android/local.properties` con `sdk.dir` y `opencv.dir` (la carpeta `sdk` del OpenCV Android SDK 4.14). También hay que hacer en ese SDK el cambio a `proguard-android-optimize.txt` que indica el tutorial.
+
+Estado actual:
+- **Emulador** (Android 16, x86_64, sin OpenCL): validado.
+- **Teléfono físico:** pendiente, porque no hubo ninguno conectado.
+
+Versiones, arquitectura, métricas, capturas, diferencias con el escritorio y cumplimiento de la guía: [docs/ETAPA4_ANDROID.md](docs/ETAPA4_ANDROID.md).
+
+![App Android en el emulador: vista de etapas del boceto](resultados/etapa4/emulador/03_etapas.png)
+
 ## Pruebas
 
 ```bash
 cd build
-ctest --output-on-failure        # 39 pruebas, no necesitan cámara, monitor ni internet
+ctest --output-on-failure        # 44 pruebas, no necesitan cámara, monitor ni internet
 ./pruebas.bin ./vision.bin       # tabla con esperado, observado y evidencia → pruebas_salida/reporte.md
 ```
 
-T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. Resultado de la última ejecución: **39 de 39 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan (detalle en [docs/PRUEBAS.md](docs/PRUEBAS.md)).
+T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. T40–T44 prueban la capa nativa de la app Android (`ProcesadorAndroid`, compilada en el escritorio): misma salida que el núcleo, parámetros, historial, OpenCL con y sin dispositivo, errores, giro, crear y liberar sin fugas, y el benchmark de la app. Resultado de la última ejecución: **44 de 44 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan. Además pasan las **9 pruebas instrumentadas en Android** (emulador). El detalle está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 
 Con ASan, el driver de NVIDIA necesita `ASAN_OPTIONS=protect_shadow_gap=0` para que OpenCL arranque, y deja 183 bytes sin liberar al iniciarse, que se suprimen solo para su biblioteca: `echo leak:libnvidia-opencl.so > /tmp/lsan.supp` y luego `LSAN_OPTIONS=suppressions=/tmp/lsan.supp ctest`.
 
@@ -151,8 +175,12 @@ Proyecto-Interciclo-Estelas/
 ├── Rendimiento.hpp/.cpp ← Etapa 2: medición de cada pipeline, comparación CPU/OpenCL, RAM/VRAM y benchmark (--benchmark)
 ├── Vista3D.hpp/.cpp   ← Etapa 3: geometría (caras, poses, pinhole) y ventana cv::viz con la textura dinámica
 ├── Utilidades.hpp/.cpp← modo siluetas: fondo, segmentación, historial de estelas y composición (interciclo)
-├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 39 pruebas en CTest
+├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 44 pruebas en CTest
 ├── tests/Pruebas.cpp  ← pruebas automáticas con fotogramas sintéticos
+├── android/           ← Etapa 4: app Android (Gradle 9.6, AGP 9.5, NDK 30, OpenCV Android SDK 4.14)
+│   ├── app/src/main/cpp/          ← ProcesadorAndroid (capa nativa sin JNI), native-lib.cpp (puente JNI), CMakeLists.txt
+│   ├── app/src/main/java/...      ← MainActivity (interfaz), Procesador (métodos native), VistaCamara (Camera2)
+│   └── app/src/androidTest/...    ← pruebas instrumentadas: JNI y ciclo de vida
 ├── docs/
 │   ├── FUNDAMENTO_TECNICO.md    ← fórmulas y decisiones de los dos modos, limitaciones y mejoras
 │   ├── CORRESPONDENCIA_CLASE.md ← qué viene de los ejemplos del docente y qué es extensión
@@ -160,8 +188,10 @@ Proyecto-Interciclo-Estelas/
 │   ├── graficas_etapa2.py       ← genera las gráficas de resultados/etapa2/ a partir de las mediciones
 │   ├── ETAPA3_VTK.md            ← informe de la Etapa 3: arquitectura, matemática 3D, capturas, FPS con y sin VTK
 │   ├── graficas_etapa3.py       ← genera la gráfica de latencia de resultados/etapa3/
+│   ├── ETAPA4_ANDROID.md        ← informe de la Etapa 4: versiones, arquitectura JNI/C++, OpenCL, métricas, pruebas, guía
+│   ├── graficas_etapa4.py       ← grafica un registro_*.csv de la app (FPS, ms y estado térmico en el tiempo)
 │   └── PRUEBAS.md               ← entorno, comandos y resultados reales
-└── resultados/        ← evidencias de las ejecuciones (imágenes, vídeos y registros; etapa2/ = benchmark, etapa3/ = vista 3D)
+└── resultados/        ← evidencias de las ejecuciones (etapa2/ = benchmark, etapa3/ = vista 3D, etapa4/ = Android)
 ```
 
 ## Origen del contenido

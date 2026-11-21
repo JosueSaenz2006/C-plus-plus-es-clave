@@ -40,7 +40,7 @@
     Evidencia: -
 [PASA] T11 - El final del vídeo termina el programa sin bloquearse
     Esperado:  código 0 y 170 fotogramas procesados antes del límite de 120 s
-    Observado: código 0; fotogramas procesados = 170; tiempo = 4.77 s
+    Observado: código 0; fotogramas procesados = 170; tiempo = 3.31 s
     Evidencia: -
 [PASA] T12 - Vídeo exportado: se abre, tamaño, fotogramas y contenido
     Esperado:  170 fotogramas de 640x360; diferencia media con el procesamiento en memoria <= 3 (pérdida MJPG); fondo lejano <= 3 niveles; >= 3 estelas visibles en t = 100
@@ -116,11 +116,11 @@
     Evidencia: pruebas_salida/T29/: demo_entrada.avi, demo_umat_sin_opencl.avi
 [PASA] T30 - Memoria e historial estables con OpenCL (400 fotogramas, búfer de 81)
     Esperado:  400 fotogramas 640x480 con 9 capas cada 10 (búfer de 81): el búfer crece hasta 81 y se queda ahí en CPU y OpenCL; entre el fotograma 200 y el 400 la RAM y la VRAM del proceso crecen <= 16 MB (una fuga de un fotograma por iteración sumaría >= 184 MB)
-    Observado: OpenCL activo (NVIDIA GeForce RTX 3060 Laptop GPU). Fotogramas con búfer incorrecto = 0; RAM 426.2 -> 426.2 MB; VRAM 208 -> 206 MB
+    Observado: OpenCL activo (NVIDIA GeForce RTX 3060 Laptop GPU). Fotogramas con búfer incorrecto = 0; RAM 425.3 -> 425.3 MB; VRAM 206 -> 206 MB
     Evidencia: -
 [PASA] T31 - Aplicación con --opencl: anuncia el dispositivo y exporta lo mismo que la CPU
     Esperado:  con --opencl la aplicación anuncia el dispositivo, procesa los 170 fotogramas, imprime tiempos y memoria y exporta lo mismo que el núcleo CPU en memoria (diferencia media <= 3, pérdida MJPG)
-    Observado: dispositivo anunciado: sí; fotogramas = 170; diferencia media = 1.42; "Rendimiento OpenCL (UMat), mediana de 140 fotogramas: subida 0.74 + núcleo 2.32 + bajada 0.49 = 3.49 ms (286.2 FPS del pipeline)"; "Memoria: RAM pico (VmHWM) 275.9 MB | VRAM del proceso 130 MB"
+    Observado: dispositivo anunciado: sí; fotogramas = 170; diferencia media = 1.42; "Rendimiento OpenCL (UMat), mediana de 140 fotogramas: subida 0.56 + núcleo 2.16 + bajada 0.48 = 3.30 ms (302.9 FPS del pipeline)"; "Memoria: RAM pico (VmHWM) 275.8 MB | VRAM del proceso 130 MB"
     Evidencia: pruebas_salida/T31/: demo_entrada.avi, demo_eco_opencl.avi
 [PASA] T32 - Vista 3D: módulo viz disponible y render real fuera de pantalla (EGL)
     Esperado:  viz disponible; una ventana VTK fuera de pantalla de 640x480 dibuja el plano con la textura blanca en el centro y el fondo (25, 25, 25) en la esquina
@@ -136,11 +136,11 @@
     Evidencia: -
 [PASA] T35 - Vista 3D: la aplicación muestra la salida real de CPU y de OpenCL
     Esperado:  la aplicación exporta la vista 3D (plano, fuera de pantalla) con el pipeline CPU y con OpenCL: 170 fotogramas cada una y diferencia media <= 3 (redondeos de OpenCL y MJPG), es decir, la textura muestra la salida descargada de la VRAM
-    Observado: códigos 0 / 0; fotogramas comparados = 170; diferencia media = 0.00; "Vista 3D (plano): escena (textura nueva) 0.37 ms | render + lectura (fuera de pantalla) 3.07 ms"
+    Observado: códigos 0 / 0; fotogramas comparados = 170; diferencia media = 0.00; "Vista 3D (plano): escena (textura nueva) 0.36 ms | render + lectura (fuera de pantalla) 2.94 ms"
     Evidencia: pruebas_salida/T35/: T35_vista3d_cpu_opencl_t100.png, vista3d_cpu.avi, vista3d_opencl.avi
 [PASA] T36 - Vista 3D: 600 fotogramas del prisma girando sin crecer la memoria
     Esperado:  600 fotogramas 640x480 en el prisma girando (malla y textura nuevas en cada uno): entre el fotograma 300 y el 600 la RAM y la memoria del proceso en la GPU crecen <= 16 MB (una fuga de una textura por fotograma sumaría >= 276 MB)
-    Observado: RAM 482.2 -> 482.2 MB; memoria en la GPU 163 -> 163 MB
+    Observado: RAM 480.9 -> 480.9 MB; memoria en la GPU 163 -> 163 MB
     Evidencia: -
 [PASA] T37 - Vista 3D: poses de las caras y proyección pinhole iguales al render de VTK
     Esperado:  caras: R ortonormal con det = +1 y z hacia adentro, 8 vértices distintos; R_y(90°) correcto; poseCamara = viz::makeCameraPose; las 4 esquinas del plano proyectadas (pinhole con K y la pose de VTK) a <= 3 px de las detectadas en el render, en 3 vistas
@@ -148,11 +148,31 @@
     Evidencia: pruebas_salida/T37/: T37_*.png
 [PASA] T38 - Vista 3D: crear y cerrar la vista 10 veces libera los recursos
     Esperado:  10 veces: crear la vista 3D, dibujar 5 fotogramas y destruirla. Sin errores ni capturas vacías; entre la vuelta 3 y la 10 la RAM y la memoria en la GPU crecen <= 16 MB
-    Observado: capturas vacías = 0; RAM 481.3 -> 481.3 MB; memoria en la GPU 118 -> 118 MB
+    Observado: capturas vacías = 0; RAM 480.1 -> 480.1 MB; memoria en la GPU 118 -> 118 MB
     Evidencia: -
 [PASA] T39 - Vista 3D: vídeo de archivo sin webcam, exportado fuera de pantalla
     Esperado:  con un vídeo de archivo y sin cámara ni ventanas, la aplicación dibuja el prisma girando fuera de pantalla y exporta 170 fotogramas de 1280x720; en todos se ve el objeto y la escena cambia entre el fotograma 60 y el 120
-    Observado: código 0; fotogramas procesados = 170; fotogramas 3D = 170 de 1280x720; con objeto visible = 170; cambio medio 60 -> 120 = 14.5; "Vista 3D (prisma): escena (textura nueva) 0.56 ms | render + lectura (fuera de pantalla) 3.18 ms"
+    Observado: código 0; fotogramas procesados = 170; fotogramas 3D = 170 de 1280x720; con objeto visible = 170; cambio medio 60 -> 120 = 14.5; "Vista 3D (prisma): escena (textura nueva) 0.55 ms | render + lectura (fuera de pantalla) 3.07 ms"
     Evidencia: pruebas_salida/T39/: T39_prisma_t120.png, demo_prisma_3d.avi
+[PASA] T40 - Android: RGBA de la cámara -> misma salida que EcoBoceto; vistas del tamaño del fotograma
+    Esperado:  40 fotogramas 640x480 en RGBA (como los entrega la cámara de Android), parámetros por defecto: la salida de la capa nativa es idéntica (diferencia máxima 0) a EcoBoceto con el mismo BGR, en RGBA de 8 bits y del mismo tamaño; la vista Original devuelve la entrada exacta y las 4 vistas miden 640x480
+    Observado: diferencia máxima con el núcleo = 0; formato RGBA 640x480; vista Original vs entrada = 0; vistas 640x480
+    Evidencia: pruebas_salida/T40/: T40_estelas.png, T40_original.png, T40_lado_a_lado.png, T40_etapas.png
+[PASA] T41 - Android: parámetros de la interfaz, normalización, historial y modo siluetas
+    Esperado:  parámetros por defecto iguales al escritorio; un arreglo de tamaño equivocado lanza excepción; valores fuera de rango se normalizan (k 12 -> 13, mediana 100 -> 15, capas -3 -> 1, peso 500 -> 100); con N = 9 y Delta = 10, 200 fotogramas dejan el búfer en 81 y 30 recientes; cambiar a OpenCL reinicia el eco; en siluetas la calibración avanza un fotograma a la vez y Recapturar fondo la reinicia
+    Observado: por defecto sí; excepción sí; normalizados: k 13, mediana 15, capas 1, peso 100, vista 3; búfer 81, recientes 30; reinicio al cambiar de pipeline sí; calibración 120 -> 115 -> recaptura 119
+    Evidencia: -
+[PASA] T42 - Android: OpenCL si hay dispositivo; sin dispositivo, la ruta UMat cae a la CPU y lo informa
+    Esperado:  con dispositivo: OpenCL activo en los 20 fotogramas, subida y bajada medidas y peor diferencia media con la CPU <= 0,5 niveles (criterio de T28); y en un proceso con OPENCV_OPENCL_DEVICE=disabled la ruta UMat da lo mismo que la CPU (diferencia 0) e informa openCL = false
+    Observado: OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB; fotogramas con OpenCL activo = 20 de 20; CPU vs ruta UMat: máxima 11, peor diferencia media 0.0070; subida 1.592 ms, bajada 1.214 ms por fotograma | proceso sin dispositivo: código 0,  OpenCL: no disponible (no hay un dispositivo OpenCL utilizable, o se desactivó con OPENCV_OPENCL_DEVICE=disabled); fotogramas con OpenCL activo = 0 de 20; CPU vs ruta UMat: máxima 0, peor diferencia media 0.0000
+    Evidencia: -
+[PASA] T43 - Android: errores controlados, giro de pantalla y crear/liberar sin fugas
+    Esperado:  fotograma vacío, BGR o gris en lugar de RGBA: excepción controlada (3 de 3); al girar (640x480 -> 480x640) el eco empieza de nuevo y la salida es 480x640; 30 ciclos de crear, procesar 15 fotogramas y liberar (CPU y OpenCL alternados si hay dispositivo) hacen crecer la RAM <= 16 MB
+    Observado: rechazadas 3; búfer 9 -> 1 al girar, salida 480x640; RAM 511.8 -> 511.8 MB (con OpenCL)
+    Evidencia: -
+[PASA] T44 - Android: benchmark de la app con las funciones del escritorio
+    Esperado:  el benchmark de la app (mismas funciones medirPipeline y compararPipelines del escritorio) escribe benchmark_android.md y .csv con 640x480, 1280x720 y ritmo de cámara para cada pipeline disponible, el perfil por etapa y, con OpenCL, la equivalencia y sus imágenes
+    Observado: filas del CSV = 6 de 6; secciones completas; imágenes sí (con OpenCL)
+    Evidencia: pruebas_salida/T44/: benchmark_android.md, benchmark_android.csv, salida_cpu.png, salida_opencl.png, diferencia_x50.png
 Reporte: pruebas_salida/reporte.md
-Resumen: 39 pasan, 0 fallan, 0 omitidas
+Resumen: 44 pasan, 0 fallan, 0 omitidas

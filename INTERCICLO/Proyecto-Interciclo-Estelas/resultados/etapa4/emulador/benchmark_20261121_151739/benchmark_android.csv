@@ -1,0 +1,4 @@
+configuracion,ancho,alto,pipeline,primer_ms,subida_ms,nucleo_ms,nucleo_p95_ms,bajada_ms,total_ms,total_p95_ms,total_media_ms,fps,nucleos_cpu,ram_mb,dif_max,dif_mae,dif_psnr_db,dif_pct_mayor2
+"defecto (k=11, d=9)",640,480,"CPU (Mat)",50.3857,0.000501,18.2823,35.3339,0.0010425,18.2836,35.3374,21.2266,47.1108,1.3722,325.344,,,,
+"defecto (k=11, d=9)",1280,720,"CPU (Mat)",56.833,0.0005245,58.8673,70.9595,0.115735,58.9827,71.1327,61.2387,16.3295,1.21346,400.445,,,,
+"defecto a ritmo de camara (30 FPS)",640,480,"CPU (Mat)",19.5701,0.00166,17.8576,21.0917,0.0010485,17.8604,21.0941,18.2303,54.8539,0.80387,325.504,,,,

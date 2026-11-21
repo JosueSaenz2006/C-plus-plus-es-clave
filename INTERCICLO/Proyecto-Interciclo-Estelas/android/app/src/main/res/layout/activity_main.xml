@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cámara de OpenCV (como en el tutorial, pero con Camera2: VistaCamara extiende JavaCamera2View) con las métricas
+     encima, y el panel de controles al lado (horizontal) o debajo (vertical; MainActivity.acomodar). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#000000"
+    android:orientation="horizontal">
+
+    <FrameLayout
+        android:id="@+id/zonaCamara"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1">
+
+        <ups.giiata.estelas.VistaCamara
+            android:id="@+id/camara"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+
+        <TextView
+            android:id="@+id/metricas"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:background="#99000000"
+            android:padding="6dp"
+            android:text="Iniciando la cámara…"
+            android:textColor="#FFFFFF"
+            android:textSize="11sp"
+            android:typeface="monospace" />
+
+        <Button
+            android:id="@+id/botonControles"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|start"
+            android:text="Controles" />
+
+        <ScrollView
+            android:id="@+id/panelInforme"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_margin="16dp"
+            android:background="#EE000000"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/informe"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:padding="10dp"
+                android:textColor="#FFFFFF"
+                android:textIsSelectable="true"
+                android:textSize="10sp"
+                android:typeface="monospace" />
+        </ScrollView>
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/panel"
+        android:layout_width="300dp"
+        android:layout_height="match_parent"
+        android:background="#141414">
+
+        <LinearLayout
+            android:id="@+id/controles"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="10dp" />
+    </ScrollView>
+</LinearLayout>

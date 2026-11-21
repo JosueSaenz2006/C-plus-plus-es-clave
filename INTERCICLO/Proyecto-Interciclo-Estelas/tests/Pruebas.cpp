@@ -5,10 +5,12 @@
 //   - T17–T25: modo eco temporal con boceto (EcoBoceto, Etapa 1 del integrador).
 //   - T26–T31: pipeline dual CPU (Mat) / OpenCL (UMat) (Etapa 2). Sin OpenCL, T26 y T31 quedan omitidas.
 //   - T32–T39: vista 3D con cv::viz (Etapa 3), dibujada fuera de pantalla con EGL. Sin viz o sin render, quedan omitidas.
+//   - T40–T44: capa nativa de la app Android (ProcesadorAndroid, Etapa 4) compilada en el escritorio. El puente JNI y el
+//     ciclo de vida se prueban en Android: android/app/src/androidTest.
 //   - Escena simple: fondo uniforme + rectángulo que avanza en horizontal (con ruido de sensor).
 //   - Escena de demostración: fondo con textura + persona esquemática que esquiva proyectiles virtuales.
 //
-// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T39]
+// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T44]
 //       Sin identificador ejecuta todas y escribe pruebas_salida/reporte.md
 // Código de salida: 0 = PASA, 1 = FALLA, 77 = OMITIDA (CTest la muestra como "Skipped").
 
@@ -16,6 +18,7 @@
 #include "EcoBoceto.hpp"
 #include "Rendimiento.hpp"
 #include "Vista3D.hpp"
+#include "ProcesadorAndroid.hpp" // android/app/src/main/cpp (Etapa 4)
 
 #include <algorithm>
 #include <numeric>    // accumulate
@@ -2005,9 +2008,246 @@ Resultado T39(){
             "T39_prisma_t120.png, demo_prisma_3d.avi"};
 }
 
+// ---------- Etapa 4: capa nativa de la app Android (ProcesadorAndroid), probada en el escritorio ----------
+// El puente JNI y el ciclo de vida se prueban en Android (android/app/src/androidTest): aquí, la lógica en C++.
+
+// Procesa un fotograma BGR convertido a RGBA, como lo entrega la cámara de Android.
+Mat procesarComoAndroid(ProcesadorAndroid &p, const Mat &bgr, const vector<int> &parametros){
+    Mat rgba, salida;
+    cvtColor(bgr, rgba, COLOR_BGR2RGBA);
+    p.fijarParametros(parametros);
+    p.procesar(rgba, salida);
+    return salida;
+}
+
+Resultado T40(){
+    vector<Mat> fotos = secuenciaDemo(Size(640, 480), 40);
+    ProcesadorAndroid p;
+    EcoBoceto nucleo;
+    vector<int> par = p.parametros();
+    double peor = 0;
+    Mat salida, esperado;
+    for(const Mat &f : fotos){
+        salida = procesarComoAndroid(p, f, par);
+        cvtColor(nucleo.procesar(f), esperado, COLOR_BGR2RGBA);
+        peor = std::max(peor, norm(salida, esperado, NORM_INF));
+    }
+    bool formatoOk = salida.type() == CV_8UC4 && salida.size() == Size(640, 480);
+    Mat rgba;
+    cvtColor(fotos.back(), rgba, COLOR_BGR2RGBA);
+    par[P_VISTA] = VISTA_ORIGINAL;
+    double original = norm(procesarComoAndroid(p, fotos.back(), par), rgba, NORM_INF);
+    bool vistasOk = true;
+    const char *nombres[] = {"T40_estelas.png", "T40_original.png", "T40_lado_a_lado.png", "T40_etapas.png"};
+    for(int v = VISTA_ESTELAS; v <= VISTA_ETAPAS; v++){
+        par[P_VISTA] = v;
+        Mat vista = procesarComoAndroid(p, fotos.back(), par), bgr;
+        vistasOk = vistasOk && vista.size() == Size(640, 480) && vista.type() == CV_8UC4;
+        cvtColor(vista, bgr, COLOR_RGBA2BGR);
+        imwrite(archivo(nombres[v]), bgr);
+    }
+    bool ok = peor == 0 && formatoOk && original == 0 && vistasOk;
+    return {ok ? 0 : 1,
+            "40 fotogramas 640x480 en RGBA (como los entrega la cámara de Android), parámetros por defecto: la salida de la "
+            "capa nativa es idéntica (diferencia máxima 0) a EcoBoceto con el mismo BGR, en RGBA de 8 bits y del mismo "
+            "tamaño; la vista Original devuelve la entrada exacta y las 4 vistas miden 640x480",
+            "diferencia máxima con el núcleo = " + num(peor, 0) + "; formato " + (formatoOk ? "RGBA 640x480" : "INCORRECTO") +
+                "; vista Original vs entrada = " + num(original, 0) + "; vistas " + (vistasOk ? "640x480" : "INCORRECTAS"),
+            "T40_estelas.png, T40_original.png, T40_lado_a_lado.png, T40_etapas.png"};
+}
+
+Resultado T41(){
+    ProcesadorAndroid p;
+    vector<int> par = p.parametros();
+    bool porDefecto = par.size() == N_PARAMETROS && par[P_CAPAS] == 5 && par[P_SEPARACION] == 2 && par[P_KERNEL] == 11 &&
+                      par[P_OPENCL] == 0 && par[P_VISTA] == VISTA_ESTELAS;
+    bool rechaza = false;
+    try{
+        p.fijarParametros(vector<int>(3));
+    }catch(const cv::Exception &){
+        rechaza = true; // en la app llega a Java como excepción
+    }
+    vector<int> raros = par;
+    raros[P_KERNEL] = 12;
+    raros[P_MEDIANA] = 100;
+    raros[P_CAPAS] = -3;
+    raros[P_PESO] = 500;
+    raros[P_VISTA] = 9;
+    raros[P_MODO] = -1;
+    p.fijarParametros(raros);
+    vector<int> u = p.parametros();
+    bool normaliza = u[P_KERNEL] == 13 && u[P_MEDIANA] == 15 && u[P_CAPAS] == 1 && u[P_PESO] == 100 &&
+                     u[P_VISTA] == VISTA_ETAPAS && u[P_MODO] == MODO_ECO;
+
+    // Historial: 9 capas cada 10 fotogramas = búfer de 81; 200 fotogramas no lo hacen crecer.
+    vector<int> largo = par;
+    largo[P_CAPAS] = 9;
+    largo[P_SEPARACION] = 10;
+    vector<Mat> fotos = secuenciaDemo(Size(320, 240), 50);
+    for(int i = 0; i < 200; i++){
+        procesarComoAndroid(p, fotos[i % fotos.size()], largo);
+    }
+    size_t bufer = p.cpu.buffer.size(), recientes = p.recientes.size();
+    largo[P_OPENCL] = 1; // cambiar de pipeline reinicia el eco, como el trackbar OpenCL del escritorio
+    p.fijarParametros(largo);
+    bool reinicia = p.cpu.buffer.empty() && p.gpu.buffer.empty();
+    procesarComoAndroid(p, fotos[0], largo);
+    bool sigue = p.gpu.buffer.size() == 1;
+
+    // Siluetas: al entrar empieza a calibrar el fondo; "Recapturar fondo" (P_FONDO + 1) vuelve a empezar.
+    vector<int> sil = par;
+    sil[P_MODO] = MODO_SILUETAS;
+    p.fijarParametros(sil);
+    int inicial = p.siluetas.cuentaCalibracion;
+    for(int i = 0; i < 5; i++){
+        procesarComoAndroid(p, fotos[i], sil);
+    }
+    int despues5 = p.siluetas.cuentaCalibracion;
+    sil[P_FONDO] = 1;
+    procesarComoAndroid(p, fotos[5], sil);
+    int recaptura = p.siluetas.cuentaCalibracion;
+    bool siluetasOk = inicial > ProcesadorAndroid::ESPERA_FONDO && despues5 == inicial - 5 && recaptura == inicial - 1;
+
+    bool ok = porDefecto && rechaza && normaliza && bufer == 81 && recientes == ProcesadorAndroid::RECIENTES && reinicia &&
+              sigue && siluetasOk;
+    return {ok ? 0 : 1,
+            "parámetros por defecto iguales al escritorio; un arreglo de tamaño equivocado lanza excepción; valores fuera de "
+            "rango se normalizan (k 12 -> 13, mediana 100 -> 15, capas -3 -> 1, peso 500 -> 100); con N = 9 y Delta = 10, "
+            "200 fotogramas dejan el búfer en 81 y 30 recientes; cambiar a OpenCL reinicia el eco; en siluetas la "
+            "calibración avanza un fotograma a la vez y Recapturar fondo la reinicia",
+            string("por defecto ") + (porDefecto ? "sí" : "NO") + "; excepción " + (rechaza ? "sí" : "NO") + "; normalizados: k " +
+                to_string(u[P_KERNEL]) + ", mediana " + to_string(u[P_MEDIANA]) + ", capas " + to_string(u[P_CAPAS]) +
+                ", peso " + to_string(u[P_PESO]) + ", vista " + to_string(u[P_VISTA]) + "; búfer " + to_string(bufer) +
+                ", recientes " + to_string(recientes) + "; reinicio al cambiar de pipeline " + (reinicia && sigue ? "sí" : "NO") +
+                "; calibración " + to_string(inicial) + " -> " + to_string(despues5) + " -> recaptura " + to_string(recaptura),
+            ""};
+}
+
+Resultado T42(){
+    const char *variable = getenv("OPENCV_OPENCL_DEVICE");
+    bool procesoSinDispositivo = variable && string(variable) == "disabled";
+    string dispositivo = describirOpenCL();
+    bool hayOpenCL = ocl::useOpenCL();
+    vector<Mat> fotos = secuenciaDemo(Size(640, 480), 20);
+    ProcesadorAndroid cpu, conOpenCL;
+    vector<int> par = cpu.parametros(), parOpenCL = par;
+    parOpenCL[P_OPENCL] = 1;
+    double peorMaxima = 0, peorMedia = 0, subida = 0, bajada = 0;
+    int activos = 0;
+    for(const Mat &f : fotos){
+        Mat a = procesarComoAndroid(cpu, f, par), b = procesarComoAndroid(conOpenCL, f, parOpenCL);
+        peorMaxima = std::max(peorMaxima, norm(a, b, NORM_INF));
+        peorMedia = std::max(peorMedia, diferenciaMedia(a, b));
+        activos += conOpenCL.tiempos.openCL;
+        subida += conOpenCL.tiempos.subida;
+        bajada += conOpenCL.tiempos.bajada;
+    }
+    string resumen = "OpenCL: " + dispositivo + "; fotogramas con OpenCL activo = " + to_string(activos) + " de 20; CPU vs " +
+                     "ruta UMat: máxima " + num(peorMaxima, 0) + ", peor diferencia media " + num(peorMedia, 4);
+    if(procesoSinDispositivo || !hayOpenCL){
+        // Sin dispositivo: la ruta UMat ejecuta el código de la CPU (diferencia 0) y el procesador informa openCL = false.
+        bool ok = activos == 0 && peorMaxima == 0 && dispositivo.rfind("no disponible", 0) == 0;
+        return {ok ? 0 : 1,
+                "sin dispositivo OpenCL, pedir OpenCL no falla: la ruta UMat da exactamente lo mismo que la CPU y "
+                "tiempos.openCL = false en los 20 fotogramas",
+                resumen, ""};
+    }
+    // Con dispositivo: OpenCL activo y salida equivalente (criterio de T28); después, el caso sin dispositivo en un
+    // proceso aparte, porque OpenCV decide si hay dispositivo una sola vez por proceso.
+    string yo = fs::read_symlink("/proc/self/exe").string();
+    auto [codigo, texto] = ejecutar("OPENCV_OPENCL_DEVICE=disabled " + comillas(yo) + " " + comillas(rutaApp) + " T42");
+    string hijo = lineaQueEmpieza(texto, "    Observado:");
+    bool ok = activos == 20 && peorMedia <= 0.5 && subida > 0 && bajada > 0 && codigo == 0;
+    return {ok ? 0 : 1,
+            "con dispositivo: OpenCL activo en los 20 fotogramas, subida y bajada medidas y peor diferencia media con la CPU "
+            "<= 0,5 niveles (criterio de T28); y en un proceso con OPENCV_OPENCL_DEVICE=disabled la ruta UMat da lo mismo "
+            "que la CPU (diferencia 0) e informa openCL = false",
+            resumen + "; subida " + num(subida / 20, 3) + " ms, bajada " + num(bajada / 20, 3) +
+                " ms por fotograma | proceso sin dispositivo: código " + to_string(codigo) + ", " + hijo.substr(hijo.find(':') + 1),
+            ""};
+}
+
+Resultado T43(){
+    string dispositivo = describirOpenCL();
+    bool hayOpenCL = ocl::useOpenCL();
+    ProcesadorAndroid p;
+    vector<int> par = p.parametros();
+    int rechazadas = 0;
+    for(const Mat &malo : {Mat(), Mat(480, 640, CV_8UC3, Scalar::all(0)), Mat(480, 640, CV_8UC1, Scalar(0))}){
+        Mat s;
+        try{
+            p.procesar(malo, s);
+        }catch(const cv::Exception &){
+            rechazadas++;
+        }
+    }
+    // Giro de pantalla: los fotogramas pasan de 640x480 a 480x640; el eco empieza de nuevo y la app sigue.
+    vector<Mat> horizontal = secuenciaDemo(Size(640, 480), 12), vertical = secuenciaDemo(Size(480, 640), 3);
+    for(const Mat &f : horizontal){
+        procesarComoAndroid(p, f, par);
+    }
+    size_t antes = p.cpu.buffer.size();
+    Mat girada = procesarComoAndroid(p, vertical[0], par);
+    bool giroOk = antes == (size_t)p.cpu.capacidadBuffer() && p.cpu.buffer.size() == 1 && girada.size() == Size(480, 640);
+
+    // Crear y liberar el procesador 30 veces (como abrir y cerrar la app), alternando CPU y OpenCL: la RAM no crece.
+    auto ciclo = [&](bool usarOpenCL){
+        ProcesadorAndroid q;
+        vector<int> v = q.parametros();
+        v[P_OPENCL] = usarOpenCL;
+        for(int i = 0; i < 15; i++){
+            procesarComoAndroid(q, horizontal[i % horizontal.size()], v);
+        }
+    };
+    for(int i = 0; i < 4; i++){
+        ciclo(hayOpenCL && i % 2);
+    }
+    double ram0 = memoriaRAMMB();
+    for(int i = 0; i < 30; i++){
+        ciclo(hayOpenCL && i % 2);
+    }
+    double ram1 = memoriaRAMMB();
+    bool ok = rechazadas == 3 && giroOk && ram1 - ram0 <= 16;
+    return {ok ? 0 : 1,
+            "fotograma vacío, BGR o gris en lugar de RGBA: excepción controlada (3 de 3); al girar (640x480 -> 480x640) el "
+            "eco empieza de nuevo y la salida es 480x640; 30 ciclos de crear, procesar 15 fotogramas y liberar (CPU y "
+            "OpenCL alternados si hay dispositivo) hacen crecer la RAM <= 16 MB",
+            "rechazadas " + to_string(rechazadas) + "; búfer " + to_string(antes) + " -> " + to_string(p.cpu.buffer.size()) +
+                " al girar, salida " + to_string(girada.cols) + "x" + to_string(girada.rows) + "; RAM " + num(ram0, 1) +
+                " -> " + num(ram1, 1) + " MB (" + (hayOpenCL ? "con" : "sin") + " OpenCL)",
+            ""};
+}
+
+Resultado T44(){
+    vector<Mat> fotos = secuenciaDemo(Size(640, 480), 10);
+    string md = benchmarkAndroid(fotos, carpeta.string(), 5);
+    bool hayOpenCL = ocl::useOpenCL();
+    ifstream csv(archivo("benchmark_android.csv"));
+    int filas = -1; // sin el encabezado
+    for(string linea; getline(csv, linea);){
+        filas++;
+    }
+    int esperadas = 3 * (hayOpenCL ? 2 : 1);
+    bool imagenes = !hayOpenCL || (fs::exists(archivo("salida_cpu.png")) && fs::exists(archivo("salida_opencl.png")) &&
+                                   fs::exists(archivo("diferencia_x50.png")));
+    bool contenido = md.find("## Tiempos por fotograma") != string::npos && md.find("1280x720") != string::npos &&
+                     md.find("ritmo de camara") != string::npos && md.find("## Perfil por etapa") != string::npos &&
+                     (!hayOpenCL || md.find("## Diferencia entre la salida CPU y la OpenCL") != string::npos);
+    bool ok = filas == esperadas && fs::file_size(archivo("benchmark_android.md")) > 0 && imagenes && contenido;
+    return {ok ? 0 : 1,
+            "el benchmark de la app (mismas funciones medirPipeline y compararPipelines del escritorio) escribe "
+            "benchmark_android.md y .csv con 640x480, 1280x720 y ritmo de cámara para cada pipeline disponible, el perfil "
+            "por etapa y, con OpenCL, la equivalencia y sus imágenes",
+            "filas del CSV = " + to_string(filas) + " de " + to_string(esperadas) + "; secciones " +
+                (contenido ? "completas" : "INCOMPLETAS") + "; imágenes " + (imagenes ? "sí" : "NO") + " (" +
+                (hayOpenCL ? "con" : "sin") + " OpenCL)",
+            "benchmark_android.md, benchmark_android.csv" + string(hayOpenCL ? ", salida_cpu.png, salida_opencl.png, "
+                                                                              "diferencia_x50.png" : "")};
+}
+
 int main(int argc, char *argv[]){
     if(argc < 2){
-        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T39]" << endl;
+        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T44]" << endl;
         return 2;
     }
     rutaApp = fs::absolute(argv[1]).string();
@@ -2053,6 +2293,11 @@ int main(int argc, char *argv[]){
         {"T37", "Vista 3D: poses de las caras y proyección pinhole iguales al render de VTK", T37},
         {"T38", "Vista 3D: crear y cerrar la vista 10 veces libera los recursos", T38},
         {"T39", "Vista 3D: vídeo de archivo sin webcam, exportado fuera de pantalla", T39},
+        {"T40", "Android: RGBA de la cámara -> misma salida que EcoBoceto; vistas del tamaño del fotograma", T40},
+        {"T41", "Android: parámetros de la interfaz, normalización, historial y modo siluetas", T41},
+        {"T42", "Android: OpenCL si hay dispositivo; sin dispositivo, la ruta UMat cae a la CPU y lo informa", T42},
+        {"T43", "Android: errores controlados, giro de pantalla y crear/liberar sin fugas", T43},
+        {"T44", "Android: benchmark de la app con las funciones del escritorio", T44},
     };
 
     int pasan = 0, fallan = 0, omitidas = 0;
