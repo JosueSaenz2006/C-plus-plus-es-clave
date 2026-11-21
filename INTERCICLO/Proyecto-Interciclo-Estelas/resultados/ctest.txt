@@ -1,37 +1,55 @@
-Test project /tmp/claude-1000/-home-josue-Escritorio-Escritorio-UNIVERSIDAD-VISION-UNIDAD1/daf3fe3f-5eae-4423-86a8-de571a686aae/scratchpad/build-limpia
+Test project /home/josue/Escritorio/Escritorio/UNIVERSIDAD-VISION/UNIDAD1/EJEMPLOS-CODIGO/C-plus-plus-es-clave/INTERCICLO/Proyecto-Interciclo-Estelas/build
       Start  1: T01
       Start  2: T02
       Start  3: T03
       Start  4: T04
- 1/16 Test  #1: T01 ..............................   Passed    0.14 sec
+ 1/25 Test  #1: T01 ..............................   Passed    0.14 sec
       Start  5: T05
- 2/16 Test  #3: T03 ..............................   Passed    0.19 sec
+ 2/25 Test  #3: T03 ..............................   Passed    0.20 sec
       Start  6: T06
- 3/16 Test  #5: T05 ..............................   Passed    0.20 sec
+ 3/25 Test  #4: T04 ..............................   Passed    0.33 sec
       Start  7: T07
- 4/16 Test  #4: T04 ..............................   Passed    0.34 sec
+ 4/25 Test  #5: T05 ..............................   Passed    0.20 sec
       Start  8: T08
- 5/16 Test  #6: T06 ..............................   Passed    0.22 sec
+ 5/25 Test  #6: T06 ..............................   Passed    0.23 sec
       Start  9: T09
- 6/16 Test  #7: T07 ..............................   Passed    0.20 sec
+ 6/25 Test  #7: T07 ..............................   Passed    0.22 sec
       Start 10: T10
- 7/16 Test  #9: T09 ..............................   Passed    0.18 sec
+ 7/25 Test  #9: T09 ..............................   Passed    0.23 sec
       Start 11: T11
- 8/16 Test #10: T10 ..............................   Passed    0.16 sec
+ 8/25 Test #10: T10 ..............................   Passed    0.18 sec
       Start 12: T12
- 9/16 Test  #2: T02 ..............................   Passed    1.63 sec
+ 9/25 Test  #2: T02 ..............................   Passed    1.50 sec
       Start 13: T13
-10/16 Test #11: T11 ..............................   Passed    2.19 sec
+10/25 Test  #8: T08 ..............................   Passed    3.23 sec
       Start 14: T14
-11/16 Test #14: T14 ..............................   Passed    0.24 sec
+11/25 Test #14: T14 ..............................   Passed    0.21 sec
       Start 15: T15
-12/16 Test #15: T15 ..............................   Passed    0.54 sec
+12/25 Test #15: T15 ..............................   Passed    0.45 sec
       Start 16: T16
-13/16 Test #16: T16 ..............................   Passed    0.37 sec
-14/16 Test  #8: T08 ..............................   Passed    3.76 sec
-15/16 Test #13: T13 ..............................   Passed    2.60 sec
-16/16 Test #12: T12 ..............................   Passed    3.59 sec
+13/25 Test #12: T12 ..............................   Passed    3.61 sec
+      Start 17: T17
+14/25 Test #17: T17 ..............................   Passed    0.08 sec
+      Start 18: T18
+15/25 Test #18: T18 ..............................   Passed    0.08 sec
+      Start 19: T19
+16/25 Test #16: T16 ..............................   Passed    0.30 sec
+      Start 20: T20
+17/25 Test #20: T20 ..............................   Passed    0.09 sec
+      Start 21: T21
+18/25 Test #21: T21 ..............................   Passed    0.08 sec
+      Start 22: T22
+19/25 Test #22: T22 ..............................   Passed    0.09 sec
+      Start 23: T23
+20/25 Test #11: T11 ..............................   Passed    5.23 sec
+      Start 24: T24
+21/25 Test #13: T13 ..............................   Passed    5.25 sec
+      Start 25: T25
+22/25 Test #19: T19 ..............................   Passed    3.39 sec
+23/25 Test #24: T24 ..............................   Passed    2.21 sec
+24/25 Test #23: T23 ..............................   Passed    5.60 sec
+25/25 Test #25: T25 ..............................   Passed    7.78 sec
 
-100% tests passed out of 16
+100% tests passed out of 25
 
-Total Test time (real) =   4.28 sec
+Total Test time (real) =  14.54 sec

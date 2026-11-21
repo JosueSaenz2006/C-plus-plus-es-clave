@@ -2,7 +2,7 @@
 
 > Volver al [README](../README.md) · Fundamento: [FUNDAMENTO_TECNICO.md](FUNDAMENTO_TECNICO.md) · Pruebas: [PRUEBAS.md](PRUEBAS.md)
 
-Este documento separa lo que proviene de los ejemplos del docente (Dr. Vladimir Robles Bykbaev) de lo que es ampliación propia de este proyecto. Todo lo que se afirma aquí sobre los ejemplos se comprobó leyendo su código fuente (auditoría del 5 de noviembre de 2026).
+Este documento separa lo que proviene de los ejemplos del docente (Dr. Vladimir Robles Bykbaev) de lo que es ampliación propia de este proyecto. Todo lo que se afirma aquí sobre los ejemplos se comprobó leyendo su código fuente (auditoría del 5 de noviembre de 2026; las funciones del modo eco se buscaron con `grep` en los `Principal.cpp` originales el 21 de noviembre).
 
 ## 1. Material revisado
 
@@ -12,11 +12,12 @@ Este documento separa lo que proviene de los ejemplos del docente (Dr. Vladimir 
 | Ejemplo 1 (ZIP) | Ídem | `Principal.cpp` y `Makefile.profesor` (el original; `Makefile` es la adaptación portable del estudiante) |
 | Ejemplo 2 | Solo la carpeta extraída (no hay ZIP) | `Principal.cpp.profesor` (original), `CMakeLists.txt`, `Makefile.profesor` y su diferencia con la versión adaptada |
 | Ejemplo 3 | Solo la carpeta extraída | `Principal.cpp` y `CMakeLists.txt`. **No hay copia del original**: el archivo ya incluye las adaptaciones del estudiante (abrir un vídeo por argumento y `if(frame.empty()) break;`), reconocibles porque son idénticas a las de los Ejemplos 2 y 5 |
-| Ejemplo 4 | Carpeta extraída | `Principal.cpp.profesor` (ecualización de histograma). No se usa en el proyecto |
+| Ejemplo 4 | Carpeta extraída | `Principal.cpp.profesor` (ecualización de histograma con `equalizeHist`). El proyecto usa la versión local (CLAHE) del Ejemplo 5 |
 | Ejemplo 5 | Carpeta extraída | `Principal.cpp.profesor` (original), `CMakeLists.txt` y su diferencia con la versión adaptada |
 | Ejemplos 6 y 7 | Carpetas extraídas | `Principal.cpp` (con las mismas adaptaciones del estudiante) y `CMakeLists.txt` |
 | `Unidad-1.pdf` (26 diapositivas) | `MATERIAL DE CLASE/` | Texto extraído de 1.4 (muestreo, cuantificación, `b = M × N × k`); búsqueda de términos en el resto (1.3 cámara estenopeica, 1.5 espacios de color) |
-| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` | Solo búsqueda de texto: describe `cv::UMat` y OpenCL. No se usó |
+| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` y `~/Descargas` | Leído completo el 21 de noviembre: compilación de OpenCV 4.14, ejemplo C++ con CPU, OpenCL (`cv::UMat`) y `cv::viz`, y app Android con JNI. Base de las Etapas 2 a 4; en la Etapa 1 solo se siguió su recomendación de usar OpenCV 4.14 |
+| `Guia-Proyecto-Integrador-Visión-Artificial-G9_.pdf` (15 páginas, versión del 1 de noviembre) | `~/Descargas` | Leída completa: requisitos y rúbrica de la Parte I (kernel propio que detecte bordes, 4 filtros más el propio, `cv::Mat` y `cv::UMat`, `cv::viz`, Android) |
 | `Vision_Parte2.pdf` | — | **No se encontró** en el equipo |
 | `referencias_profesor/` | — | **No existe**; se usaron las ubicaciones anteriores |
 | ZIP de los Ejemplos 2, 3 y 5 | — | **No se encontraron** como ZIP; solo sus carpetas extraídas en el repositorio |
@@ -53,7 +54,7 @@ Los ejemplos originales no se modificaron.
 
 | Técnica | Dónde aparece en clase | Uso en este proyecto | Origen |
 |---|---|---|---|
-| Proyecto en `.hpp` / `.cpp` / `Principal.cpp` con una clase | Ej. 0 | `GeneradorEstelas` en `Utilidades.hpp` y `Utilidades.cpp` | Ejemplo |
+| Proyecto en `.hpp` / `.cpp` / `Principal.cpp` con una clase | Ej. 0 | `EcoBoceto` (modo eco) en `EcoBoceto.hpp/.cpp`; `GeneradorEstelas` (modo siluetas) en `Utilidades.hpp/.cpp` | Ejemplo |
 | `cv::Mat`, `rows`, `cols`, `channels()` | Ej. 1 | Fotogramas `CV_8UC3`, máscaras `CV_8UC1` | Ejemplo |
 | `struct` de datos | Ej. 1 (`DATA`) | `struct Estela` (silueta, máscara, fotograma, tiempo) | Ejemplo, adaptado |
 | `VideoCapture(0)`, `>>`, `flip`, `waitKey(23)`, ESC | Ej. 2, 3, 5 | Bucle principal | Ejemplo |
@@ -61,15 +62,17 @@ Los ejemplos originales no se modificaron.
 | `namedWindow`, `imshow` | Ej. 1 a 7 | Ventanas `Composicion` y `Depuracion` | Ejemplo |
 | `cvtColor` | Ej. 2, 3, 5 | `COLOR_GRAY2BGR` para mostrar máscaras en el lienzo | Ejemplo |
 | `inRange` en HSV (umbral de color) | Ej. 3 | **No se usa**: el umbral se aplica a la diferencia con el fondo, que no depende del color de la ropa | — |
-| `createTrackbar`, `setTrackbarPos`, `getTrackbarPos` | Ej. 3, 7 | Umbral, Kernel, Canny, Relleno (ventana Depuracion); Estelas, Separacion, Intensidad, Borroso, Difuminado, Efecto (ventana Composicion) | Ejemplo |
+| `createTrackbar`, `setTrackbarPos`, `getTrackbarPos` | Ej. 3, 7 | Modo eco: 12 barritas en una ventana `Controles` (capas, separación, peso actual, los 4 filtros, kernel DoG, trazo, color). Modo siluetas: Umbral, Kernel, Canny, Relleno, Estelas, Separacion, Intensidad, Borroso, Difuminado, Efecto | Ejemplo |
 | Recorrido de píxeles con `at<>` | Ej. 2, 3, 4, 5 | Conservar o descartar cada píxel según su región en `segmentar()`; buscar lo más alto y lo más bajo de cada columna para el relleno vertical | Ejemplo |
 | `absdiff` | Ej. 5 (con el fotograma anterior) | (a) Resta con un **fondo de referencia**; (b) con el fotograma anterior solo para comparar (vista y T14) | Ejemplo + extensión |
 | Guardar el fotograma anterior (`anterior = gris.clone()`) | Ej. 5 | `suaveAnterior`; y un historial de varias siluetas en una `deque` | Ejemplo + extensión |
-| `medianBlur` | Ej. 5 | No se usa: se eligió `GaussianBlur` (Ej. 6) antes de restar | Alternativa de clase |
-| `GaussianBlur` | Ej. 6, 7 | Suavizado 5×5 del fotograma y del fondo; Borroso y Difuminado de cada estela | Ejemplo + extensión |
-| `addWeighted` | Ej. 6, 7 (gradiente con 0.5 y 0.5) | Primera versión de la mezcla de estelas; se reemplazó por `blendLinear` para tener una opacidad por píxel. T06 lo usa como contraejemplo | Ejemplo, reemplazado |
-| `getStructuringElement` + `morphologyEx` | Ej. 7 (`MORPH_ERODE`, cruz) | Apertura y cierre con elemento elíptico | Ejemplo + extensión |
-| Lienzo de vistas con `copyTo` en `Rect` | Ej. 5, 6, 7 | Ventana de depuración 2×2 | Ejemplo |
+| `createCLAHE` + `apply` | Ej. 5 (límite 40, celdas 8×8) | Modo eco, filtro 1: ecualización local del gris (límite 0 a 4,0, celdas 8×8) | Ejemplo |
+| `medianBlur` | Ej. 5 | Modo eco, filtro 2: quitar el ruido impulsivo antes del kernel de bordes. En el modo siluetas no se usa | Ejemplo |
+| `GaussianBlur` | Ej. 6, 7 | Modo siluetas: suavizado 5×5, Borroso y Difuminado. Modo eco: las gaussianas del kernel DoG se construyen con la misma fórmula | Ejemplo + extensión |
+| `Laplacian` | Ej. 7 | El kernel DoG propio aproxima al laplaciano de la gaussiana: mismo principio (segunda derivada), con escala ajustable | Ejemplo, adaptado |
+| `addWeighted` | Ej. 6, 7 (gradiente con 0.5 y 0.5) | Modo eco: suma ponderada de las capas del eco, en coma flotante. Modo siluetas: se reemplazó por `blendLinear` (T06 lo usa como contraejemplo) | Ejemplo |
+| `getStructuringElement` + `morphologyEx` | Ej. 7 (`MORPH_ERODE`, cruz) | Modo eco, filtro 4: dilatación del trazo con elemento elíptico. Modo siluetas: apertura y cierre | Ejemplo + extensión |
+| Lienzo de vistas con `copyTo` en `Rect` | Ej. 5, 6, 7 | Ventana de depuración: 2×3 con las etapas del boceto (modo eco) y 2×2 (modo siluetas) | Ejemplo |
 | `putText`, `imwrite` | Ej. 4, 5 | Títulos del lienzo, aviso de calibración, tecla `g` | Ejemplo |
 | Muestreo, cuantificación de 8 bits, `b = M × N × k`, espacios de color | `Unidad-1.pdf` (1.4, 1.5) | Imágenes BGR de 8 bits por canal; cálculo de memoria del historial | Teoría |
 | `threshold` | No aparece | Binarizar la diferencia | Extensión |
@@ -82,10 +85,14 @@ Los ejemplos originales no se modificaron.
 | `copyTo` con máscara | No aparece (solo `copyTo` a una ROI) | Poner el sujeto actual encima de las estelas | Extensión |
 | `blendLinear` (mezcla con una opacidad por píxel) | No aparece | Composición de cada estela con su contorno suave | Extensión |
 | Desenfoque normalizado (`GaussianBlur` de la silueta ÷ `GaussianBlur` de la máscara) | No aparece | Borroso y Difuminado sin halos oscuros | Extensión |
+| `filter2D` con un kernel diseñado (DoG) | No aparece; la guía del integrador lo pide expresamente | Modo eco, filtro propio: bordes a lápiz con un kernel k×k construido a mano (`EcoBoceto::kernelDoG`) | Extensión pedida por la guía |
+| `bilateralFilter` | No aparece; la guía lo usa en su ejemplo de efecto Sketch (Figura 2) y como control de carga | Modo eco, filtro 3: suavizar texturas conservando los contornos | Extensión pedida por la guía |
+| `bitwise_not`, `multiply`, `convertTo` con escala y desplazamiento | No aparecen; la guía pide operaciones NOT/AND/OR y manipulación de píxeles | Modo eco: rampa del trazo, papel = NOT trazo y boceto = base × papel / 255 | Extensión |
+| Eco temporal de fotogramas completos | No aparece; inspirado en el análisis del vídeo de referencia | Modo eco: suma ponderada de N capas separadas Δ fotogramas en una `deque` | Extensión |
 | `VideoWriter` | No aparece | Exportación con `--salida` | Extensión |
-| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 16 pruebas | Extensión |
+| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 25 pruebas (16 del modo siluetas y 9 del modo eco) | Extensión |
 
 ## 5. Lo que no se tomó de clase y por qué
 
 - **`BackgroundSubtractorMOG2`**: no aparece en los ejemplos y se dejó fuera. Su modelo de fondo se actualiza continuamente, así que una persona que se queda quieta termina absorbida por el fondo y deja de producir siluetas; el fondo de referencia fijo es determinista y se puede probar con máscaras conocidas.
-- **OpenCL / `cv::UMat`** (tutorial del docente): el procesamiento ya es más rápido que el vídeo (170 fotogramas de 640×360 en 0,70 s, prueba T11; con la webcam a 30 fps procesó 230 fotogramas en 8 s, contando el arranque), así que no hizo falta.
+- **OpenCL / `cv::UMat`** (tutorial del docente): en el interciclo no hizo falta porque la CPU bastaba. La guía del integrador lo exige (pipeline doble `cv::Mat` y `cv::UMat` con medición de tiempos), así que es la Etapa 2, todavía pendiente.

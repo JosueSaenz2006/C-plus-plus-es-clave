@@ -2,12 +2,80 @@
 
 > Volver al [README](../README.md) · Correspondencia con clase: [CORRESPONDENCIA_CLASE.md](CORRESPONDENCIA_CLASE.md) · Pruebas: [PRUEBAS.md](PRUEBAS.md)
 
-**Sistema de generación de estelas temporales mediante segmentación y análisis de movimiento en vídeo utilizando OpenCV.**
 Visión por Computador · Universidad Politécnica Salesiana, Cuenca · Docente: Vladimir Robles Bykbaev.
+
+El programa tiene dos modos: **A. eco temporal con boceto** (modo principal, Etapa 1 de la Parte I del proyecto integrador) y **B. siluetas** (versión del interciclo, experimental). Los resultados citados como T17–T25 son pruebas reales descritas en [PRUEBAS.md](PRUEBAS.md).
+
+## A. Modo eco con boceto (Etapa 1 del integrador)
+
+![Original | preset de referencia en color | eco con boceto, fotograma 100 de la demostración](../resultados/etapa1_original_referencia_boceto_t100.png)
+
+### A.1 Qué se tomó de la referencia
+
+En el vídeo de Fernanfloo todas las copias son translúcidas, incluida la delantera, y el fondo no se recorta. Eso es compatible con un promedio de fotogramas completos grabados con la cámara fija, no con siluetas segmentadas. N = 5 capas y Δ = 2 fotogramas son plausibles por el análisis fotograma a fotograma, pero no están demostrados: el proyecto los usa como valores por defecto (preset de referencia, tecla `r`) y los deja configurables.
+
+### A.2 Eco temporal
+
+$$O(x,y,t) = \sum_{k=0}^{N-1} w_k \, S(x,y,t-k\Delta), \qquad \sum_{k=0}^{N-1} w_k = 1$$
+
+- S es el fotograma original (Boceto = 0) o su boceto (Boceto = 1).
+- Pesos: $w_0 = \alpha$ ("Peso actual") y $w_k = (1-\alpha)/(N-1)$ para los ecos. Con $\alpha = 1/N$ todos pesan igual; el preset de referencia es N = 5, Δ = 2, α = 0,2.
+- Es una convolución en el tiempo con el kernel temporal $h[n] = \sum_k w_k\,\delta[n-k\Delta]$.
+- **Fondo estable.** Si la cámara no se mueve, $S(x,y,t) = B(x,y)$ en todos los fotogramas y $O = B\sum_k w_k = B$. T19 lo mide: diferencia 0 en color y en boceto.
+- **Copia aislada.** Donde solo está la copia k, $O = w_k S + (1-w_k)B$: su opacidad es $w_k$. Donde se solapan copias, los pesos se suman. T20: opacidades medidas 0,600 y 0,100 con α = 60 %.
+- **Ruido.** Si el ruido de cada fotograma es independiente con desviación σ, en el fondo de salida queda $\sigma\sqrt{\sum_k w_k^2}$: con 5 pesos iguales, $\sigma\sqrt{0{,}2} = 0{,}45\,\sigma$ (T19: 0,44).
+- **Inicio del vídeo.** Mientras faltan las capas más antiguas, cada peso se divide entre la suma de los disponibles, así la suma sigue valiendo 1 y el fondo no se oscurece. Si α = 0 y todavía no hay ecos, se muestra el fotograma actual.
+- **Búfer.** Una `deque` guarda $L = (N-1)\Delta + 1$ capas: se añade al final y se descarta por el inicio. Memoria, con $b = M \times N \times k$ de la Unidad 1: $L \cdot M \cdot N \cdot 3$ bytes. Con los valores por defecto a 640×480 son 9 × 921 600 B ≈ 8,3 MB; el máximo (N = 9, Δ = 10) son 81 capas, unos 75 MB. T18 comprueba que el búfer nunca pasa de L.
+- **Aparición y desaparición.** Cuando el sujeto se detiene, la copia k lo alcanza kΔ fotogramas después: la cola dura $(N-1)\Delta/\text{fps} = 8/30 \approx 0{,}27$ s.
+- La suma se hace en coma flotante con un solo redondeo final a 8 bits. T18: cada capa es el fotograma t − kΔ, con un error máximo de 0,5 niveles.
+
+### A.3 Boceto de cada fotograma: cuatro filtros y un kernel propio
+
+Sobre el gris Y del fotograma:
+
+1. **Filtro 1, CLAHE** (Ejemplo 5): ecualización por celdas de 8×8, $s = (L-1)\,\mathrm{CDF}(r)$ con el histograma recortado al límite c. Iguala el contraste local. Con una escena iluminada de forma desigual ($I = L \cdot R$), el trazo de la zona oscura se acerca al de la clara: T22, cociente oscura/clara 0,49 → 0,69. El recorte también limita la ganancia: con c = 2,0 casi no estira un histograma de solo dos niveles.
+2. **Filtro 2, mediana** (Ejemplo 5): ventana m×m. Quita el ruido impulsivo, que el kernel de bordes convertiría en puntos sueltos. T22: 3113 → 0 píxeles de trazo.
+3. **Filtro 3, bilateral** (Tomasi y Manduchi, 1998): $w(p,q) = e^{-\lVert p-q\rVert^2/2\sigma_s^2}\, e^{-(I_p-I_q)^2/2\sigma_c^2}$, con diámetro d, $\sigma_s = d/3$ (la relación radio = 1,5σ que usa OpenCV) y $\sigma_c = 30$. Promedia diferencias pequeñas (texturas) y no mezcla las grandes (contornos). T22: el trazo de una textura baja de 3360 a 0 píxeles y el de un borde fuerte se conserva (122 → 127).
+4. **Filtro propio, kernel DoG con `filter2D`**: $h = G_{\sigma_1} - G_{\sigma_2}$ muestreado en k×k, con $\sigma_2 = (k-1)/6$ (3σ llega al borde de la ventana) y $\sigma_1 = \sigma_2/1{,}6$. Cada gaussiana se normaliza para sumar 1. La respuesta es $E = h * Y$.
+   - $\sum h = 0$: en una zona plana la respuesta es 0, como en una derivada. T21: menos de $10^{-5}$.
+   - Es un pasa banda: $H(\omega) = e^{-\sigma_1^2\omega^2/2} - e^{-\sigma_2^2\omega^2/2}$ vale 0 en ω = 0 (nivel medio) y tiende a 0 en frecuencias altas (ruido). Su máximo está en $\omega^* = \sqrt{2\ln(\sigma_2^2/\sigma_1^2)/(\sigma_2^2-\sigma_1^2)}$.
+   - Con razón 1,6, el DoG aproxima al laplaciano de la gaussiana (Marr y Hildreth, 1980): los bordes están en los cruces por cero de la segunda derivada. Por eso tiene forma de sombrero mexicano, con centro positivo y periferia negativa.
+   - En el lado oscuro de un borde, la gaussiana estrecha promedia más oscuro que la ancha, así que $E < 0$. T21, borde 60 | 180 con k = 11: −8,61 en el lado oscuro y +8,61 en el claro; con la mitad de contraste, la mitad de respuesta, porque el filtro es lineal.
+   - Coste: k² multiplicaciones por píxel. El tamaño k es el control de carga de la Etapa 2.
+5. **Trazo** (manipulación de píxeles): $D = \min(255,\; 50 \cdot \max(0,\, -E-\tau))$, donde τ es "Trazo". T22 comprueba la rampa exacta.
+6. **Filtro 4, morfología** (Ejemplo 7): dilatación de D con un elemento elíptico s×s, que da el grosor del lápiz. T22: área del trazo de una línea 293 / 493 / 705 / 917 píxeles con s = 1 / 3 / 5 / 7.
+7. **Papel y color**: $P = \mathrm{NOT}\,D = 255 - D$; base $B = c\,I + (1-c)\cdot 255$ ("Color"); boceto $S = B \cdot P / 255$. Multiplicar oscurece como el grafito: con P = 0 sale negro y con P = 255 queda la base.
+
+Con cada filtro en su valor mínimo, esa etapa copia su entrada sin cambios (T22). Así se puede mostrar qué aporta cada uno; la ventana `Depuracion` enseña las seis etapas.
+
+![Filas: CLAHE, mediana, bilateral, morfología. Columnas: entrada, trazo sin el filtro, trazo con el filtro](../resultados/etapa1_filtros_sin_con.png)
+
+### A.4 Por qué primero el boceto y después el eco
+
+La salida es $\sum_k w_k\,\mathrm{Boceto}(I(t-k\Delta))$ y no $\mathrm{Boceto}(\sum_k w_k\, I(t-k\Delta))$:
+
+- El fondo sigue estable: el boceto de un fondo que no cambia es el mismo en todas las capas, y los pesos suman 1.
+- Cada eco conserva su trazo, con opacidad $w_k$. En el orden contrario, el borde de una copia translúcida tiene contraste $w_k C$, su respuesta DoG baja a $w_k E$ y el umbral τ la borra. T23: oscuridad en la zona de los ecos 30,6 frente a 12,1.
+- Promediar las capas reduce el parpadeo del trazo que causa el ruido del sensor. T19: 0,45 veces el de una sola capa.
+- El boceto se calcula una vez por fotograma; el eco solo suma capas ya calculadas.
+
+### A.5 Limitaciones del modo eco
+
+- La cámara debe estar fija: si se mueve, todo el fotograma deja eco, también el fondo.
+- Con α bajo, el sujeto actual se ve translúcido, como en la referencia. "Peso actual" lo hace más sólido a costa de ecos más tenues.
+- Un cambio de luz no rompe el efecto, porque no hay segmentación, pero durante (N − 1)Δ fotogramas se mezclan el brillo anterior y el nuevo.
+- El boceto depende de la nitidez. Una imagen borrosa da trazos débiles (subir el kernel o bajar τ) y una escena con mucho detalle da muchos trazos (subir τ).
+- Todo lo que se mueve deja eco, también objetos pequeños y rápidos como los proyectiles de la demostración.
+- Las cifras salen de escenas sintéticas e imágenes fijas del repositorio. El modo eco todavía no se ha probado con la webcam.
+- Todo corre en la CPU (`cv::Mat`). OpenCL (`cv::UMat`), VTK y Android son las Etapas 2 a 4.
+
+## B. Modo siluetas (interciclo, experimental)
+
+**Sistema de generación de estelas temporales mediante segmentación y análisis de movimiento en vídeo utilizando OpenCV.** Se conserva tal como quedó en el interciclo (`--modo siluetas`).
 
 ![Original (izquierda) y composición con estelas (derecha), fotograma 100 de la demostración](../resultados/comparacion_esquiva_t100.png)
 
-## 1. Objetivos
+### B.1 Objetivos
 
 **General.** Desarrollar en C++17 con OpenCV un sistema que, a partir de vídeo de una webcam o de un archivo, genere automáticamente estelas temporales de un sujeto en movimiento: varias copias semitransparentes de sus posiciones anteriores que se desvanecen con el tiempo, con el sujeto actual nítido y el fondo intacto.
 
@@ -21,13 +89,13 @@ Visión por Computador · Universidad Politécnica Salesiana, Cuenca · Docente:
 6. Ofrecer controles (trackbars y teclas), vistas de depuración y exportación de vídeo.
 7. Verificar el sistema con pruebas automáticas reproducibles que no requieran cámara.
 
-## 2. Descripción del problema
+### B.2 Descripción del problema
 
 El efecto de referencia (una persona que "esquiva balas" y deja copias translúcidas de sí misma) suele hacerse en un editor de vídeo recortando a la persona fotograma a fotograma. Aquí debe hacerse de forma automática y en tiempo real. El problema central es separar en cada fotograma **qué píxeles son del sujeto y cuáles del fondo**: si se mezclaran fotogramas completos, el resultado sería una imagen borrosa en la que el sujeto actual también se vuelve transparente. Solo las siluetas deben repetirse.
 
 Supuesto de trabajo de esta primera versión: **cámara fija y fondo estático**.
 
-## 3. Fundamentos de formación y procesamiento de imágenes
+### B.3 Fundamentos de formación y procesamiento de imágenes
 
 - **Formación.** La cámara proyecta la escena 3D sobre el sensor (modelo estenopeico, Unidad 1, apartado 1.3). El sensor **muestrea** la imagen en una rejilla de M × N píxeles y **cuantifica** cada valor; con 8 bits por canal hay 2⁸ = 256 niveles (Unidad 1, apartado 1.4).
 - **Representación.** Un fotograma es una matriz `cv::Mat` de tipo `CV_8UC3` (M × N × 3, en orden BGR en OpenCV). Una máscara es `CV_8UC1`: 255 = sujeto, 0 = fondo.
@@ -35,7 +103,7 @@ Supuesto de trabajo de esta primera versión: **cámara fija y fondo estático**
 - **Vídeo con cámara fija.** Un píxel del fondo solo cambia por el ruido del sensor (y por cambios de luz). Por eso la diferencia con un fondo de referencia identifica al sujeto.
 - **Ruido.** Se modela como ruido gaussiano aditivo; un suavizado gaussiano 5×5 (Ejemplo 6) reduce su varianza antes de restar.
 
-## 4. Detección de movimiento frente a segmentación del sujeto
+### B.4 Detección de movimiento frente a segmentación del sujeto
 
 | | Detección de cambios (Ejemplo 5) | Segmentación por resta con el fondo (este proyecto) |
 |---|---|---|
@@ -48,7 +116,7 @@ Medición real (prueba T14, rectángulo de 40 px de ancho que avanza 8 px por fo
 
 ![Verdad | resta con el fondo | absdiff consecutivo](../resultados/segmentacion_vs_absdiff_t15.png)
 
-## 5. Algoritmo
+### B.5 Algoritmo
 
 Por cada fotograma `F` (función `GeneradorEstelas::procesar`):
 
@@ -77,7 +145,7 @@ El relleno viene apagado porque en la demostración, con los brazos abiertos, un
 
 En paralelo se calcula `absdiff` con el fotograma anterior (como en el Ejemplo 5) solo para mostrarlo en la ventana de depuración.
 
-## 6. Composición alfa
+### B.6 Composición alfa
 
 Sea `Fₜ` el fotograma actual y `Mₜ` su máscara. Cada estela `i` aporta un color `Cᵢ`, una opacidad por píxel `Oᵢ(p)` entre 0 y 1 y un alfa por antigüedad `αᵢ`. Las estelas se recorren de la más antigua a la más reciente:
 
@@ -113,7 +181,7 @@ N = máximo de estelas,  s = separación en fotogramas
 
 La estela recién guardada vale `Intensidad` y llega a 0 justo cuando se descarta, así que se desvanece sin saltos. Medición real (T05, Intensidad 80, N = 4, s = 6, Borroso y Difuminado en 0): α teórico 0,60 / 0,40 / 0,20 para edades 6 / 12 / 18, y el mismo valor medido en los píxeles de la imagen compuesta.
 
-## 7. Buffer temporal
+### B.7 Buffer temporal
 
 - Estructura `Estela { silueta, mascara, fotograma, tiempoMs, caja, color, opacidad }`; los tres últimos son el recuadro y el resultado de Borroso y Difuminado. La silueta guarda solo los píxeles del sujeto (`frame.copyTo(silueta, mascara)` deja el resto en negro), así que aunque hubiera un error de composición no podría copiarse el fondo.
 - Contenedor `std::deque<Estela>`: se agrega al final (`push_back`) y se descarta por el inicio (`pop_front`).
@@ -121,7 +189,7 @@ La estela recién guardada vale `Intensidad` y llega a 0 justo cuando se descart
 - Se descarta una estela cuando su edad llega a `N · s` o cuando hay más de `N`. El tamaño nunca supera `N` (T04), y `N` se limita a 50 aunque el trackbar o el código pidan más (T08 prueba 1000).
 - Si el sujeto sale de la escena no se guardan siluetas nuevas y las existentes se desvanecen solas por su edad.
 
-## 8. Parámetros
+### B.8 Parámetros
 
 | Trackbar | Rango | Inicial | Efecto |
 |---|---|---|---|
@@ -138,7 +206,7 @@ La estela recién guardada vale `Intensidad` y llega a 0 justo cuando se descart
 
 Umbral, Kernel, Canny y Relleno están en la ventana `Depuracion`, junto a la máscara; el resto, en `Composicion`.
 
-## 9. Limitaciones
+### B.9 Limitaciones
 
 Estas limitaciones se derivan del diseño. La webcam integrada del portátil se probó (apertura, velocidad, calibración y una sesión de unos 10 minutos), pero la calidad del efecto con una persona real no se midió con números (ver [PRUEBAS.md](PRUEBAS.md)).
 
@@ -158,7 +226,7 @@ Estas limitaciones se derivan del diseño. La webcam integrada del portátil se 
 - **Ventanas en Wayland.** Con la plataforma Wayland nativa de Qt, OpenCV 5 mostraba la imagen en 1×1 (medido con `getWindowImageRect`); el programa usa XWayland. Un equipo Wayland sin XWayland vuelve a la plataforma nativa y puede mostrar mal las ventanas.
 - **OpenCV 4.** El código evita funciones que cambiaron de módulo en OpenCV 5 (como `contourArea`), pero solo se compiló y probó con OpenCV 5.0.0.
 
-## 10. Posibles mejoras
+### B.10 Posibles mejoras
 
 1. Eliminar sombras con HSV (Ejemplo 3): una sombra baja el brillo V pero conserva aproximadamente el tono H y la saturación S del fondo.
 2. `BackgroundSubtractorMOG2` como modo alternativo, con tasa de aprendizaje 0 después de entrenar para no absorber a una persona quieta.

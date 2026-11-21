@@ -2,9 +2,80 @@
 
 > Volver al [README](../README.md) · Fundamento: [FUNDAMENTO_TECNICO.md](FUNDAMENTO_TECNICO.md) · Correspondencia: [CORRESPONDENCIA_CLASE.md](CORRESPONDENCIA_CLASE.md)
 
-Todos los resultados de este documento salen de comandos ejecutados el 5 de noviembre de 2026 en el equipo descrito abajo. La última ejecución completa (16 pruebas) se hizo después de añadir Borroso, Difuminado, los bordes de Canny y el relleno vertical, compilando desde cero en una carpeta nueva. Los registros completos están en [`resultados/`](../resultados/).
+Todos los resultados de este documento salen de comandos ejecutados en el equipo descrito. La sección A es la Etapa 1 del proyecto integrador (21 de noviembre de 2026) y la sección B, el interciclo (5 de noviembre). Los registros de [`resultados/`](../resultados/) (`compilacion.txt`, `ctest.txt`, `salida_pruebas.txt` y `reporte_pruebas.md`) son de la última ejecución, la de la sección A.
 
-## 1. Entorno
+## A. Etapa 1 del integrador: modo eco con boceto (21 de noviembre de 2026)
+
+Rama `feat/integrador-etapa1-eco-boceto`. Compilación desde cero con OpenCV 4.14 (versión principal) y comprobación aparte con OpenCV 5.0.
+
+### A.1 Entorno
+
+| Componente | Versión / estado |
+|---|---|
+| Sistema | CachyOS, kernel 7.3.3-1-cachyos |
+| Compilador y construcción | GCC 16.2.1, CMake 4.4.5 |
+| OpenCV principal | 4.14.0, compilado el 14 de octubre según el tutorial del docente en `~/vision-computador/librerias/opencv-4.14.0-cuda`; interfaz GTK3 |
+| OpenCV de compatibilidad | 5.0.0 del sistema (pacman); interfaz Qt6 |
+| Webcam | No conectada durante esta etapa |
+
+### A.2 Comandos ejecutados
+
+```bash
+rm -rf build && cmake -S . -B build      # OpenCV 4.14.0 (resultados/compilacion.txt)
+cmake --build build -j8                  # 0 avisos del proyecto con -Wall -Wextra
+cd build && ctest -j4                    # 25/25 (resultados/ctest.txt)
+./pruebas.bin ./vision.bin               # tabla completa (resultados/salida_pruebas.txt y reporte_pruebas.md)
+# Compatibilidad, en una carpeta temporal fuera del proyecto:
+cmake -S . -B <tmp>/build-cv5 -DOpenCV_DIR=/usr/lib/cmake/opencv5 && cmake --build <tmp>/build-cv5 && ctest   # 25/25
+```
+
+La configuración con 4.14 muestra un aviso de CMake (`CMP0146`, el módulo FindCUDA) que sale del `OpenCVConfig.cmake` de ese build con CUDA, no del proyecto. Forzar la política solo lo cambiaba por otro aviso, así que se dejó.
+
+### A.3 Resultados de las pruebas del modo eco (T17–T25)
+
+Fotogramas sintéticos generados en las propias pruebas: niveles uniformes (T18), el rectángulo de T01–T16 sin ruido (T20), la pared con textura de la demostración con un sujeto que la cruza (T19), patrones para cada filtro (T22) y la persona esquemática que esquiva proyectiles (T23, T25). Cada prueba compara con la definición matemática calculada aparte, no con la propia clase.
+
+| ID | Caso | Esperado | Observado | Resultado |
+|---|---|---|---|---|
+| T17 | Pesos y preset | 9 casos de pesos conocidos con error < 1e-12; suma = 1 para N = 1..9, α = 0..100 % y 1..N capas disponibles; preset N = 5, Δ = 2, α = 20 %, sin boceto | Error 1,1e-16; \|suma − 1\| máx. 6,7e-16; preset correcto | **PASA** |
+| T18 | Capas t − kΔ y búfer | 7 configuraciones × 100 fotogramas: salida = Σ w_k·v(t − kΔ) con error ≤ 0,5; búfer = min(t + 1, (N − 1)Δ + 1) | Error máx. 0,500 niveles; 0 instantes con búfer incorrecto; búfer máx. 81 (N = 9, Δ = 10) | **PASA** |
+| T19 | Fondo estático | Sin ruido: diferencia 0 en color y en boceto; con ruido σ = 4: error del fondo ≤ 0,55 del de la entrada (teoría 0,45) y parpadeo del boceto ≤ 0,7 del de una capa | Diferencia 0 y 0; error 3,18 → 1,41 (razón 0,44); parpadeo 0,09 → 0,04 (razón 0,45) | **PASA** |
+| T20 | Composición | Diferencia ≤ 1 con O = B + (suma de los w_k que cubren cada píxel), con copias solapadas y separadas; opacidad = w_k ± 0,02 | Diferencia 0; opacidades 0,600 / 0,100 / 0,100 / 0,100 / 0,100 con α = 60 % | **PASA** |
+| T21 | Kernel DoG | k = 3..31: centro > 0, esquina < 0, \|suma\| < 1e-6, simétrico, ≈ 0 en zona plana; borde: E < 0 oscuro, E > 0 claro, antisimétrico y lineal; trazo solo en el lado oscuro | \|suma\| 1,7e-8; asimetría 0; zona plana 6,3e-6; borde k = 11: −8,61 / +8,61, con la mitad de contraste −4,30; trazo: 256 px oscuro, 0 claro | **PASA** |
+| T22 | 4 filtros | Apagados copian su entrada; CLAHE: trazo en penumbra ≥ 1,3× y cociente oscura/clara +0,15; mediana quita ≥ 90 % del trazo de impulsos; bilateral quita ≥ 70 % del de la textura y conserva ≥ 70 % del borde; la dilatación aumenta el área | Identidades correctas; CLAHE 33,8 → 52,5 y 0,49 → 0,69; mediana 3113 → 0 px; bilateral 3360 → 0 px en la textura, borde 122,2 → 127,4; áreas 293 / 493 / 705 / 917 px | **PASA** |
+| T23 | Orden e interruptores | Salida = Σ w_k·Boceto(I(t − kΔ)) (≤ 1); trazo en la zona de los ecos ≥ 1,3× el del orden contrario; al apagar el boceto el búfer se reinicia; efecto apagado = entrada | Diferencia 0 (boceto) y 0 (color); 30,6 frente a 12,1; búfer 1 tras el cambio; efecto apagado: diferencia 0 y búfer vacío | **PASA** |
+| T24 | Extremos | 8 combinaciones × 12 fotogramas y 7 entradas raras con la carga máxima de filtros, sin fallos | 0 comprobaciones fallidas; 7/7 entradas raras | **PASA** |
+| T25 | Aplicación en modo eco | Sin `--modo` usa el eco; 170 fotogramas 640×360; diferencia con EcoBoceto en memoria ≤ 3 (MJPG) | Modo eco anunciado; 170 fotogramas (+0); 640×360; diferencia media 1,42 | **PASA** |
+
+T01–T16 (modo siluetas) siguen pasando con las mismas cifras de la sección B. Solo cambian T11 (ahora usa el modo eco por defecto: 170 fotogramas en 3,10 s) y los tamaños de archivo de T13. T12 pide `--modo siluetas` porque compara con `GeneradorEstelas`. **Resumen: 25 pasan, 0 fallan, 0 omitidas** con OpenCV 4.14 y también con 5.0.
+
+### A.4 Verificaciones adicionales
+
+| Verificación | Resultado |
+|---|---|
+| ASan + UBSan (compilación aparte con `-fsanitize=address,undefined`, OpenCV 4.14) | 25/25 sin ningún informe |
+| OpenCV 5.0 (compatibilidad) | 0 avisos; 25/25 |
+| Ventanas y barritas con Qt offscreen (OpenCV 5.0), modos eco y siluetas | Código 0; 170 fotogramas; el vídeo exportado es idéntico (diferencia 0) al de `--sin-ventanas` |
+| Errores de línea de comandos (`--modo nada`, `--modo` sin valor) | Código 1 con mensaje |
+| Tiempo orientativo en la aplicación (T11, CPU, OpenCV 4.14) | 170 fotogramas de 640×360 con eco y boceto en 3,10 s (unos 18 ms por fotograma, incluida la lectura del vídeo). No es un benchmark: la medición CPU frente a OpenCL es la Etapa 2 |
+| Boceto en imágenes reales del repositorio (San Basilio y un gato del dataset de clase), valores por defecto | `resultados/etapa1_boceto_imagenes_reales.png` |
+
+### A.5 Hallazgos durante la etapa
+
+1. **CLAHE y los histogramas de dos niveles.** La primera versión de T22 esperaba que CLAHE duplicara el trazo de un cuadrado de 40 sobre 52, y solo subió 1,46 veces. Con límite de recorte 2,0, CLAHE recorta los dos picos del histograma y casi no estira esa diferencia: actúa donde el histograma es continuo y estrecho, como en una zona en penumbra. El caso se cambió por una escena con iluminación desigual (I = L · R). Fue un error en el diseño de la prueba, no del código.
+2. **Memoria compartida entre etapas (corregido antes de compilar).** Si un filtro apagado se asignaba con `=`, dos etapas compartían la misma imagen y, al reactivar el bilateral, su entrada y su salida serían la misma, algo que OpenCV no admite. Se usa `copyTo`. T24 lo ejercita con parámetros extremos y cambios de tamaño.
+3. **Valores por defecto del boceto.** Con ganancia 25 y k = 9, los contornos de imágenes poco nítidas casi no aparecían. Se probaron 25, 50 y 80 con k = 9, 11 y 13 en imágenes reales del repositorio, y se fijaron ganancia 50, k = 11 y τ = 1.
+
+### A.6 Pendiente de validar
+
+- El modo eco con la webcam: no estaba conectada.
+- Las ventanas con OpenCV 4.14 (GTK3) en la sesión Wayland: solo se probó la interfaz con Qt offscreen (OpenCV 5.0), porque no hay Xvfb.
+- La tecla `r` y las barritas movidas con el ratón.
+- El rendimiento con 1280×720 y con kernels grandes (Etapa 2).
+
+## B. Interciclo: modo siluetas (5 de noviembre de 2026)
+
+### B.1 Entorno
 
 | Componente | Versión / estado |
 |---|---|
@@ -15,7 +86,7 @@ Todos los resultados de este documento salen de comandos ejecutados el 5 de novi
 | Webcam | Cámara integrada del portátil (`Integrated Camera`, `/dev/video0`), conectada a mitad del trabajo. Las pruebas automáticas no la usan |
 | Herramienta opcional | `ffmpeg`, solo para unir los vídeos de la demostración lado a lado |
 
-## 2. Comandos ejecutados
+### B.2 Comandos ejecutados
 
 ```bash
 rm -rf build
@@ -28,7 +99,7 @@ ctest -j4                        # 16/16 (resultados/ctest.txt)
 
 La ejecución final se hizo en una carpeta de compilación nueva fuera del proyecto (equivalente a borrar `build`), para no interrumpir el programa que estaba abierto con la webcam.
 
-## 3. Resultados de las pruebas automáticas
+### B.3 Resultados de las pruebas automáticas
 
 Las pruebas generan sus propios fotogramas con `cv::Mat`: un fondo uniforme con ruido gaussiano (σ = 4) y un rectángulo de 40×80 que avanza 8 px por fotograma; y, para la demostración, un fondo con textura y una persona esquemática que esquiva proyectiles (ruido σ = 2). Las semillas son fijas: los números se repiten en cada ejecución, salvo los tiempos.
 
@@ -64,7 +135,7 @@ Notas sobre los criterios:
 - **T16** reproduce la cara del usuario con la webcam: una cara que difiere solo 25 niveles del fondo (umbral 35), con ojos y boca oscuros, sobre un suéter oscuro, con y sin cabello encima.
 - **T15** usa estelas separadas 80 px y mide el perfil del canal R a través del contorno, promediando 40 filas para quitar el ruido. El sujeto es más rojo que el fondo: si el negro de fuera de la silueta se mezclara, el contorno bajaría del valor del fondo.
 
-## 4. Verificaciones adicionales
+### B.4 Verificaciones adicionales
 
 | Verificación | Comando | Resultado |
 |---|---|---|
@@ -76,7 +147,7 @@ Notas sobre los criterios:
 | Errores de línea de comandos | `--inventada`, `--salida` sin nombre, `--salida /directorio/inexistente/x.avi` | Código 1 con mensaje en los tres casos |
 | Fragilidad del Ejemplo 7 | `getStructuringElement(MORPH_CROSS, Size(0,0))` en un programa aparte | `cv::Exception`: `anchor.inside(Rect(0, 0, ksize.width, ksize.height))`. Este proyecto limita el kernel a impar ≥ 1 |
 
-## 5. Webcam real
+### B.5 Webcam real
 
 Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; solo se midieron números. El efecto con una persona real lo vio el usuario en su pantalla.
 
@@ -88,7 +159,7 @@ Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; 
 | Programa con ventanas | `./vision.bin 0` en el escritorio | Primera versión: la imagen no se veía (defecto 3). Con el arreglo: una sesión de 17 796 fotogramas (unos 10 minutos a 30 fps) terminó normalmente (código 0). La versión con Borroso y Difuminado: sesión de 17 040 fotogramas (unos 9,5 minutos); la tecla `f` recapturó el fondo, que quedó listo 120 fotogramas después (3 s de espera + 30 de promedio), y terminó normalmente (código 0) |
 | Cara del usuario | Capturas de pantalla del usuario (Umbral 56 y 91) | La máscara tenía un hueco donde estaba la cara (piel parecida a la pared crema) y las estelas se pintaban sobre ella. Se reprodujo en T16 y se añadieron los bordes de Canny (activados por defecto) y el relleno vertical (opcional) |
 
-## 6. Defectos encontrados durante el desarrollo
+### B.6 Defectos encontrados durante el desarrollo
 
 1. **Compilación: `contourArea` no declarada.** En OpenCV 5 esa función pasó del módulo `imgproc` al nuevo módulo `geometry`, que OpenCV 4 no tiene (lo mismo ocurre con `boundingRect`). Se usa `connectedComponentsWithStats`, que está en `imgproc` en ambas versiones, para el área y el recuadro de cada región.
 2. **Primera ejecución de CTest: T02 falló** (IoU mínimo 0,042 = 3200 / 76 800: en algún fotograma la máscara cubría toda la imagen). Diagnóstico: el **fotograma sintético de entrada** llegaba con el canal R entero en 0 o en 255. La causa estaba en el generador de ruido de las pruebas, que llamaba `rng.fill(ruido, RNG::NORMAL, 0, sigma)` con escalares sueltos: en este OpenCV 5.0.0 eso dejó valores basura en el tercer canal en 31 de 60 fotogramas de un programa de diagnóstico; con `Scalar::all(0), Scalar::all(sigma)` hubo 0 de 60. El fallo dependía del estado de la memoria, por eso cambiaba según los hilos y la optimización, y con AddressSanitizer no aparecía. El código de la aplicación no tenía el defecto (no pasa escalares sueltos a parámetros `InputArray`). Corrección: `Scalar::all(...)` más una verificación con `meanStdDev` que detiene la prueba si el ruido generado no tiene media ≈ 0 y desviación ≈ σ.
@@ -105,7 +176,7 @@ Durante estas pruebas no se miró ni se conservó ninguna imagen de la cámara; 
 4. **Compilación: `DIST_L2` no declarada.** En OpenCV 5 la constante pasó al módulo `geometry` aunque `distanceTransform` sigue en `imgproc`. Se usa su valor (2) con un nombre propio, `DISTANCIA_EUCLIDEA`, para no depender de un módulo que OpenCV 4 no tiene.
 5. **El relleno vertical activado por defecto hizo fallar T02** (IoU de la persona 0,588): en la demostración, un proyectil pegado al torso se unió con los pies y el relleno llenó todo lo que había entre ambos. Como Canny solo ya recupera la cara en T16, el relleno quedó apagado por defecto y T02 volvió a 0,923.
 
-## 7. Evidencias
+### B.7 Evidencias
 
 | Archivo en `resultados/` | Contenido |
 |---|---|
@@ -126,7 +197,7 @@ ffmpeg -i build/pruebas_salida/T12/demo_entrada.avi -i build/pruebas_salida/T12/
        -filter_complex hstack -c:v libx264 -pix_fmt yuv420p -crf 23 resultados/demo_comparacion.mp4
 ```
 
-## 8. Verificaciones que no se pudieron realizar
+### B.8 Verificaciones que no se pudieron realizar
 
 - **Calidad del efecto con una persona real.** No se miraron imágenes de la cámara; solo el usuario vio el resultado. Sombras, desenfoque de movimiento y cambios de luz con la webcam no se midieron con números.
 - **Canny y relleno con la cara real.** Se midieron con la escena sintética de T16; falta que el usuario confirme con su cámara que la cara ya no queda como un hueco.

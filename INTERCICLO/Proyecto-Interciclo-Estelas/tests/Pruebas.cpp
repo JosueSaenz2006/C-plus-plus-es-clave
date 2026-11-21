@@ -1,16 +1,20 @@
 // tests/Pruebas.cpp
-// Pruebas automáticas del generador de estelas. No necesitan cámara, monitor ni internet:
+// Pruebas automáticas de los dos modos. No necesitan cámara, monitor ni internet:
 // todos los fotogramas se generan aquí con cv::Mat.
+//   - T01–T16: modo siluetas (GeneradorEstelas, interciclo).
+//   - T17–T25: modo eco temporal con boceto (EcoBoceto, Etapa 1 del integrador).
 //   - Escena simple: fondo uniforme + rectángulo que avanza en horizontal (con ruido de sensor).
 //   - Escena de demostración: fondo con textura + persona esquemática que esquiva proyectiles virtuales.
 //
-// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T16]
+// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T25]
 //       Sin identificador ejecuta todas y escribe pruebas_salida/reporte.md
 // Código de salida: 0 = PASA, 1 = FALLA, 77 = OMITIDA (CTest la muestra como "Skipped").
 
 #include "Utilidades.hpp"
+#include "EcoBoceto.hpp"
 
 #include <algorithm>
+#include <numeric>    // accumulate
 #include <chrono>
 #include <cmath>
 #include <cstdio>     // popen, pclose
@@ -546,7 +550,8 @@ Resultado T12(){
     if(!generarVideoDemo(entrada)){
         return SIN_CODEC;
     }
-    auto [codigo, texto] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --salida " + comillas(exportadoRuta)));
+    // El modo por defecto ahora es eco: esta prueba compara con GeneradorEstelas, así que pide el modo siluetas.
+    auto [codigo, texto] = ejecutar(comandoApp(comillas(entrada) + " --modo siluetas --sin-ventanas --salida " + comillas(exportadoRuta)));
     if(codigo != 0){
         return {1, "la aplicación exporta el vídeo", "código " + to_string(codigo) + "; " + lineaError(texto), ""};
     }
@@ -775,9 +780,630 @@ Resultado T16(){
             "T16_cara_camuflada.png (con cabello: sin ayudas | Canny; sin cabello: relleno | Canny)"};
 }
 
+// ======================= Etapa 1 del integrador: eco temporal con boceto (EcoBoceto) =======================
+
+string cientifico(double valor){
+    ostringstream texto;
+    texto << scientific << setprecision(1) << valor;
+    return texto.str();
+}
+
+// Pesos según la definición, calculados aquí sin usar EcoBoceto::pesos: alfa para la capa actual, el resto por igual.
+vector<double> pesosDefinicion(int n, double alfa, int disponibles){
+    vector<double> w(disponibles, n == 1 ? 1.0 : (1.0 - alfa) / (n - 1));
+    w[0] = n == 1 ? 1.0 : alfa;
+    double suma = accumulate(w.begin(), w.end(), 0.0);
+    for(double &v : w){
+        v /= suma;
+    }
+    return w;
+}
+
+// Eco según la definición, en doble precisión: O = sum_k w_k * capas[t - k*Delta] (la capa t es la última de la cola).
+Mat ecoDefinicion(const deque<Mat> &capas, const vector<double> &w, int delta){
+    Mat acumulado = Mat::zeros(capas.back().size(), CV_64FC3), capa, salida;
+    for(size_t k = 0; k < w.size(); k++){
+        capas[capas.size() - 1 - k * delta].convertTo(capa, CV_64FC3);
+        acumulado += w[k] * capa;
+    }
+    acumulado.convertTo(salida, CV_8UC3);
+    return salida;
+}
+
+Resultado T17(){
+    struct Caso { int capas, alfa, disponibles; vector<double> esperado; };
+    vector<Caso> casos = {
+        {5, 20, 5, {0.2, 0.2, 0.2, 0.2, 0.2}},                         // referencia: cinco capas iguales
+        {5, 60, 5, {0.6, 0.1, 0.1, 0.1, 0.1}},                         // sujeto actual más marcado
+        {5, 100, 5, {1, 0, 0, 0, 0}},                                  // solo el fotograma actual
+        {5, 0, 5, {0, 0.25, 0.25, 0.25, 0.25}},                        // solo el pasado
+        {9, 20, 9, {0.2, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1}},
+        {1, 30, 1, {1}},                                               // una capa: el vídeo original
+        {5, 20, 2, {0.5, 0.5}},                                        // inicio del vídeo: faltan capas, se renormaliza
+        {5, 60, 3, {0.75, 0.125, 0.125}},
+        {5, 0, 1, {1}},                                                // alfa = 0 sin ecos todavía: queda el actual
+    };
+    EcoBoceto e;
+    double errorMax = 0;
+    int tamanosMal = 0;
+    for(const Caso &c : casos){
+        e.capas = c.capas;
+        e.pesoActual = c.alfa;
+        vector<double> w = e.pesos(c.disponibles);
+        if(w.size() != c.esperado.size()){
+            tamanosMal++;
+            continue;
+        }
+        for(size_t i = 0; i < w.size(); i++){
+            errorMax = std::max(errorMax, fabs(w[i] - c.esperado[i]));
+        }
+    }
+    double sumaMax = 0; // |suma - 1| en todas las combinaciones
+    for(int n = 1; n <= 9; n++){
+        for(int alfa = 0; alfa <= 100; alfa += 10){
+            for(int d = 1; d <= n; d++){
+                e.capas = n;
+                e.pesoActual = alfa;
+                vector<double> w = e.pesos(d);
+                sumaMax = std::max(sumaMax, fabs(accumulate(w.begin(), w.end(), 0.0) - 1.0));
+            }
+        }
+    }
+    e.capas = 2;
+    e.separacion = 9;
+    e.pesoActual = 90;
+    e.boceto = true;
+    e.efectoActivo = false;
+    e.presetReferencia();
+    bool presetOk = e.capas == 5 && e.separacion == 2 && e.pesoActual == 20 && !e.boceto && e.efectoActivo;
+    bool ok = tamanosMal == 0 && errorMax < 1e-12 && sumaMax < 1e-12 && presetOk;
+    return {ok ? 0 : 1,
+            "9 casos con pesos conocidos (error < 1e-12); |suma - 1| < 1e-12 para N = 1..9, alfa = 0..100 % y 1..N capas "
+            "disponibles; el preset deja N = 5, Delta = 2, alfa = 20 % y sin boceto",
+            "error máximo = " + cientifico(errorMax) + "; |suma - 1| máxima = " + cientifico(sumaMax) + "; tamaños incorrectos = " +
+                to_string(tamanosMal) + "; preset " + (presetOk ? "correcto" : "INCORRECTO"),
+            ""};
+}
+
+// Fotograma uniforme con un nivel distinto en cada instante: si se eligiera mal una capa, la suma cambiaría.
+int nivelFotograma(int t){ return 20 + (t * 37) % 200; }
+
+Resultado T18(){
+    struct Config { int capas, separacion, alfa; };
+    vector<Config> configs = {{5, 2, 20}, {5, 2, 60}, {3, 4, 30}, {9, 1, 10}, {4, 10, 50}, {9, 10, 20}, {1, 3, 20}};
+    double errorMax = 0;
+    int bufferMal = 0;
+    size_t bufferMax = 0;
+    for(const Config &c : configs){
+        EcoBoceto e;
+        e.boceto = false;
+        e.capas = c.capas;
+        e.separacion = c.separacion;
+        e.pesoActual = c.alfa;
+        int capacidad = (c.capas - 1) * c.separacion + 1;
+        for(int t = 0; t < 100; t++){
+            Mat salida = e.procesar(Mat(4, 4, CV_8UC3, Scalar::all(nivelFotograma(t))));
+            int disponibles = std::min(c.capas, t / c.separacion + 1);
+            vector<double> w = pesosDefinicion(c.capas, c.alfa / 100.0, disponibles);
+            double esperado = 0;
+            for(int k = 0; k < disponibles; k++){
+                esperado += w[k] * nivelFotograma(t - k * c.separacion);
+            }
+            errorMax = std::max(errorMax, fabs(salida.at<Vec3b>(0, 0)[0] - esperado));
+            bufferMax = std::max(bufferMax, e.buffer.size());
+            bufferMal += (int)e.buffer.size() != std::min(t + 1, capacidad);
+        }
+    }
+    bool ok = errorMax <= 0.501 && bufferMal == 0 && bufferMax <= 81;
+    return {ok ? 0 : 1,
+            "7 configuraciones x 100 fotogramas: salida = sum_k w_k * v(t - k*Delta) con error <= 0,5 niveles (un solo redondeo); "
+            "el búfer guarda exactamente min(t + 1, (N - 1)*Delta + 1) fotogramas",
+            "error máximo = " + num(errorMax, 3) + " niveles; instantes con búfer incorrecto = " + to_string(bufferMal) +
+                "; búfer máximo = " + to_string(bufferMax) + " fotogramas (N = 9, Delta = 10)",
+            ""};
+}
+
+Resultado T19(){
+    const Mat fondo = fondoDemo(); // pared con degradado, juntas, cuadro, lámpara y texto
+    auto escena = [&fondo](int t, bool ruido){
+        Mat f = fondo.clone();
+        rectangle(f, Rect(20 + 10 * t, 150, 60, 150), Scalar(40, 160, 40), FILLED); // sujeto que cruza la escena
+        if(ruido){
+            agregarRuido(f, 4.0, 9000 + t);
+        }
+        return f;
+    };
+    Rect banda(0, 0, 640, 100); // franja que el sujeto no alcanza, ni a través de los filtros ni de las celdas de CLAHE
+
+    // a) Sin ruido: en la franja, la salida es idéntica a la entrada (color) o al boceto del fotograma solo (boceto).
+    EcoBoceto color, boceto, solo;
+    color.boceto = false;
+    double difColor = 0, difBoceto = 0;
+    for(int t = 0; t < 40; t++){
+        Mat f = escena(t, false);
+        difColor = std::max(difColor, maximaDiferencia(color.procesar(f)(banda), f(banda), Mat()));
+        Mat s = solo.bocetar(f).clone();
+        difBoceto = std::max(difBoceto, maximaDiferencia(boceto.procesar(f)(banda), s(banda), Mat()));
+    }
+
+    // b) Con ruido de sensor (sigma = 4): 5 capas iguales reducen el ruido a sqrt(sum w_k^2) = sqrt(0,2) = 0,45
+    //    y el parpadeo del trazo, comparado con una sola capa (N = 1).
+    EcoBoceto colorRuido, boceto5, boceto1;
+    colorRuido.boceto = false;
+    boceto1.capas = 1;
+    Mat limpio = fondo(banda), anterior5, anterior1;
+    double errorEntrada = 0, errorSalida = 0, parpadeo5 = 0, parpadeo1 = 0;
+    for(int t = 0; t < 40; t++){
+        Mat f = escena(t, true);
+        Mat o = colorRuido.procesar(f), b5 = boceto5.procesar(f), b1 = boceto1.procesar(f);
+        if(t >= 9){ // búfer lleno
+            errorEntrada += diferenciaMedia(f(banda), limpio);
+            errorSalida += diferenciaMedia(o(banda), limpio);
+            parpadeo5 += diferenciaMedia(b5(banda), anterior5(banda));
+            parpadeo1 += diferenciaMedia(b1(banda), anterior1(banda));
+        }
+        anterior5 = b5;
+        anterior1 = b1;
+    }
+    double razonRuido = errorSalida / errorEntrada, razonParpadeo = parpadeo1 > 0 ? parpadeo5 / parpadeo1 : 0;
+    bool ok = difColor == 0 && difBoceto == 0 && razonRuido <= 0.55 && razonParpadeo <= 0.7;
+    return {ok ? 0 : 1,
+            "sin ruido: diferencia 0 en el fondo, en color y en boceto; con ruido sigma = 4: error del fondo <= 0,55 del de "
+            "la entrada (teoría 0,45) y parpadeo del boceto <= 0,7 del de una sola capa",
+            "diferencia máxima sin ruido: color " + num(difColor, 0) + ", boceto " + num(difBoceto, 0) +
+                "; error medio del fondo: entrada " + num(errorEntrada / 31, 2) + ", salida " + num(errorSalida / 31, 2) +
+                " niveles (razón " + num(razonRuido, 2) + "); parpadeo del boceto: N = 1 " + num(parpadeo1 / 31, 2) +
+                ", N = 5 " + num(parpadeo5 / 31, 2) + " (razón " + num(razonParpadeo, 2) + ")",
+            ""};
+}
+
+Resultado T20(){
+    // Escena sin ruido: fondo B uniforme y rectángulo S de 40 px que avanza 8 px por fotograma (los de T01–T16).
+    auto escena = [](int t){
+        Mat f(TAM_RECT, CV_8UC3, COLOR_FONDO);
+        rectangle(f, rectSujeto(t), COLOR_SUJETO, FILLED);
+        return f;
+    };
+    struct Config { int separacion, alfa; };
+    const int t = 30;
+    double difMax = 0;
+    bool opacidadesOk = true;
+    string opacidades;
+    for(Config c : {Config{2, 20}, Config{6, 60}}){
+        EcoBoceto e;
+        e.boceto = false;
+        e.separacion = c.separacion;
+        e.pesoActual = c.alfa;
+        Mat salida;
+        for(int i = 0; i <= t; i++){
+            salida = e.procesar(escena(i));
+        }
+        // Cada píxel recibe la suma de los pesos de las copias que lo cubren: O = B + cobertura * (S - B).
+        vector<double> w = pesosDefinicion(5, c.alfa / 100.0, 5);
+        Mat cobertura = Mat::zeros(TAM_RECT, CV_64F), esperado(TAM_RECT, CV_8UC3);
+        for(int k = 0; k < 5; k++){
+            Mat zona = cobertura(rectSujeto(t - k * c.separacion) & Rect(Point(0, 0), TAM_RECT));
+            zona += w[k];
+        }
+        for(int y = 0; y < esperado.rows; y++){
+            for(int x = 0; x < esperado.cols; x++){
+                double cob = cobertura.at<double>(y, x);
+                for(int canal = 0; canal < 3; canal++){
+                    esperado.at<Vec3b>(y, x)[canal] =
+                        saturate_cast<uchar>(COLOR_FONDO[canal] + cob * (COLOR_SUJETO[canal] - COLOR_FONDO[canal]));
+                }
+            }
+        }
+        difMax = std::max(difMax, maximaDiferencia(salida, esperado, Mat()));
+        if(c.separacion == 6){ // copias separadas (48 px > 40 px de ancho): se mide la opacidad de cada una
+            for(int k = 0; k < 5; k++){
+                Rect r = rectSujeto(t - k * c.separacion);
+                Rect centro(r.x + 10, r.y + 20, 20, 40);
+                double medida = (mean(salida(centro))[1] - COLOR_FONDO[1]) / (COLOR_SUJETO[1] - COLOR_FONDO[1]);
+                opacidadesOk = opacidadesOk && fabs(medida - w[k]) <= 0.02;
+                opacidades += (k ? ", " : "") + num(medida, 3);
+            }
+            Mat evidencia;
+            resize(salida, evidencia, Size(), 2, 2, INTER_NEAREST);
+            imwrite(archivo("T20_copias_alfa60.png"), evidencia);
+        }
+    }
+    bool ok = difMax <= 1 && opacidadesOk;
+    return {ok ? 0 : 1,
+            "diferencia <= 1 nivel con la composición calculada (O = B + suma de los w_k de las copias que cubren cada píxel), "
+            "con copias solapadas (Delta = 2, alfa = 20 %) y separadas (Delta = 6, alfa = 60 %); opacidad medida = w_k +- 0,02",
+            "diferencia máxima = " + num(difMax, 0) + " niveles; opacidades medidas con alfa = 60 % (k = 0..4): " + opacidades +
+                " (esperadas 0,600, 0,100, 0,100, 0,100, 0,100)",
+            "T20_copias_alfa60.png"};
+}
+
+Resultado T21(){
+    double sumaMax = 0, asimetriaMax = 0, planoMax = 0;
+    int formaMal = 0;
+    for(int k : {3, 5, 7, 9, 11, 15, 21, 31}){
+        Mat h = EcoBoceto::kernelDoG(k), traspuesta, volteada, respuestaPlano;
+        int r = k / 2;
+        // Forma de "sombrero mexicano": centro positivo y periferia negativa
+        formaMal += !(h.rows == k && h.cols == k && h.type() == CV_32F && h.at<float>(r, r) > 0 && h.at<float>(0, 0) < 0);
+        sumaMax = std::max(sumaMax, fabs(sum(h)[0]));
+        transpose(h, traspuesta);
+        flip(h, volteada, -1);
+        asimetriaMax = std::max({asimetriaMax, norm(h, traspuesta, NORM_INF), norm(h, volteada, NORM_INF)});
+        filter2D(Mat(64, 64, CV_8U, Scalar(128)), respuestaPlano, CV_32F, h);
+        planoMax = std::max(planoMax, norm(respuestaPlano, NORM_INF));
+    }
+
+    // Borde vertical entre x = 31 y x = 32: negativo en el lado oscuro, positivo en el claro, nulo lejos,
+    // antisimétrico y proporcional al contraste (el filtro es lineal).
+    auto bordeVertical = [](int izquierda, int derecha){
+        Mat b(64, 64, CV_8U, Scalar(izquierda));
+        b(Rect(32, 0, 32, 64)).setTo(derecha);
+        return b;
+    };
+    Mat h11 = EcoBoceto::kernelDoG(11), e120, e60;
+    filter2D(bordeVertical(60, 180), e120, CV_32F, h11);
+    filter2D(bordeVertical(90, 150), e60, CV_32F, h11);
+    float oscuro = e120.at<float>(32, 31), claro = e120.at<float>(32, 32), lejos = e120.at<float>(32, 8);
+    bool bordeOk = oscuro < 0 && claro > 0 && fabs(lejos) < 1e-3 && fabs(oscuro + claro) < 1e-3 &&
+                   fabs(e60.at<float>(32, 31) - oscuro / 2) < 1e-3;
+
+    // El trazo cae solo en el lado oscuro del borde (sin filtros previos ni dilatación).
+    EcoBoceto e;
+    e.clahe = 0;
+    e.mediana = 1;
+    e.bilateral = 0;
+    e.morfologia = 1;
+    Mat bordeColor;
+    cvtColor(bordeVertical(60, 180), bordeColor, COLOR_GRAY2BGR);
+    e.bocetar(bordeColor);
+    int trazoOscuro = countNonZero(e.trazos(Rect(0, 0, 32, 64))), trazoClaro = countNonZero(e.trazos(Rect(32, 0, 32, 64)));
+
+    double hMin, hMax;
+    minMaxLoc(h11, &hMin, &hMax);
+    Mat vista;
+    normalize(h11, vista, 0, 255, NORM_MINMAX, CV_8U);
+    resize(vista, vista, Size(), 24, 24, INTER_NEAREST);
+    imwrite(archivo("T21_kernel_dog_k11.png"), vista);
+
+    bool ok = formaMal == 0 && sumaMax < 1e-6 && asimetriaMax < 1e-6 && planoMax < 1e-3 && bordeOk && trazoOscuro > 0 && trazoClaro == 0;
+    return {ok ? 0 : 1,
+            "k = 3..31: k x k, centro > 0 y esquina < 0, |suma| < 1e-6, simétrico, respuesta < 1e-3 en una zona plana; en un borde "
+            "60|180: E < 0 en el lado oscuro, E > 0 en el claro, ~0 lejos, antisimétrico y E/2 con la mitad de contraste; "
+            "trazo solo en el lado oscuro",
+            "formas incorrectas = " + to_string(formaMal) + "; |suma| máx. = " + cientifico(sumaMax) + "; asimetría máx. = " +
+                cientifico(asimetriaMax) + "; respuesta en zona plana máx. = " + cientifico(planoMax) + "; borde k = 11: E = " +
+                num(oscuro, 2) + " (oscuro), " + num(claro, 2) + " (claro), " + cientifico(lejos) + " (lejos), con contraste 60: " +
+                num(e60.at<float>(32, 31), 2) + "; píxeles de trazo: lado oscuro " + to_string(trazoOscuro) + ", lado claro " +
+                to_string(trazoClaro) + "; kernel k = 11: centro " + num(hMax, 4) + ", mínimo " + num(hMin, 4),
+            "T21_kernel_dog_k11.png"};
+}
+
+Resultado T22(){
+    auto apagarTodos = [](EcoBoceto &e){
+        e.clahe = 0;
+        e.mediana = 1;
+        e.bilateral = 0;
+        e.morfologia = 1;
+    };
+    auto bocetarGris = [](EcoBoceto &e, const Mat &gris){
+        Mat color;
+        cvtColor(gris, color, COLOR_GRAY2BGR);
+        e.bocetar(color);
+    };
+    vector<Mat> filas; // evidencia: entrada | trazo sin el filtro | trazo con el filtro
+    auto guardarFila = [&filas](const Mat &entrada, const Mat &trazoSin, const Mat &trazoCon){
+        Mat a, b, fila;
+        bitwise_not(trazoSin, a);
+        bitwise_not(trazoCon, b);
+        hconcat(vector<Mat>{entrada, a, b}, fila);
+        filas.push_back(fila);
+    };
+    EcoBoceto e;
+    Mat trazoSin;
+
+    // 1) CLAHE: penumbra con el modelo I = L * R. La reflectancia R es papel 200 con cuadrados de 120 y la iluminación
+    //    L baja de 1,0 (izquierda) a 0,2 (derecha): los mismos bordes tienen mucho menos contraste en la zona oscura.
+    Mat penumbra(128, 128, CV_8U), contorno = Mat::zeros(128, 128, CV_8U), banda;
+    for(int y = 0; y < 128; y++){
+        for(int x = 0; x < 128; x++){
+            bool cuadro = (x / 16) % 2 == 1 && (y / 16) % 2 == 1;
+            penumbra.at<uchar>(y, x) = saturate_cast<uchar>((1.0 - 0.8 * x / 127.0) * (cuadro ? 120 : 200));
+        }
+    }
+    for(int y = 16; y < 128; y += 32){
+        for(int x = 16; x < 128; x += 32){
+            rectangle(contorno, Rect(x, y, 16, 16), Scalar(255), 1);
+        }
+    }
+    dilate(contorno, banda, Mat(), Point(-1, -1), 3);
+    Mat bandaClara = banda.clone(), bandaOscura = banda.clone();
+    bandaClara(Rect(48, 0, 80, 128)).setTo(0);  // zona clara: x < 48
+    bandaOscura(Rect(0, 0, 80, 128)).setTo(0);  // zona oscura: x >= 80
+    apagarTodos(e);
+    bocetarGris(e, penumbra);
+    bool identidadClahe = maximaDiferencia(e.ecualizada, e.gris, Mat()) == 0;
+    double oscuraSin = mean(e.trazos, bandaOscura)[0], razonSin = oscuraSin / mean(e.trazos, bandaClara)[0];
+    trazoSin = e.trazos.clone();
+    e.clahe = 20;
+    bocetarGris(e, penumbra);
+    double oscuraCon = mean(e.trazos, bandaOscura)[0], razonCon = oscuraCon / mean(e.trazos, bandaClara)[0];
+    guardarFila(penumbra, trazoSin, e.trazos);
+
+    // 2) Mediana: gris uniforme con un 2 % de ruido impulsivo (sal y pimienta).
+    Mat impulsos(128, 128, CV_8U, Scalar(128));
+    RNG rng(321);
+    for(int i = 0; i < 128 * 128 * 2 / 100; i++){
+        impulsos.at<uchar>(rng.uniform(0, 128), rng.uniform(0, 128)) = rng.uniform(0, 2) ? 255 : 0;
+    }
+    apagarTodos(e);
+    bocetarGris(e, impulsos);
+    bool identidadMediana = maximaDiferencia(e.sinImpulsos, e.ecualizada, Mat()) == 0;
+    int medianaSin = countNonZero(e.trazos);
+    trazoSin = e.trazos.clone();
+    e.mediana = 5;
+    bocetarGris(e, impulsos);
+    int medianaCon = countNonZero(e.trazos);
+    guardarFila(impulsos, trazoSin, e.trazos);
+
+    // 3) Bilateral: borde fuerte (60 | 180) con una textura suave encima (+-10 niveles, periodo 8 px).
+    Mat rayas(128, 128, CV_8U), zonaTextura = Mat::zeros(128, 128, CV_8U), zonaBorde = Mat::zeros(128, 128, CV_8U);
+    for(int y = 0; y < 128; y++){
+        for(int x = 0; x < 128; x++){
+            rayas.at<uchar>(y, x) = saturate_cast<uchar>((x < 64 ? 60 : 180) + 10 * sin(2 * CV_PI * y / 8));
+        }
+    }
+    zonaTextura(Rect(8, 8, 40, 112)).setTo(255);
+    zonaTextura(Rect(80, 8, 40, 112)).setTo(255);
+    zonaBorde(Rect(61, 8, 6, 112)).setTo(255);
+    apagarTodos(e);
+    bocetarGris(e, rayas);
+    bool identidadBilateral = maximaDiferencia(e.suavizada, e.sinImpulsos, Mat()) == 0;
+    int texturaSin = countNonZero(e.trazos & zonaTextura);
+    double bordeSin = mean(e.trazos, zonaBorde)[0];
+    trazoSin = e.trazos.clone();
+    e.bilateral = 9;
+    bocetarGris(e, rayas);
+    int texturaCon = countNonZero(e.trazos & zonaTextura);
+    double bordeCon = mean(e.trazos, zonaBorde)[0];
+    guardarFila(rayas, trazoSin, e.trazos);
+
+    // 4) Morfología: una línea de 1 px. Sin morfología, el trazo es exactamente la rampa
+    //    D = min(255, 50 * max(0, -E - tau)); con la dilatación, el área crece con el tamaño del elemento.
+    Mat linea(128, 128, CV_8U, Scalar(255));
+    line(linea, Point(64, 16), Point(64, 112), Scalar(0), 1);
+    apagarTodos(e);
+    bocetarGris(e, linea);
+    Mat rampa(e.respuesta.size(), CV_8U);
+    for(int y = 0; y < rampa.rows; y++){
+        for(int x = 0; x < rampa.cols; x++){
+            double r = -e.respuesta.at<float>(y, x) - e.umbralTrazo;
+            rampa.at<uchar>(y, x) = saturate_cast<uchar>(50.0 * std::max(0.0, r));
+        }
+    }
+    bool rampaOk = maximaDiferencia(e.trazos, rampa, Mat()) <= 1;
+    trazoSin = e.trazos.clone();
+    vector<int> areas;
+    for(int m : {1, 3, 5, 7}){
+        e.morfologia = m;
+        bocetarGris(e, linea);
+        areas.push_back(countNonZero(e.trazos));
+    }
+    guardarFila(linea, trazoSin, e.trazos);
+    bool morfologiaOk = areas[0] < areas[1] && areas[1] < areas[2] && areas[2] < areas[3];
+
+    Mat evidencia;
+    vconcat(filas, evidencia);
+    resize(evidencia, evidencia, Size(), 2, 2, INTER_NEAREST);
+    imwrite(archivo("T22_filtros_sin_con.png"), evidencia);
+
+    bool identidades = identidadClahe && identidadMediana && identidadBilateral && rampaOk;
+    bool ok = identidades && oscuraSin > 0 && oscuraCon >= 1.3 * oscuraSin && razonCon >= razonSin + 0.15 && medianaSin > 0 &&
+              medianaCon <= 0.1 * medianaSin && texturaSin > 0 && texturaCon <= 0.3 * texturaSin && bordeSin > 0 &&
+              bordeCon >= 0.7 * bordeSin && morfologiaOk;
+    return {ok ? 0 : 1,
+            "apagado, cada filtro copia su entrada (y sin morfología el trazo es la rampa exacta); encendido: con CLAHE el trazo "
+            "de la zona en penumbra sube >= 1,3 veces y el cociente oscura/clara sube >= 0,15 (menos dependencia de la luz); "
+            "la mediana quita >= 90 % del trazo de los impulsos; el bilateral quita >= 70 % del trazo de la textura y conserva "
+            ">= 70 % del borde fuerte; el área del trazo crece con la dilatación",
+            "identidades " + string(identidades ? "correctas" : "INCORRECTAS") + "; CLAHE: oscuridad del contorno en penumbra " +
+                num(oscuraSin, 1) + " -> " + num(oscuraCon, 1) + ", cociente oscura/clara " + num(razonSin, 2) + " -> " +
+                num(razonCon, 2) + "; mediana: píxeles de trazo " + to_string(medianaSin) + " -> " +
+                to_string(medianaCon) + "; bilateral: trazo en la textura " + to_string(texturaSin) + " -> " +
+                to_string(texturaCon) + " px, oscuridad media en el borde fuerte " + num(bordeSin, 1) + " -> " + num(bordeCon, 1) +
+                "; morfología: área del trazo con 1/3/5/7 = " + to_string(areas[0]) + "/" + to_string(areas[1]) + "/" +
+                to_string(areas[2]) + "/" + to_string(areas[3]) + " px",
+            "T22_filtros_sin_con.png (filas: CLAHE, mediana, bilateral, morfología; columnas: entrada | sin | con)"};
+}
+
+Resultado T23(){
+    const int delta = 2;
+    const vector<double> w(5, 0.2);
+    EcoBoceto e, porFotograma, invertido, referencia;
+    referencia.presetReferencia(); // estela en color de referencia, solo para la figura
+    deque<Mat> originales, bocetos;
+    double difBoceto = 0;
+    Mat entrada100, salida100, invertida100, referencia100;
+    for(int t = 0; t <= 100; t++){
+        Mat f = escenaDemo(t);
+        originales.push_back(f);
+        bocetos.push_back(porFotograma.bocetar(f).clone());
+        if(originales.size() > 9){
+            originales.pop_front();
+            bocetos.pop_front();
+        }
+        Mat salida = e.procesar(f), color = referencia.procesar(f);
+        if(t >= 8){
+            difBoceto = std::max(difBoceto, maximaDiferencia(salida, ecoDefinicion(bocetos, w, delta), Mat()));
+        }
+        if(t == 100){
+            entrada100 = f;
+            salida100 = salida;
+            referencia100 = color;
+            invertida100 = invertido.bocetar(ecoDefinicion(originales, w, delta)).clone(); // orden contrario: boceto del promedio
+        }
+    }
+    // Oscuridad del trazo donde estuvo la persona en t - 2, ..., t - 8, lejos de la persona actual.
+    Mat actual, mascara, actualAmpliada, zona = Mat::zeros(TAM_DEMO, CV_8U);
+    escenaDemo(100, &actual);
+    for(int k = 1; k < 5; k++){
+        escenaDemo(100 - k * delta, &mascara);
+        zona |= mascara;
+    }
+    dilate(actual, actualAmpliada, Mat(), Point(-1, -1), 8);
+    zona &= ~actualAmpliada;
+    auto oscuridad = [&zona](const Mat &imagen){
+        Mat gris;
+        cvtColor(imagen, gris, COLOR_BGR2GRAY);
+        return 255.0 - mean(gris, zona)[0];
+    };
+    double trazoEcos = oscuridad(salida100), trazoInvertido = oscuridad(invertida100);
+
+    // Boceto desactivado: el búfer se reinicia y la salida es la estela de los fotogramas originales.
+    e.boceto = false;
+    int bufferTrasCambio = -1;
+    double difColor = 0;
+    for(int t = 101; t <= 110; t++){
+        Mat f = escenaDemo(t);
+        originales.push_back(f);
+        if(originales.size() > 9){
+            originales.pop_front();
+        }
+        Mat salida = e.procesar(f);
+        if(t == 101){
+            bufferTrasCambio = (int)e.buffer.size();
+        }
+        if(t >= 109){
+            difColor = std::max(difColor, maximaDiferencia(salida, ecoDefinicion(originales, w, delta), Mat()));
+        }
+    }
+    // Efecto desactivado: el vídeo original sin cambios.
+    e.efectoActivo = false;
+    Mat f = escenaDemo(111);
+    double difApagado = maximaDiferencia(e.procesar(f), f, Mat());
+    bool bufferVacio = e.buffer.empty();
+
+    Mat figura;
+    hconcat(vector<Mat>{entrada100, referencia100, salida100}, figura);
+    imwrite(archivo("T23_original_referencia_boceto_t100.png"), figura);
+
+    bool ok = difBoceto <= 1 && difColor <= 1 && bufferTrasCambio == 1 && difApagado == 0 && bufferVacio &&
+              trazoEcos >= 1.3 * trazoInvertido;
+    return {ok ? 0 : 1,
+            "salida = sum_k w_k * Boceto(I(t - k*Delta)) (diferencia <= 1); los ecos conservan su trazo: oscuridad en la zona de "
+            "los ecos >= 1,3 veces la del orden contrario (boceto del promedio); al apagar el boceto el búfer se reinicia y "
+            "la salida es la estela de los originales (<= 1); con el efecto apagado, salida = entrada",
+            "diferencia con la definición: boceto " + num(difBoceto, 0) + ", color " + num(difColor, 0) +
+                "; oscuridad en la zona de los ecos: boceto y luego eco " + num(trazoEcos, 1) + ", eco y luego boceto " +
+                num(trazoInvertido, 1) + "; búfer tras apagar el boceto = " + to_string(bufferTrasCambio) +
+                " fotograma; efecto apagado: diferencia " + num(difApagado, 0) + ", búfer " + (bufferVacio ? "vacío" : "NO vacío"),
+            "T23_original_referencia_boceto_t100.png (original | preset de referencia en color | eco con boceto)"};
+}
+
+Resultado T24(){
+    struct Caso { int capas, separacion, peso, clahe, mediana, bilateral, morfologia, kernel, trazo, color; bool boceto, efecto; };
+    vector<Caso> casos = {
+        {-5, -5, -5, -5, -5, -5, -5, -5, -5, -5, true, true},
+        {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, true, true},
+        {999, 999, 999, 999, 999, 999, 999, 999, 999, 999, true, true},
+        {9, 10, 100, 40, 15, 25, 15, 31, 50, 100, true, true},    // máximos de los trackbars
+        {1, 1, 0, 0, 1, 0, 1, 3, 0, 0, true, true},               // mínimos útiles
+        {9, 10, 0, 0, 2, 2, 2, 2, 0, 50, true, true},             // tamaños pares: se corrigen a impares
+        {5, 2, 20, 20, 5, 9, 3, 11, 1, 0, false, true},           // referencia en color
+        {5, 2, 20, 20, 5, 9, 3, 11, 1, 0, true, false},           // efecto apagado
+    };
+    int fallos = 0;
+    for(const Caso &c : casos){
+        EcoBoceto e;
+        e.capas = c.capas;
+        e.separacion = c.separacion;
+        e.pesoActual = c.peso;
+        e.clahe = c.clahe;
+        e.mediana = c.mediana;
+        e.bilateral = c.bilateral;
+        e.morfologia = c.morfologia;
+        e.kernelPropio = c.kernel;
+        e.umbralTrazo = c.trazo;
+        e.color = c.color;
+        e.boceto = c.boceto;
+        e.efectoActivo = c.efecto;
+        for(int t = 0; t < 12; t++){
+            Mat salida = e.procesar(escenaRect(t, true));
+            fallos += !(salida.size() == TAM_RECT && salida.type() == CV_8UC3 &&
+                        (int)e.buffer.size() <= e.capacidadBuffer() && e.capacidadBuffer() <= 81);
+        }
+    }
+    // Entradas no válidas o raras, con la carga máxima de los filtros.
+    EcoBoceto e;
+    e.kernelPropio = 31;
+    e.bilateral = 25;
+    e.mediana = 15;
+    e.morfologia = 15;
+    int rarasOk = 0;
+    rarasOk += e.procesar(Mat()).empty();
+    rarasOk += e.procesar(Mat(TAM_RECT, CV_8UC1, Scalar(9))).empty();
+    rarasOk += e.procesar(Mat(TAM_RECT, CV_32FC3, Scalar::all(0.5))).empty();
+    for(Size tam : {Size(1, 1), Size(2, 3), Size(160, 120), TAM_RECT}){ // cada cambio de tamaño reinicia el búfer
+        Mat salida, reducido;
+        for(int t = 0; t < 12; t++){
+            resize(escenaRect(t, true), reducido, tam, 0, 0, INTER_NEAREST);
+            salida = e.procesar(reducido);
+        }
+        rarasOk += salida.size() == tam && (int)e.buffer.size() <= e.capacidadBuffer();
+    }
+    bool ok = fallos == 0 && rarasOk == 7;
+    return {ok ? 0 : 1,
+            to_string(casos.size()) + " combinaciones extremas x 12 fotogramas y 7 entradas raras (vacía, gris, flotante, 1x1, 2x3, "
+            "cambios de tamaño) con la carga máxima de filtros, sin excepciones, tamaños incorrectos ni búfer desbordado",
+            "comprobaciones fallidas = " + to_string(fallos) + "; entradas raras correctas = " + to_string(rarasOk) + "/7",
+            ""};
+}
+
+Resultado T25(){
+    string entrada = archivo("demo_entrada.avi"), exportadoRuta = archivo("demo_eco.avi");
+    if(!generarVideoDemo(entrada)){
+        return SIN_CODEC;
+    }
+    auto [codigo, texto] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --salida " + comillas(exportadoRuta))); // modo por defecto
+    if(codigo != 0){
+        return {1, "la aplicación exporta el vídeo en modo eco", "código " + to_string(codigo) + "; " + lineaError(texto), ""};
+    }
+    bool anunciaEco = texto.find("Modo eco") != string::npos;
+    VideoCapture original(entrada), exportado(exportadoRuta);
+    if(!exportado.isOpened()){
+        return {1, "OpenCV abre el vídeo exportado", "no se pudo abrir " + exportadoRuta, ""};
+    }
+    EcoBoceto g; // mismos valores por defecto que la aplicación
+    Mat entradaF, exportadoF, comparacion;
+    int fotogramas = 0;
+    bool tamOk = true;
+    double sumaDif = 0;
+    while(original.read(entradaF) && exportado.read(exportadoF)){
+        int t = fotogramas++;
+        tamOk = tamOk && exportadoF.size() == TAM_DEMO;
+        sumaDif += diferenciaMedia(g.procesar(entradaF), exportadoF);
+        if(t == 100){
+            hconcat(entradaF, exportadoF, comparacion);
+            imwrite(archivo("T25_comparacion_t100.png"), comparacion);
+        }
+    }
+    int sobrantes = 0;
+    while(exportado.read(exportadoF)){
+        sobrantes++;
+    }
+    double difMedia = fotogramas > 0 ? sumaDif / fotogramas : 999;
+    bool ok = anunciaEco && fotogramas == FOTOGRAMAS_DEMO && sobrantes == 0 && tamOk && difMedia <= 3.0;
+    return {ok ? 0 : 1,
+            "sin --modo la aplicación usa el eco; " + to_string(FOTOGRAMAS_DEMO) + " fotogramas de 640x360; diferencia media con "
+            "EcoBoceto en memoria <= 3 niveles (pérdida MJPG)",
+            string("modo eco ") + (anunciaEco ? "anunciado" : "NO anunciado") + "; fotogramas = " + to_string(fotogramas) + " (+" +
+                to_string(sobrantes) + " sobrantes); tamaño " + (tamOk ? "640x360" : "INCORRECTO") + "; diferencia media = " +
+                num(difMedia, 2),
+            "T25_comparacion_t100.png, demo_entrada.avi, demo_eco.avi"};
+}
+
 int main(int argc, char *argv[]){
     if(argc < 2){
-        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T16]" << endl;
+        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T25]" << endl;
         return 2;
     }
     rutaApp = fs::absolute(argv[1]).string();
@@ -800,6 +1426,15 @@ int main(int argc, char *argv[]){
         {"T14", "absdiff entre fotogramas consecutivos no da el cuerpo completo", T14},
         {"T15", "Borroso y difuminado: contorno gradual, sin halo oscuro y fondo intacto", T15},
         {"T16", "Cara del color de la pared: Canny y relleno completan la máscara", T16},
+        {"T17", "Eco: pesos normalizados, peso del fotograma actual y preset de referencia", T17},
+        {"T18", "Eco: cada capa es el fotograma t - k*Delta y el búfer queda acotado", T18},
+        {"T19", "Eco: el fondo estático se conserva y el ruido se reduce", T19},
+        {"T20", "Eco: composición exacta y opacidad w_k de cada copia", T20},
+        {"T21", "Kernel propio DoG: suma cero, simetría y signo en un borde", T21},
+        {"T22", "Cuatro filtros diferenciables: CLAHE, mediana, bilateral y morfología", T22},
+        {"T23", "Boceto por fotograma y luego eco; interruptores de boceto y efecto", T23},
+        {"T24", "Eco: parámetros extremos y entradas raras sin accesos inválidos", T24},
+        {"T25", "Modo eco en la aplicación: exporta lo mismo que el núcleo", T25},
     };
 
     int pasan = 0, fallan = 0, omitidas = 0;

@@ -40,7 +40,7 @@
     Evidencia: -
 [PASA] T11 - El final del vídeo termina el programa sin bloquearse
     Esperado:  código 0 y 170 fotogramas procesados antes del límite de 120 s
-    Observado: código 0; fotogramas procesados = 170; tiempo = 0.70 s
+    Observado: código 0; fotogramas procesados = 170; tiempo = 3.10 s
     Evidencia: -
 [PASA] T12 - Vídeo exportado: se abre, tamaño, fotogramas y contenido
     Esperado:  170 fotogramas de 640x360; diferencia media con el procesamiento en memoria <= 3 (pérdida MJPG); fondo lejano <= 3 niveles; >= 3 estelas visibles en t = 100
@@ -48,7 +48,7 @@
     Evidencia: pruebas_salida/T12/: T12_comparacion_t100.png, T12_comparacion_t140.png, T12_mascara_t100.png, demo_entrada.avi, demo_estelas.avi
 [PASA] T13 - Sin recursos externos ocultos: todo se genera en una carpeta vacía
     Esperado:  carpeta vacía al inicio; al final solo los 2 vídeos que generó la propia prueba
-    Observado: vacía al inicio = sí; código 0; archivos: demo_estelas.avi (2288 KiB) demo_entrada.avi (2197 KiB) ; todos creados durante la prueba = sí
+    Observado: vacía al inicio = sí; código 0; archivos: demo_entrada.avi (2341 KiB) demo_estelas.avi (2186 KiB) ; todos creados durante la prueba = sí
     Evidencia: -
 [PASA] T14 - absdiff entre fotogramas consecutivos no da el cuerpo completo
     Esperado:  IoU medio: resta con el fondo >= 0.90; absdiff entre fotogramas consecutivos < 0.50 (solo bordes del movimiento)
@@ -62,5 +62,41 @@
     Esperado:  con cabello: sin ayudas la cara se pierde (< 50 %); con Canny (por defecto) o con relleno se recupera (>= 95 %); sin cabello: el relleno solo no basta (< 50 %) y Canny sí (>= 80 %)
     Observado: cara detectada con cabello: sin ayudas 0 %, Canny 100 % (IoU 0.976), relleno 100 %; sin cabello: relleno 0 %, Canny 100 %
     Evidencia: pruebas_salida/T16/: T16_cara_camuflada.png (con cabello: sin ayudas | Canny; sin cabello: relleno | Canny)
+[PASA] T17 - Eco: pesos normalizados, peso del fotograma actual y preset de referencia
+    Esperado:  9 casos con pesos conocidos (error < 1e-12); |suma - 1| < 1e-12 para N = 1..9, alfa = 0..100 % y 1..N capas disponibles; el preset deja N = 5, Delta = 2, alfa = 20 % y sin boceto
+    Observado: error máximo = 1.1e-16; |suma - 1| máxima = 6.7e-16; tamaños incorrectos = 0; preset correcto
+    Evidencia: -
+[PASA] T18 - Eco: cada capa es el fotograma t - k*Delta y el búfer queda acotado
+    Esperado:  7 configuraciones x 100 fotogramas: salida = sum_k w_k * v(t - k*Delta) con error <= 0,5 niveles (un solo redondeo); el búfer guarda exactamente min(t + 1, (N - 1)*Delta + 1) fotogramas
+    Observado: error máximo = 0.500 niveles; instantes con búfer incorrecto = 0; búfer máximo = 81 fotogramas (N = 9, Delta = 10)
+    Evidencia: -
+[PASA] T19 - Eco: el fondo estático se conserva y el ruido se reduce
+    Esperado:  sin ruido: diferencia 0 en el fondo, en color y en boceto; con ruido sigma = 4: error del fondo <= 0,55 del de la entrada (teoría 0,45) y parpadeo del boceto <= 0,7 del de una sola capa
+    Observado: diferencia máxima sin ruido: color 0, boceto 0; error medio del fondo: entrada 3.18, salida 1.41 niveles (razón 0.44); parpadeo del boceto: N = 1 0.09, N = 5 0.04 (razón 0.45)
+    Evidencia: -
+[PASA] T20 - Eco: composición exacta y opacidad w_k de cada copia
+    Esperado:  diferencia <= 1 nivel con la composición calculada (O = B + suma de los w_k de las copias que cubren cada píxel), con copias solapadas (Delta = 2, alfa = 20 %) y separadas (Delta = 6, alfa = 60 %); opacidad medida = w_k +- 0,02
+    Observado: diferencia máxima = 0 niveles; opacidades medidas con alfa = 60 % (k = 0..4): 0.600, 0.100, 0.100, 0.100, 0.100 (esperadas 0,600, 0,100, 0,100, 0,100, 0,100)
+    Evidencia: pruebas_salida/T20/: T20_copias_alfa60.png
+[PASA] T21 - Kernel propio DoG: suma cero, simetría y signo en un borde
+    Esperado:  k = 3..31: k x k, centro > 0 y esquina < 0, |suma| < 1e-6, simétrico, respuesta < 1e-3 en una zona plana; en un borde 60|180: E < 0 en el lado oscuro, E > 0 en el claro, ~0 lejos, antisimétrico y E/2 con la mitad de contraste; trazo solo en el lado oscuro
+    Observado: formas incorrectas = 0; |suma| máx. = 1.7e-08; asimetría máx. = 0.0e+00; respuesta en zona plana máx. = 6.3e-06; borde k = 11: E = -8.61 (oscuro), 8.61 (claro), -1.7e-06 (lejos), con contraste 60: -4.30; píxeles de trazo: lado oscuro 256, lado claro 0; kernel k = 11: centro 0.0893, mínimo -0.0099
+    Evidencia: pruebas_salida/T21/: T21_kernel_dog_k11.png
+[PASA] T22 - Cuatro filtros diferenciables: CLAHE, mediana, bilateral y morfología
+    Esperado:  apagado, cada filtro copia su entrada (y sin morfología el trazo es la rampa exacta); encendido: con CLAHE el trazo de la zona en penumbra sube >= 1,3 veces y el cociente oscura/clara sube >= 0,15 (menos dependencia de la luz); la mediana quita >= 90 % del trazo de los impulsos; el bilateral quita >= 70 % del trazo de la textura y conserva >= 70 % del borde fuerte; el área del trazo crece con la dilatación
+    Observado: identidades correctas; CLAHE: oscuridad del contorno en penumbra 33.8 -> 52.5, cociente oscura/clara 0.49 -> 0.69; mediana: píxeles de trazo 3113 -> 0; bilateral: trazo en la textura 3360 -> 0 px, oscuridad media en el borde fuerte 122.2 -> 127.4; morfología: área del trazo con 1/3/5/7 = 293/493/705/917 px
+    Evidencia: pruebas_salida/T22/: T22_filtros_sin_con.png (filas: CLAHE, mediana, bilateral, morfología; columnas: entrada | sin | con)
+[PASA] T23 - Boceto por fotograma y luego eco; interruptores de boceto y efecto
+    Esperado:  salida = sum_k w_k * Boceto(I(t - k*Delta)) (diferencia <= 1); los ecos conservan su trazo: oscuridad en la zona de los ecos >= 1,3 veces la del orden contrario (boceto del promedio); al apagar el boceto el búfer se reinicia y la salida es la estela de los originales (<= 1); con el efecto apagado, salida = entrada
+    Observado: diferencia con la definición: boceto 0, color 0; oscuridad en la zona de los ecos: boceto y luego eco 30.6, eco y luego boceto 12.1; búfer tras apagar el boceto = 1 fotograma; efecto apagado: diferencia 0, búfer vacío
+    Evidencia: pruebas_salida/T23/: T23_original_referencia_boceto_t100.png (original | preset de referencia en color | eco con boceto)
+[PASA] T24 - Eco: parámetros extremos y entradas raras sin accesos inválidos
+    Esperado:  8 combinaciones extremas x 12 fotogramas y 7 entradas raras (vacía, gris, flotante, 1x1, 2x3, cambios de tamaño) con la carga máxima de filtros, sin excepciones, tamaños incorrectos ni búfer desbordado
+    Observado: comprobaciones fallidas = 0; entradas raras correctas = 7/7
+    Evidencia: -
+[PASA] T25 - Modo eco en la aplicación: exporta lo mismo que el núcleo
+    Esperado:  sin --modo la aplicación usa el eco; 170 fotogramas de 640x360; diferencia media con EcoBoceto en memoria <= 3 niveles (pérdida MJPG)
+    Observado: modo eco anunciado; fotogramas = 170 (+0 sobrantes); tamaño 640x360; diferencia media = 1.42
+    Evidencia: pruebas_salida/T25/: T25_comparacion_t100.png, demo_entrada.avi, demo_eco.avi
 Reporte: pruebas_salida/reporte.md
-Resumen: 16 pasan, 0 fallan, 0 omitidas
+Resumen: 25 pasan, 0 fallan, 0 omitidas
