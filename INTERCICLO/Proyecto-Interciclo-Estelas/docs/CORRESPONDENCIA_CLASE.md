@@ -16,7 +16,7 @@ Este documento separa lo que proviene de los ejemplos del docente (Dr. Vladimir 
 | Ejemplo 5 | Carpeta extraída | `Principal.cpp.profesor` (original), `CMakeLists.txt` y su diferencia con la versión adaptada |
 | Ejemplos 6 y 7 | Carpetas extraídas | `Principal.cpp` (con las mismas adaptaciones del estudiante) y `CMakeLists.txt` |
 | `Unidad-1.pdf` (26 diapositivas) | `MATERIAL DE CLASE/` | Texto extraído de 1.4 (muestreo, cuantificación, `b = M × N × k`); búsqueda de términos en el resto (1.3 cámara estenopeica, 1.5 espacios de color) |
-| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` y `~/Descargas` | Leído completo el 21 de noviembre: compilación de OpenCV 4.14, ejemplo C++ con CPU, OpenCL (`cv::UMat`) y `cv::viz`, y app Android con JNI. Base de las Etapas 2 a 4; en la Etapa 1 solo se siguió su recomendación de usar OpenCV 4.14 |
+| `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | `MATERIAL DE CLASE/` y `~/Descargas` | Leído completo el 21 de noviembre: compilación de OpenCV 4.14, ejemplo C++ con CPU, OpenCL (`cv::UMat`) y `cv::viz`, y app Android con JNI. En la Etapa 1 se siguió su recomendación de usar OpenCV 4.14; la Etapa 2 parte de su sección "[2] OpenCL via UMat" (ver la matriz) |
 | `Guia-Proyecto-Integrador-Visión-Artificial-G9_.pdf` (15 páginas, versión del 1 de noviembre) | `~/Descargas` | Leída completa: requisitos y rúbrica de la Parte I (kernel propio que detecte bordes, 4 filtros más el propio, `cv::Mat` y `cv::UMat`, `cv::viz`, Android) |
 | `Vision_Parte2.pdf` | — | **No se encontró** en el equipo |
 | `referencias_profesor/` | — | **No existe**; se usaron las ubicaciones anteriores |
@@ -90,9 +90,15 @@ Los ejemplos originales no se modificaron.
 | `bitwise_not`, `multiply`, `convertTo` con escala y desplazamiento | No aparecen; la guía pide operaciones NOT/AND/OR y manipulación de píxeles | Modo eco: rampa del trazo, papel = NOT trazo y boceto = base × papel / 255 | Extensión |
 | Eco temporal de fotogramas completos | No aparece; inspirado en el análisis del vídeo de referencia | Modo eco: suma ponderada de N capas separadas Δ fotogramas en una `deque` | Extensión |
 | `VideoWriter` | No aparece | Exportación con `--salida` | Extensión |
-| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 25 pruebas (16 del modo siluetas y 9 del modo eco) | Extensión |
+| `cv::UMat`, `ocl::haveOpenCL`, `ocl::setUseOpenCL(true)`, `ocl::useOpenCL`, `ocl::Device` (nombre, versión, unidades de cómputo, memoria) | Tutorial OpenCL del docente, ejemplo C++, sección "[2] OpenCL via UMat" | Pipeline GPU: la misma clase del efecto instanciada con `UMat` (`EcoBocetoOCL`); `describirOpenCL()` informa el dispositivo | Tutorial |
+| Repetir el pipeline con `UMat` y comparar sus píxeles con los de la CPU | Tutorial (`countNonZero(edges != edges_cl)`) | `compararPipelines`: diferencia máxima, MAE, PSNR y diferencia por etapa; prueba T26 | Tutorial, ampliado |
+| `std::chrono` para medir tiempos | Tutorial (200 iteraciones de `GaussianBlur` en CPU) | Tiempo de cada fotograma en los dos pipelines, en la aplicación y en el benchmark | Tutorial, ampliado |
+| `cv::ocl::finish()`, subida y bajada medidas aparte, calentamiento | No aparece: el tutorial solo cronometra la CPU | Una función con `UMat` encola kernels y vuelve enseguida; sin `finish()` se mediría el tiempo de encolar, no el de procesar | Extensión |
+| Plantilla `EcoBocetoT<M>` (M = `Mat` o `UMat`) | No aparece | Un solo código del efecto para los dos pipelines, sin duplicarlo | Extensión |
+| RAM del proceso (`/proc/self/status`) y VRAM del proceso (`nvidia-smi`) | No aparece; la guía pide mostrar la RAM y los recursos del sistema | Métricas en pantalla, resumen al salir y benchmark | Extensión pedida por la guía |
+| Pruebas automáticas con CTest | No aparece | `tests/Pruebas.cpp`, 31 pruebas (16 del modo siluetas, 9 del modo eco y 6 del pipeline dual) | Extensión |
 
 ## 5. Lo que no se tomó de clase y por qué
 
 - **`BackgroundSubtractorMOG2`**: no aparece en los ejemplos y se dejó fuera. Su modelo de fondo se actualiza continuamente, así que una persona que se queda quieta termina absorbida por el fondo y deja de producir siluetas; el fondo de referencia fijo es determinista y se puede probar con máscaras conocidas.
-- **OpenCL / `cv::UMat`** (tutorial del docente): en el interciclo no hizo falta porque la CPU bastaba. La guía del integrador lo exige (pipeline doble `cv::Mat` y `cv::UMat` con medición de tiempos), así que es la Etapa 2, todavía pendiente.
+- **`img.getUMat(cv::ACCESS_READ)`** (tutorial): crea un `UMat` que comparte la memoria del `Mat`, y la copia a la GPU ocurre sin que se vea. El proyecto sube cada fotograma con `copyTo` a un `UMat` propio, para medir aparte la transferencia RAM → VRAM, y lo baja con `copyTo` a un `Mat`. El resultado del tutorial se lee con `getMat`; aquí se usa `copyTo` por el mismo motivo.

@@ -3,15 +3,17 @@
 // todos los fotogramas se generan aquí con cv::Mat.
 //   - T01–T16: modo siluetas (GeneradorEstelas, interciclo).
 //   - T17–T25: modo eco temporal con boceto (EcoBoceto, Etapa 1 del integrador).
+//   - T26–T31: pipeline dual CPU (Mat) / OpenCL (UMat) (Etapa 2). Sin OpenCL, T26 y T31 quedan omitidas.
 //   - Escena simple: fondo uniforme + rectángulo que avanza en horizontal (con ruido de sensor).
 //   - Escena de demostración: fondo con textura + persona esquemática que esquiva proyectiles virtuales.
 //
-// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T25]
+// Uso:  ./pruebas.bin <ruta de vision.bin> [T01..T31]
 //       Sin identificador ejecuta todas y escribe pruebas_salida/reporte.md
 // Código de salida: 0 = PASA, 1 = FALLA, 77 = OMITIDA (CTest la muestra como "Skipped").
 
 #include "Utilidades.hpp"
 #include "EcoBoceto.hpp"
+#include "Rendimiento.hpp"
 
 #include <algorithm>
 #include <numeric>    // accumulate
@@ -26,6 +28,7 @@
 #include <tuple>
 #include <sys/wait.h> // WIFEXITED, WEXITSTATUS
 
+#include <opencv2/core/ocl.hpp>
 #include <opencv2/imgcodecs/imgcodecs.hpp>
 #include <opencv2/videoio/videoio.hpp>
 
@@ -1401,9 +1404,246 @@ Resultado T25(){
             "T25_comparacion_t100.png, demo_entrada.avi, demo_eco.avi"};
 }
 
+// ---------- Etapa 2: pipeline dual CPU (Mat) / OpenCL (UMat) ----------
+
+// Fotogramas de la escena de demostración (persona en movimiento) reescalados al tamaño pedido.
+vector<Mat> secuenciaDemo(Size tam, int n){
+    vector<Mat> fotogramas;
+    for(int t = 60; t < 60 + n; t++){
+        Mat r;
+        resize(escenaDemo(t), r, tam, 0, 0, INTER_LINEAR);
+        fotogramas.push_back(r);
+    }
+    return fotogramas;
+}
+
+string resumenEquivalencia(const Equivalencia &e){
+    return "máx " + num(e.maxima, 0) + ", MAE " + num(e.mae, 4) + ", " + num(e.porcentajeMayor2, 3) + " % > 2, PSNR " +
+           (std::isinf(e.psnr) ? string("inf") : num(e.psnr, 1)) + " dB";
+}
+
+string modoOpenCL(){
+    return ocl::useOpenCL() ? "OpenCL activo (" + ocl::Device::getDefault().name() + ")" : "sin OpenCL: la ruta UMat corre en CPU";
+}
+
+string lineaQueEmpieza(const string &texto, const string &prefijo){
+    istringstream lineas(texto);
+    string linea;
+    while(getline(lineas, linea)){
+        if(linea.rfind(prefijo, 0) == 0){
+            return linea;
+        }
+    }
+    return "(no aparece \"" + prefijo + "\")";
+}
+
+// Diferencia media entre el vídeo exportado y el núcleo CPU en memoria (como en T25).
+double diferenciaConNucleo(const string &entrada, const string &exportadoRuta, int &comparados){
+    VideoCapture original(entrada), exportado(exportadoRuta);
+    EcoBoceto nucleo;
+    Mat fo, fe;
+    double suma = 0;
+    comparados = 0;
+    while(original.read(fo) && exportado.read(fe)){
+        suma += diferenciaMedia(nucleo.procesar(fo), fe);
+        comparados++;
+    }
+    return comparados > 0 ? suma / comparados : 999;
+}
+
+Resultado T26(){
+    string dispositivo = describirOpenCL();
+    if(!ocl::useOpenCL()){
+        return {77, "un dispositivo OpenCL activo", "OpenCL " + dispositivo, ""};
+    }
+    vector<Mat> fotogramas = secuenciaDemo(Size(640, 480), 40);
+    ParametrosEco porDefecto, soloEco;
+    soloEco.boceto = false;
+    Equivalencia boceto = compararPipelines(fotogramas, porDefecto, 40);
+    Equivalencia eco = compararPipelines(fotogramas, soloEco, 40);
+    Mat dif, evidencia;
+    absdiff(boceto.salidaCPU, boceto.salidaOpenCL, dif);
+    dif.convertTo(dif, CV_8U, 50); // x50 para ver dónde están las diferencias
+    hconcat(vector<Mat>{boceto.salidaCPU, boceto.salidaOpenCL, dif}, evidencia);
+    imwrite(archivo("T26_cpu_opencl_diferencia_x50.png"), evidencia);
+    string etapas;
+    for(size_t j = 0; j < boceto.etapas.size(); j++){
+        etapas += (j ? " / " : "") + num(boceto.etapas[j], j == 4 ? 4 : 0);
+    }
+    bool ok = eco.maxima <= 1 && boceto.mae <= 0.1 && boceto.porcentajeMayor2 <= 0.1 && boceto.psnr >= 50;
+    return {ok ? 0 : 1,
+            "OpenCL activo; 40 fotogramas 640x480 con los parámetros de la aplicación. Solo eco: diferencia máxima <= 1 "
+            "(redondeo final). Con boceto: MAE <= 0,1 niveles, <= 0,1 % de valores con diferencia > 2 y PSNR >= 50 dB",
+            dispositivo + "; solo eco: " + resumenEquivalencia(eco) + "; boceto: " + resumenEquivalencia(boceto) +
+                "; máx. por etapa (gris/CLAHE/mediana/bilateral/DoG/trazo/boceto/salida) = " + etapas,
+            "T26_cpu_opencl_diferencia_x50.png (CPU | OpenCL | diferencia x50)"};
+}
+
+Resultado T27(){
+    describirOpenCL();
+    vector<Size> tamanos = {Size(320, 240), Size(641, 479), Size(1280, 720), Size(1920, 1080)};
+    int correctos = 0;
+    string observado;
+    for(Size tam : tamanos){
+        Equivalencia e = compararPipelines(secuenciaDemo(tam, 15), ParametrosEco(), 15);
+        bool ok = e.salidaCPU.size() == tam && e.salidaOpenCL.size() == tam && e.salidaOpenCL.type() == CV_8UC3 &&
+                  e.mae <= 0.1 && e.porcentajeMayor2 <= 0.1;
+        correctos += ok;
+        observado += (observado.empty() ? "" : "; ") + to_string(tam.width) + "x" + to_string(tam.height) + ": " +
+                     resumenEquivalencia(e) + (ok ? "" : " (FALLA)");
+    }
+    return {correctos == (int)tamanos.size() ? 0 : 1,
+            "4 tamaños (320x240, 641x479 impar y no múltiplo de las 8x8 teselas de CLAHE, 1280x720, 1920x1080), 15 "
+            "fotogramas cada uno: salida del tamaño de la entrada en los dos pipelines, MAE <= 0,1 y <= 0,1 % de valores "
+            "con diferencia > 2",
+            modoOpenCL() + ". " + observado, ""};
+}
+
+Resultado T28(){
+    describirOpenCL();
+    EcoBoceto cpu;
+    EcoBocetoOCL gpu;
+    vector<Mat> fotogramas = secuenciaDemo(Size(640, 480), 40);
+    // Un cambio cada 8 fotogramas, el mismo en los dos pipelines (como al mover las barritas durante el vídeo).
+    vector<function<void(ParametrosEco &)>> cambios = {
+        [](ParametrosEco &p){ p.kernelPropio = 31; },
+        [](ParametrosEco &p){ p.kernelPropio = 3; p.bilateral = 25; },
+        [](ParametrosEco &p){ p.bilateral = 0; p.mediana = 15; }, // mediana 15: sin versión OpenCL, cae a la CPU
+        [](ParametrosEco &p){ p.mediana = 1; p.clahe = 0; p.morfologia = 15; },
+        [](ParametrosEco &p){ p.capas = 9; p.separacion = 10; },  // búfer de 81 fotogramas
+        [](ParametrosEco &p){ p.boceto = false; },                // reinicia el búfer
+        [](ParametrosEco &p){ p.boceto = true; p.capas = 1; },
+        [](ParametrosEco &p){ p.efectoActivo = false; },
+        [](ParametrosEco &p){ p.efectoActivo = true; p.color = 100; p.pesoActual = 0; },
+    };
+    ParametrosEco p;
+    UMat entrada;
+    Mat a, b;
+    double peorMAE = 0;
+    int fallos = 0, fotograma = 0;
+    for(size_t c = 0; c <= cambios.size(); c++){
+        if(c > 0){
+            cambios[c - 1](p);
+        }
+        for(int i = 0; i < 8; i++, fotograma++){
+            static_cast<ParametrosEco &>(cpu) = p;
+            static_cast<ParametrosEco &>(gpu) = p;
+            const Mat &f = fotogramas[fotograma % fotogramas.size()];
+            f.copyTo(entrada);
+            a = cpu.procesar(f);
+            gpu.procesar(entrada).copyTo(b);
+            bool tamOk = a.size() == f.size() && b.size() == f.size() && a.type() == CV_8UC3 && b.type() == CV_8UC3;
+            double mae = tamOk ? diferenciaMedia(a, b) : 999;
+            peorMAE = std::max(peorMAE, mae);
+            fallos += !tamOk || cpu.buffer.size() != gpu.buffer.size() || (int)gpu.buffer.size() > gpu.capacidadBuffer() ||
+                      mae > 0.5;
+        }
+    }
+    return {fallos == 0 ? 0 : 1,
+            "80 fotogramas con 9 cambios de parámetros (kernel 3..31, bilateral 0..25, mediana 1..15, morfología, CLAHE, "
+            "capas y separación, boceto y efecto): mismo tamaño y mismo búfer en CPU y OpenCL, sin excepciones, "
+            "diferencia media <= 0,5 niveles en cada fotograma",
+            modoOpenCL() + ". Fotogramas con fallos = " + to_string(fallos) + "; peor diferencia media = " + num(peorMAE, 4),
+            ""};
+}
+
+Resultado T29(){
+    // A) Mismo proceso con OpenCL apagado: la T-API ejecuta las funciones de CPU sobre los UMat.
+    ocl::setUseOpenCL(false);
+    bool apagado = !ocl::useOpenCL();
+    Equivalencia e = compararPipelines(secuenciaDemo(Size(640, 480), 20), ParametrosEco(), 20);
+    ocl::setUseOpenCL(true);
+    // B) La aplicación sin dispositivo OpenCL (OPENCV_OPENCL_DEVICE=disabled) y con --opencl: avisa y sigue.
+    string entrada = archivo("demo_entrada.avi"), salidaRuta = archivo("demo_umat_sin_opencl.avi");
+    if(!generarVideoDemo(entrada)){
+        return SIN_CODEC;
+    }
+    auto [codigo, texto] = ejecutar("OPENCV_OPENCL_DEVICE=disabled " +
+                                    comandoApp(comillas(entrada) + " --sin-ventanas --opencl --salida " + comillas(salidaRuta)));
+    bool avisa = texto.find("OpenCL: no disponible") != string::npos && texto.find("AVISO: sin OpenCL") != string::npos;
+    int fotogramas = fotogramasProcesados(texto), comparados = 0;
+    double difMedia = diferenciaConNucleo(entrada, salidaRuta, comparados);
+    bool ok = apagado && e.maxima == 0 && codigo == 0 && avisa && fotogramas == FOTOGRAMAS_DEMO &&
+              comparados == FOTOGRAMAS_DEMO && difMedia <= 3.0;
+    return {ok ? 0 : 1,
+            "con ocl::setUseOpenCL(false) la ruta UMat da lo mismo que Mat (diferencia máxima 0); la aplicación con "
+            "OPENCV_OPENCL_DEVICE=disabled y --opencl avisa, termina con código 0, procesa los 170 fotogramas y exporta "
+            "lo mismo que el núcleo CPU (diferencia media <= 3, pérdida MJPG)",
+            string("OpenCL apagado = ") + (apagado ? "sí" : "NO") + "; UMat vs Mat: " + resumenEquivalencia(e) +
+                "; app: código " + to_string(codigo) + ", " + lineaQueEmpieza(texto, "OpenCL:") + ", aviso " +
+                (avisa ? "sí" : "NO") + ", fotogramas = " + to_string(fotogramas) + ", diferencia media = " + num(difMedia, 2),
+            "demo_entrada.avi, demo_umat_sin_opencl.avi"};
+}
+
+Resultado T30(){
+    describirOpenCL();
+    EcoBoceto cpu;
+    EcoBocetoOCL gpu;
+    cpu.capas = gpu.capas = 9;
+    cpu.separacion = gpu.separacion = 10; // búfer máximo: 81 fotogramas
+    vector<Mat> fotogramas = secuenciaDemo(Size(640, 480), 40);
+    UMat entrada, salida;
+    double ram200 = 0, ram400 = 0, vram200 = -1, vram400 = -1;
+    int bufferIncorrecto = 0;
+    for(int t = 1; t <= 400; t++){
+        const Mat &f = fotogramas[t % fotogramas.size()];
+        cpu.procesar(f);
+        f.copyTo(entrada);
+        salida = gpu.procesar(entrada);
+        ocl::finish();
+        int esperado = std::min(t, 81);
+        bufferIncorrecto += (int)gpu.buffer.size() != esperado || (int)cpu.buffer.size() != esperado;
+        if(t == 200){
+            ram200 = memoriaRAMMB();
+            vram200 = consultarGPU().memoriaMB;
+        }else if(t == 400){
+            ram400 = memoriaRAMMB();
+            vram400 = consultarGPU().memoriaMB;
+        }
+    }
+    bool hayVRAM = ocl::useOpenCL() && vram200 >= 0 && vram400 >= 0;
+    bool ok = bufferIncorrecto == 0 && ram400 - ram200 <= 16 && (!hayVRAM || vram400 - vram200 <= 16);
+    return {ok ? 0 : 1,
+            "400 fotogramas 640x480 con 9 capas cada 10 (búfer de 81): el búfer crece hasta 81 y se queda ahí en CPU y "
+            "OpenCL; entre el fotograma 200 y el 400 la RAM y la VRAM del proceso crecen <= 16 MB (una fuga de un "
+            "fotograma por iteración sumaría >= 184 MB)",
+            modoOpenCL() + ". Fotogramas con búfer incorrecto = " + to_string(bufferIncorrecto) + "; RAM " + num(ram200, 1) +
+                " -> " + num(ram400, 1) + " MB; VRAM " +
+                (hayVRAM ? num(vram200, 0) + " -> " + num(vram400, 0) + " MB" : string("no medible (sin nvidia-smi u OpenCL)")),
+            ""};
+}
+
+Resultado T31(){
+    string dispositivo = describirOpenCL();
+    if(!ocl::useOpenCL()){
+        return {77, "un dispositivo OpenCL activo", "OpenCL " + dispositivo, ""};
+    }
+    string entrada = archivo("demo_entrada.avi"), salidaRuta = archivo("demo_eco_opencl.avi");
+    if(!generarVideoDemo(entrada)){
+        return SIN_CODEC;
+    }
+    auto [codigo, texto] = ejecutar(comandoApp(comillas(entrada) + " --sin-ventanas --opencl --salida " + comillas(salidaRuta)));
+    if(codigo != 0){
+        return {1, "la aplicación procesa con --opencl", "código " + to_string(codigo) + "; " + lineaError(texto), ""};
+    }
+    bool anuncia = texto.find("Pipeline: OpenCL (UMat)") != string::npos &&
+                   texto.find("OpenCL: " + ocl::Device::getDefault().name()) != string::npos;
+    string rendimiento = lineaQueEmpieza(texto, "Rendimiento OpenCL"), memoria = lineaQueEmpieza(texto, "Memoria:");
+    int fotogramas = fotogramasProcesados(texto), comparados = 0;
+    double difMedia = diferenciaConNucleo(entrada, salidaRuta, comparados);
+    bool ok = anuncia && rendimiento.rfind("Rendimiento", 0) == 0 && memoria.rfind("Memoria", 0) == 0 &&
+              fotogramas == FOTOGRAMAS_DEMO && comparados == FOTOGRAMAS_DEMO && difMedia <= 3.0;
+    return {ok ? 0 : 1,
+            "con --opencl la aplicación anuncia el dispositivo, procesa los 170 fotogramas, imprime tiempos y memoria y "
+            "exporta lo mismo que el núcleo CPU en memoria (diferencia media <= 3, pérdida MJPG)",
+            string("dispositivo anunciado: ") + (anuncia ? "sí" : "NO") + "; fotogramas = " + to_string(fotogramas) +
+                "; diferencia media = " + num(difMedia, 2) + "; \"" + rendimiento + "\"; \"" + memoria + "\"",
+            "demo_entrada.avi, demo_eco_opencl.avi"};
+}
+
 int main(int argc, char *argv[]){
     if(argc < 2){
-        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T25]" << endl;
+        cerr << "Uso: ./pruebas.bin <ruta de vision.bin> [T01..T31]" << endl;
         return 2;
     }
     rutaApp = fs::absolute(argv[1]).string();
@@ -1435,6 +1675,12 @@ int main(int argc, char *argv[]){
         {"T23", "Boceto por fotograma y luego eco; interruptores de boceto y efecto", T23},
         {"T24", "Eco: parámetros extremos y entradas raras sin accesos inválidos", T24},
         {"T25", "Modo eco en la aplicación: exporta lo mismo que el núcleo", T25},
+        {"T26", "OpenCL: dispositivo activo y salida equivalente a la CPU", T26},
+        {"T27", "Pipeline dual con distintos tamaños de imagen (incluido uno impar)", T27},
+        {"T28", "Cambios de parámetros en marcha: CPU y OpenCL siguen iguales", T28},
+        {"T29", "Sin OpenCL: la ruta UMat cae a la CPU y la aplicación avisa y sigue", T29},
+        {"T30", "Memoria e historial estables con OpenCL (400 fotogramas, búfer de 81)", T30},
+        {"T31", "Aplicación con --opencl: anuncia el dispositivo y exporta lo mismo que la CPU", T31},
     };
 
     int pasan = 0, fallan = 0, omitidas = 0;

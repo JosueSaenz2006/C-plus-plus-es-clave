@@ -4,7 +4,7 @@
 
 Visión por Computador · Universidad Politécnica Salesiana, Cuenca · Docente: Vladimir Robles Bykbaev.
 
-El programa tiene dos modos: **A. eco temporal con boceto** (modo principal, Etapa 1 de la Parte I del proyecto integrador) y **B. siluetas** (versión del interciclo, experimental). Los resultados citados como T17–T25 son pruebas reales descritas en [PRUEBAS.md](PRUEBAS.md).
+El programa tiene dos modos: **A. eco temporal con boceto** (modo principal, Etapas 1 y 2 de la Parte I del proyecto integrador) y **B. siluetas** (versión del interciclo, experimental). Los resultados citados como T17–T31 son pruebas reales descritas en [PRUEBAS.md](PRUEBAS.md); las mediciones de rendimiento están en [ETAPA2_OPENCL.md](ETAPA2_OPENCL.md).
 
 ## A. Modo eco con boceto (Etapa 1 del integrador)
 
@@ -67,7 +67,43 @@ La salida es $\sum_k w_k\,\mathrm{Boceto}(I(t-k\Delta))$ y no $\mathrm{Boceto}(\
 - El boceto depende de la nitidez. Una imagen borrosa da trazos débiles (subir el kernel o bajar τ) y una escena con mucho detalle da muchos trazos (subir τ).
 - Todo lo que se mueve deja eco, también objetos pequeños y rápidos como los proyectiles de la demostración.
 - Las cifras salen de escenas sintéticas e imágenes fijas del repositorio. El modo eco todavía no se ha probado con la webcam.
-- Todo corre en la CPU (`cv::Mat`). OpenCL (`cv::UMat`), VTK y Android son las Etapas 2 a 4.
+- VTK (`cv::viz`) y Android son las Etapas 3 y 4.
+
+### A.6 Pipeline dual CPU / OpenCL (Etapa 2)
+
+**Un solo código, dos contenedores.** `bocetar()` y `procesar()` están escritos una vez en la plantilla `EcoBocetoT<M>` y se compilan dos veces: con `M = cv::Mat` (pipeline CPU, `EcoBoceto`) y con `M = cv::UMat` (pipeline GPU, `EcoBocetoOCL`). Las funciones de OpenCV reciben `InputArray`/`OutputArray`. Con un `UMat` y OpenCL activo (`cv::ocl::setUseOpenCL(true)`), cada función busca su versión OpenCL (`CV_OCL_RUN` en el código de OpenCV) y, si no la tiene o sus condiciones no se cumplen, ejecuta la de CPU sobre la misma memoria: es la *API transparente* (T-API). Los parámetros viven en `ParametrosEco`, que heredan las dos clases, así CPU y OpenCL usan exactamente los mismos valores, kernels y pesos. Como el código es el mismo, la equivalencia funcional se cumple por construcción; las diferencias que quedan vienen de cómo implementa OpenCV cada función (redondeos, orden de las sumas), y se miden etapa por etapa.
+
+**Qué se mide en cada fotograma I** (`std::chrono::steady_clock`):
+
+- CPU: T_CPU = `procesar(I)`. La imagen ya está en RAM, no hay transferencias.
+- OpenCL: T↑ = `I.copyTo(u)` + `ocl::finish()` (RAM → VRAM); T_núcleo = `procesar(u)` + `ocl::finish()`; T↓ = `resultado.copyTo(Mat)` (VRAM → RAM, lectura bloqueante); T_OpenCL = T↑ + T_núcleo + T↓.
+- `ocl::finish()` es obligatorio: una función con `UMat` solo encola kernels en la cola OpenCL y vuelve enseguida. Sin esperar, el reloj mediría el tiempo de encolar, no el de procesar.
+- Speedup del núcleo S_n = T_CPU / T_núcleo y speedup total S_t = T_CPU / T_OpenCL. Como 1/S_t = 1/S_n + (T↑ + T↓)/T_CPU, siempre S_t < S_n, y aunque el núcleo fuera instantáneo el speedup total no pasaría de T_CPU / (T↑ + T↓): es la ley de Amdahl con la transferencia como parte que no se acelera.
+- Ancho de banda efectivo de una transferencia: B = 3·M·N bytes / T↑ (o T↓). Se compara con el del enlace PCIe del equipo.
+- FPS del pipeline = 1000 / T̄ (ms). No incluye leer la cámara ni dibujar la ventana.
+
+**Calentamiento y compilación JIT.** El primer uso de cada kernel OpenCL lo compila el driver, o lo carga de la caché de OpenCV (`~/.cache/opencv/4.x/opencl_cache`). En `filter2D` los coeficientes del DoG van como constantes en las opciones de compilación del programa (`ocl_filter2D` en `filter.dispatch.cpp`), así que cada tamaño de kernel nuevo es un programa nuevo: al mover la barrita del kernel en modo OpenCL, el primer fotograma con cada tamaño tarda más. Por eso el primer fotograma se informa aparte y se descartan max(30 fotogramas, capacidad del búfer, 1 s de carga continua) antes de medir.
+
+**Funciones del pipeline y su versión OpenCL** (código fuente de OpenCV 4.14, comprobado con mediciones por etapa):
+
+| Etapa | Función | ¿Corre en OpenCL? | Condición o detalle |
+|---|---|---|---|
+| gris, papel | `cvtColor` | Sí | |
+| 1 | `CLAHE::apply` | Sí | 8 bits, un canal; si el tamaño no es múltiplo de las 8×8 teselas, el borde se extiende en la GPU |
+| 2 | `medianBlur` | **Solo con ventana 3 o 5** | `ocl_medianFilter` exige `m == 3 \|\| m == 5`; con 7 a 15 la T-API baja la imagen, calcula en CPU y la sube |
+| 3 | `bilateralFilter` | Sí | 8 bits |
+| propio | `filter2D` (DoG) | Sí, convolución directa | En CPU, para k² ≥ 50 (k ≥ 9) OpenCV hace la correlación con la DFT: mismo resultado, otro algoritmo |
+| trazo | `convertTo`, `threshold` | Sí | |
+| 4 | `morphologyEx` (dilatación) | Sí | borde constante por defecto y ancla centrada |
+| papel, boceto | `bitwise_not`, `multiply`, `convertTo` | Sí | |
+| eco | `clone`, `convertTo`, `addWeighted` | Sí | |
+| — | `kernelDoG`, `getStructuringElement` | CPU | unos pocos coeficientes que viajan como argumentos del kernel |
+
+**IPP en la CPU.** Con un `Mat`, OpenCV prueba primero la biblioteca IPP de Intel para el bilateral. IPP decide cuántos hilos usar con `ippiSuggestThreadsNum` = (M·N·bytes·2) / caché L2, con tope en los hilos de OpenCV. Con 1,25 MB de L2 por núcleo (i7-11370H) eso da 1 hilo a 640×480 y a 1280×720, y 3 a 1920×1080. El bilateral es caro en cálculo, no en memoria, así que queda casi secuencial, mientras la implementación propia de OpenCV reparte el trabajo en los 8 hilos (TBB). Por eso el benchmark mide la CPU de dos formas, con IPP (OpenCV por defecto) y sin IPP (`cv::ipp::setUseIPP(false)` u `OPENCV_IPP=disabled`), y calcula el speedup contra la más rápida: así no se infla a favor de la GPU. Además, con d = 5 IPP redondea distinto, y eso explica una diferencia mayor contra OpenCL en esa configuración.
+
+**Equivalencia esperada.** CLAHE y el bilateral en OpenCL redondean distinto en unos pocos píxeles (±1 o 2 niveles). El kernel DoG multiplica una diferencia δ en un píxel por como mucho h(0,0) (0,089 con k = 11; 0,45 con k = 5), y la rampa del trazo por G = 50. En el trazo: |ΔD| ≤ G · h(0,0) · δ ≈ 4,5·δ con k = 11. El eco reparte cada capa con su peso w_k (0,2), así que en la salida la diferencia baja de nuevo. Solo cambian los píxeles cerca del umbral τ, por eso el error medio es mínimo aunque el máximo llegue a algunas decenas de niveles con kernels pequeños.
+
+**Memoria y OpenCL perezoso.** La aplicación no toca OpenCL hasta que se elige (barrita `OpenCL` o `--opencl`). Así, en modo CPU el proceso no carga el runtime de NVIDIA ni reserva VRAM, y la memoria de cada modo se puede comparar ejecutando la aplicación dos veces.
 
 ## B. Modo siluetas (interciclo, experimental)
 

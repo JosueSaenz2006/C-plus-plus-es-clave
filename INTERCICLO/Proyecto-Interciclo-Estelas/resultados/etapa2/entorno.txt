@@ -1,0 +1,28 @@
+Fecha: 2026-11-21 10:56:54 -05
+Kernel: 7.3.3-1-cachyos
+CPU(s):                                   8
+Nombre del modelo:                        11th Gen Intel(R) Core(TM) i7-11370H @ 3.30GHz
+Hilo(s) de procesamiento por núcleo:      2
+Núcleo(s) por «socket»:                   4
+CPU MHz máx.:                             4800,0000
+Caché L2:                                 5 MiB (4 instancias)
+Caché L3:                                 12 MiB (1 instancia)
+               total       usado       libre  compartido   búf/caché  disponible
+Mem:            23Gi        10Gi       8,3Gi       696Mi       5,7Gi        12Gi
+Gobernador CPU: powersave / EPP: performance
+Corriente alterna conectada (AC0): 1
+name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max, pcie.link.width.current, clocks.max.sm [MHz], clocks.max.memory [MHz]
+NVIDIA GeForce RTX 3060 Laptop GPU, 620.70.06, 6144 MiB, 4, 16, 4, 2100 MHz, 7001 MHz
+Plataformas OpenCL (clinfo -l):
+Platform #0: NVIDIA CUDA
+ `-- Device #0: NVIDIA GeForce RTX 3060 Laptop GPU
+g++ (GCC) 16.2.1 20260810
+cmake version 4.4.5
+OpenCV 4.14 (opencv_version -v):
+  Version control:               4.14.0-dirty
+    Version control (extra):     4.14.0-dirty
+  Parallel framework:            TBB (ver 2023.1 interface 12190)
+    Intel IPP:                   2026.0.0 [2026.0.0]
+  NVIDIA CUDA:                   YES (ver 13.4, CUFFT CUBLAS FAST_MATH)
+    NVIDIA GPU arch:             86
+  OpenCL:                        YES (no extra features)

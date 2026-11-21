@@ -6,19 +6,20 @@ El programa toma vídeo de una webcam o de un archivo y deja una **estela de las
 
 | Modo | Qué hace | Estado |
 |---|---|---|
-| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me* | Etapa 1 del integrador (efecto y diseño matemático) |
+| `eco` (por defecto) | Eco temporal de fotogramas completos: suma ponderada de N capas separadas Δ fotogramas. Con **boceto** activado, cada fotograma se convierte antes en un dibujo a lápiz con 4 filtros y un kernel de bordes propio (DoG), al estilo de *Take on Me*. Corre en CPU (`cv::Mat`) o en GPU con OpenCL (`cv::UMat`) | Etapas 1 (efecto) y 2 (pipeline dual y benchmark) del integrador |
 | `siluetas` (experimental) | Versión del interciclo: recorta al sujeto restando un fondo de referencia y compone solo sus siluetas | Se conserva sin cambios |
 
 ![Original | preset de referencia (5 capas iguales) | eco con boceto](resultados/etapa1_original_referencia_boceto_t100.png)
 
 Vídeo de la demostración (original | referencia | boceto): [`resultados/etapa1_demo_eco.mp4`](resultados/etapa1_demo_eco.mp4).
 
-Todavía no están hechos el pipeline OpenCL (`cv::UMat`), la vista 3D con VTK ni la app Android (Etapas 2 a 4).
+Todavía no están hechos la vista 3D con VTK ni la app Android (Etapas 3 y 4).
 
 ## Requisitos
 
 - Linux con `g++` (C++17), CMake ≥ 3.16 y OpenCV con los módulos `core`, `imgproc`, `imgcodecs`, `highgui` y `videoio`.
 - **Versión principal: OpenCV 4.14** compilado según el tutorial del docente, en `~/vision-computador/librerias/opencv-4.14.0-cuda`. Si no existe esa carpeta, CMake usa el OpenCV del sistema; el proyecto también compila y pasa las pruebas con OpenCV 5.0.
+- OpenCL (opcional): una GPU con driver OpenCL; en este equipo, la RTX 3060 Laptop con el driver de NVIDIA. Sin OpenCL el programa funciona igual y lo avisa: la ruta `cv::UMat` se ejecuta en la CPU.
 - Interfaz: OpenCV 4.14 usa GTK3 y OpenCV 5.0 usa Qt6. Con Qt en una sesión Wayland las ventanas se abren por XWayland, porque con Wayland nativo la imagen se veía de 1×1; para elegir otra plataforma: `QT_QPA_PLATFORM=wayland ./build/vision.bin`.
 
 ## Compilar
@@ -40,6 +41,7 @@ Genera `build/vision.bin` (la aplicación) y `build/pruebas.bin` (las pruebas). 
 ./build/vision.bin mi_video.mp4                      # archivo de vídeo
 ./build/vision.bin mi_video.mp4 --salida eco.avi     # además exporta el resultado (.avi = MJPG, .mp4 = mp4v)
 ./build/vision.bin mi_video.mp4 --sin-ventanas --salida eco.avi
+./build/vision.bin mi_video.mp4 --opencl                  # empieza con el pipeline OpenCL (cv::UMat)
 ./build/vision.bin --ayuda
 ```
 
@@ -49,6 +51,8 @@ Se abren tres ventanas: `Composicion` (resultado a 960 px de ancho; el vídeo ex
 
 | Trackbar | Inicial | Para qué sirve |
 |---|---|---|
+| OpenCL | 0 | 0 = pipeline CPU (`cv::Mat`), 1 = pipeline GPU (`cv::UMat` con OpenCL). Al cambiar, el eco empieza de nuevo |
+| IPP | 1 | Solo CPU: 1 = OpenCV por defecto (usa IPP de Intel), 0 = sin IPP. El bilateral de IPP usa un solo hilo hasta 1280×720 (ver [docs/ETAPA2_OPENCL.md](docs/ETAPA2_OPENCL.md)) |
 | Efecto | 1 | 0 = vídeo original |
 | Boceto | 1 | 0 = estela de los fotogramas originales, 1 = estela de bocetos |
 | Capas | 5 | N: fotograma actual + N − 1 ecos (1 a 9) |
@@ -68,6 +72,37 @@ Se abren tres ventanas: `Composicion` (resultado a 960 px de ancho; el vídeo ex
 | `p` / espacio | Pausar |
 | `g` | Guardar la composición como `captura_<n>.png` |
 | `r` | Preset de referencia: 5 capas cada 2 fotogramas, pesos iguales de 1/5, sin boceto |
+| `b` | Comparación controlada CPU vs OpenCL con los últimos 10 fotogramas y los parámetros actuales: mide la CPU con IPP, sin IPP y OpenCL, uno tras otro (el vídeo se detiene unos segundos) y deja el resultado en pantalla |
+
+En `Composicion` se ven, además del estado del eco:
+
+- el pipeline activo y su tiempo por fotograma: en OpenCL, subida + núcleo + bajada, cada parte medida con `std::chrono` y `cv::ocl::finish()`;
+- la RAM del proceso, el uso de CPU del proceso y, con `nvidia-smi`, el uso de la GPU, su estado de energía y la VRAM del proceso (se consulta una vez por segundo, en segundo plano);
+- los FPS reales del bucle (cámara + proceso + pantalla) y un aviso si la Mediana pasa de 5, porque esa ventana no tiene versión OpenCL.
+
+Al salir, la aplicación imprime la mediana de cada parte del tiempo, la RAM pico y la VRAM del proceso. Los primeros 30 fotogramas no cuentan: incluyen la compilación de los kernels OpenCL.
+
+## Rendimiento: CPU (`cv::Mat`) frente a OpenCL (`cv::UMat`)
+
+El efecto está escrito una sola vez (plantilla `EcoBocetoT<M>`) y se compila con `cv::Mat` para la CPU y con `cv::UMat` para la GPU. Con `cv::ocl::setUseOpenCL(true)`, OpenCV ejecuta cada función en OpenCL. Resultado en este portátil (i7-11370H y RTX 3060 Laptop, OpenCV 4.14), en ms por fotograma, con los valores por defecto y las transferencias incluidas:
+
+| Resolución | CPU por defecto (IPP) | CPU sin IPP | OpenCL (subida + núcleo + bajada) | Speedup contra la CPU más rápida |
+|---|---|---|---|---|
+| 640×480 | 22,2 | 9,6 | 1,43 | 6,7× |
+| 1280×720 | 64,2 | 25,7 | 2,99 | 8,6× |
+| 1920×1080 | 71,1 | 58,9 | 6,22 | 9,5× |
+| 1280×720, carga máxima (k = 31, d = 25) | 392,8 | 62,5 | 4,56 | 13,7× |
+
+- La aplicación en modo OpenCL usa 272 MB de RAM y 146 MB de VRAM; en modo CPU, 104 MB de RAM y nada de la GPU.
+- OpenCL no gana con la mediana de ventana ≥ 7 (OpenCV no tiene versión OpenCL) ni al ritmo de una cámara de 30 FPS, donde el driver baja la energía de la GPU.
+
+Método, tablas completas, gráficas, evidencia de uso real de la GPU y limitaciones: [docs/ETAPA2_OPENCL.md](docs/ETAPA2_OPENCL.md).
+
+```bash
+VIDEO=~/vision-computador/librerias/src/opencv/samples/data/vtest.avi   # o cualquier vídeo, o 0 para la webcam
+./build/vision.bin "$VIDEO" --benchmark resultados/etapa2/benchmark    # unos 10 min: benchmark.md, benchmark.csv, perfil_etapas.csv
+nvidia-smi --query-gpu=pstate,utilization.gpu,clocks.sm,memory.used,pcie.link.gen.gpucurrent --format=csv -l 1   # en otra terminal, durante la demostración
+```
 
 ## Modo siluetas (experimental)
 
@@ -81,11 +116,13 @@ Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 seg
 
 ```bash
 cd build
-ctest --output-on-failure        # 25 pruebas, no necesitan cámara, monitor ni internet
+ctest --output-on-failure        # 31 pruebas, no necesitan cámara, monitor ni internet
 ./pruebas.bin ./vision.bin       # tabla con esperado, observado y evidencia → pruebas_salida/reporte.md
 ```
 
-T01–T16 prueban el modo siluetas y T17–T25 el modo eco. Resultado de la última ejecución: **25 de 25 pasan** con OpenCV 4.14 y con 5.0 (detalle en [docs/PRUEBAS.md](docs/PRUEBAS.md)).
+T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. Resultado de la última ejecución: **31 de 31 pasan** con OpenCV 4.14 y con 5.0, y también con ASan + UBSan (detalle en [docs/PRUEBAS.md](docs/PRUEBAS.md)).
+
+Con ASan, el driver de NVIDIA necesita `ASAN_OPTIONS=protect_shadow_gap=0` para que OpenCL arranque, y deja 183 bytes sin liberar al iniciarse, que se suprimen solo para su biblioteca: `echo leak:libnvidia-opencl.so > /tmp/lsan.supp` y luego `LSAN_OPTIONS=suppressions=/tmp/lsan.supp ctest`.
 
 ## Demostración reproducible
 
@@ -96,15 +133,18 @@ Las pruebas T11–T13 y T25 generan un vídeo sintético (una persona esquemáti
 ```text
 Proyecto-Interciclo-Estelas/
 ├── Principal.cpp      ← punto de entrada: argumentos, modos, ventanas, trackbars, teclas y exportación
-├── EcoBoceto.hpp/.cpp ← modo eco: kernel DoG propio, 4 filtros, boceto y eco temporal (solo core e imgproc)
+├── EcoBoceto.hpp/.cpp ← modo eco: kernel DoG propio, 4 filtros, boceto y eco temporal; una sola plantilla para Mat (CPU) y UMat (OpenCL)
+├── Rendimiento.hpp/.cpp ← Etapa 2: medición de cada pipeline, comparación CPU/OpenCL, RAM/VRAM y benchmark (--benchmark)
 ├── Utilidades.hpp/.cpp← modo siluetas: fondo, segmentación, historial de estelas y composición (interciclo)
-├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 25 pruebas en CTest
+├── CMakeLists.txt     ← compila vision.bin y pruebas.bin y registra las 31 pruebas en CTest
 ├── tests/Pruebas.cpp  ← pruebas automáticas con fotogramas sintéticos
 ├── docs/
 │   ├── FUNDAMENTO_TECNICO.md    ← fórmulas y decisiones de los dos modos, limitaciones y mejoras
 │   ├── CORRESPONDENCIA_CLASE.md ← qué viene de los ejemplos del docente y qué es extensión
+│   ├── ETAPA2_OPENCL.md         ← informe de la Etapa 2: método, tablas CPU vs OpenCL, evidencia de GPU y limitaciones
+│   ├── graficas_etapa2.py       ← genera las gráficas de resultados/etapa2/ a partir de las mediciones
 │   └── PRUEBAS.md               ← entorno, comandos y resultados reales
-└── resultados/        ← evidencias de las ejecuciones (imágenes, vídeos y registros)
+└── resultados/        ← evidencias de las ejecuciones (imágenes, vídeos y registros; etapa2/ = benchmark)
 ```
 
 ## Origen del contenido

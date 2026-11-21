@@ -1,0 +1,29 @@
+Entrada: vídeo /home/josue/vision-computador/librerias/src/opencv/samples/data/vtest.avi (768x576, 10 fps)
+Benchmark CPU (Mat) vs OpenCL (UMat)
+  OpenCV 4.14.0, 8 hilos (TBB (ver 2023.1 interface 12190))
+  OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB
+  40 fotogramas en RAM; calentamiento max(30 fotogramas, búfer, 1 s); 100 medidos por pipeline
+[10:57:03.176] 640x480 defecto (k=11, d=9): CPU 22.17 ms (IPP) / 9.56 ms (sin IPP) | OpenCL 0.23 + 0.97 + 0.21 = 1.43 ms (P0 2010 MHz PCIe gen4) | S total 6.7x | dif. máx 12 / 12
+[10:57:10.544] 640x480 k=5: CPU 19.14 ms (IPP) / 6.54 ms (sin IPP) | OpenCL 0.23 + 0.92 + 0.22 = 1.37 ms (P0 1995 MHz PCIe gen4) | S total 4.8x | dif. máx 29 / 29
+[10:57:19.056] 640x480 k=21: CPU 22.56 ms (IPP) / 10.58 ms (sin IPP) | OpenCL 0.23 + 1.15 + 0.22 = 1.61 ms (P0 1995 MHz PCIe gen4) | S total 6.6x | dif. máx 5 / 5
+[10:57:27.789] 640x480 k=31: CPU 23.37 ms (IPP) / 10.79 ms (sin IPP) | OpenCL 0.23 + 1.48 + 0.22 = 1.95 ms (P0 1995 MHz PCIe gen4) | S total 5.5x | dif. máx 4 / 4
+[10:57:33.812] 640x480 d=5: CPU 8.89 ms (IPP) / 7.96 ms (sin IPP) | OpenCL 0.23 + 0.97 + 0.22 = 1.42 ms (P0 1995 MHz PCIe gen4) | S total 5.6x | dif. máx 13 / 13
+[10:57:47.752] 640x480 d=15: CPU 52.00 ms (IPP) / 13.54 ms (sin IPP) | OpenCL 0.23 + 0.92 + 0.21 = 1.37 ms (P0 1987 MHz PCIe gen4) | S total 9.9x | dif. máx 12 / 12
+[10:58:18.740] 640x480 d=25: CPU 134.07 ms (IPP) / 25.19 ms (sin IPP) | OpenCL 0.23 + 1.14 + 0.21 = 1.59 ms (P0 1867 MHz PCIe gen4) | S total 15.8x | dif. máx 9 / 9
+[10:58:50.753] 640x480 carga maxima (k=31, d=25): CPU 137.06 ms (IPP) / 26.48 ms (sin IPP) | OpenCL 0.23 + 1.44 + 0.22 = 1.89 ms (P0 1905 MHz PCIe gen4) | S total 14.0x | dif. máx 3 / 3
+[10:59:03.564] 640x480 mediana 7 (sin version OpenCL): CPU 28.94 ms (IPP) / 16.90 ms (sin IPP) | OpenCL 0.75 + 12.10 + 0.64 = 13.52 ms (P5 442 MHz PCIe gen2) | S total 1.3x | dif. máx 13 / 13
+[10:59:07.214] 640x480 solo eco (sin boceto): CPU 1.21 ms (IPP) / 1.20 ms (sin IPP) | OpenCL 0.23 + 0.34 + 0.22 = 0.78 ms (P0 1995 MHz PCIe gen4) | S total 1.5x | dif. máx 0 / 0
+[10:59:22.634] 640x480 defecto a ritmo de camara (30 FPS): CPU 21.36 ms (IPP) / 8.98 ms (sin IPP) | OpenCL 1.44 + 6.18 + 1.20 = 8.83 ms (P8 210 MHz PCIe gen1) | S total 1.0x | dif. máx 12 / 12
+[10:59:41.290] 1280x720 defecto (k=11, d=9): CPU 64.21 ms (IPP) / 25.73 ms (sin IPP) | OpenCL 0.58 + 1.91 + 0.49 = 2.99 ms (P0 1995 MHz PCIe gen4) | S total 8.6x | dif. máx 12 / 12
+[10:59:57.277] 1280x720 k=5: CPU 56.17 ms (IPP) / 18.10 ms (sin IPP) | OpenCL 0.58 + 1.87 + 0.49 = 2.94 ms (P0 1987 MHz PCIe gen4) | S total 6.2x | dif. máx 25 / 25
+[11:00:16.685] 1280x720 k=21: CPU 66.52 ms (IPP) / 28.74 ms (sin IPP) | OpenCL 0.58 + 2.14 + 0.49 = 3.22 ms (P0 1987 MHz PCIe gen4) | S total 8.9x | dif. máx 8 / 8
+[11:00:36.129] 1280x720 k=31: CPU 65.24 ms (IPP) / 28.84 ms (sin IPP) | OpenCL 0.58 + 2.63 + 0.49 = 3.72 ms (P0 1987 MHz PCIe gen4) | S total 7.8x | dif. máx 5 / 5
+[11:00:47.869] 1280x720 d=5: CPU 28.35 ms (IPP) / 23.42 ms (sin IPP) | OpenCL 0.58 + 1.88 + 0.49 = 2.95 ms (P0 1995 MHz PCIe gen4) | S total 7.9x | dif. máx 16 / 13
+[11:01:23.662] 1280x720 d=15: CPU 147.21 ms (IPP) / 34.16 ms (sin IPP) | OpenCL 0.58 + 2.00 + 0.49 = 3.07 ms (P0 1920 MHz PCIe gen4) | S total 11.1x | dif. máx 10 / 10
+[11:02:50.831] 1280x720 d=25: CPU 398.66 ms (IPP) / 61.35 ms (sin IPP) | OpenCL 0.59 + 3.09 + 0.49 = 4.21 ms (P0 1830 MHz PCIe gen4) | S total 14.6x | dif. máx 9 / 9
+[11:04:17.937] 1280x720 carga maxima (k=31, d=25): CPU 392.84 ms (IPP) / 62.53 ms (sin IPP) | OpenCL 0.58 + 3.48 + 0.49 = 4.56 ms (P0 1822 MHz PCIe gen4) | S total 13.7x | dif. máx 3 / 3
+[11:04:52.142] 1280x720 mediana 7 (sin version OpenCL): CPU 84.84 ms (IPP) / 48.97 ms (sin IPP) | OpenCL 2.07 + 36.59 + 1.74 = 40.41 ms (P5 525 MHz PCIe gen2) | S total 1.2x | dif. máx 10 / 10
+[11:04:57.497] 1280x720 solo eco (sin boceto): CPU 5.25 ms (IPP) / 5.19 ms (sin IPP) | OpenCL 0.58 + 0.98 + 0.49 = 2.05 ms (P0 1995 MHz PCIe gen4) | S total 2.5x | dif. máx 0 / 0
+[11:05:19.912] 1280x720 defecto a ritmo de camara (30 FPS): CPU 62.94 ms (IPP) / 25.39 ms (sin IPP) | OpenCL 2.09 + 9.63 + 1.74 = 13.47 ms (P5 547 MHz PCIe gen2) | S total 1.9x | dif. máx 12 / 12
+[11:05:46.478] 1920x1080 defecto (k=11, d=9): CPU 71.08 ms (IPP) / 58.90 ms (sin IPP) | OpenCL 1.26 + 3.92 + 1.06 = 6.22 ms (P0 1980 MHz PCIe gen4) | S total 9.5x | dif. máx 12 / 12
+Resultados: /home/josue/Escritorio/Escritorio/UNIVERSIDAD-VISION/UNIDAD1/EJEMPLOS-CODIGO/C-plus-plus-es-clave/INTERCICLO/Proyecto-Interciclo-Estelas/resultados/etapa2/benchmark/benchmark.md, benchmark.csv, perfil_etapas.csv
