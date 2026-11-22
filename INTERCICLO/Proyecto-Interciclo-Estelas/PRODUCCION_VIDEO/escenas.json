@@ -1,0 +1,55 @@
+{
+  "_nota": "Las 7 secciones y sus tiempos son los de ENTREGA_PARTE_I/video/STORYBOARD_EN.md (secciones 1-7 de VIDEO_GUION_EN.md). Duraciones en segundos. Si tu narracion de una seccion dura mas, construir_video.py estira sus tomas en proporcion.",
+  "autores": "",
+  "secciones": [
+    {"id": "T0", "titulo": "Title", "tomas": [
+      {"tipo": "tarjeta", "duracion": 4, "titulo": "Temporal sketch trails with a custom DoG kernel", "lineas": [
+        "Dual CPU/OpenCL pipeline · 3D view with VTK · native Android app (JNI)",
+        "Integrative Project, Part I · Computer Vision · Universidad Politécnica Salesiana",
+        "{autores}"]}]},
+    {"id": "S1", "titulo": "Opening and problem", "tomas": [
+      {"tipo": "clip", "archivo": "resultados/etapa1_demo_eco.mp4", "duracion": 17, "rotulo": "Pre-recorded clip (Stage 1) · synthetic test scene · original | reference | echo + sketch"},
+      {"tipo": "imagen", "archivo": "resultados/etapa1_original_referencia_boceto_t100.png", "duracion": 27, "rotulo": "Frame 100 of the synthetic scene: original · reference echo · echo + sketch"}]},
+    {"id": "S2", "titulo": "The effect, step by step", "tomas": [
+      {"tipo": "imagen", "archivo": "resultados/etapa1_filtros_sin_con.png", "duracion": 20, "rotulo": "Each filter off and on: CLAHE · median · bilateral · dilation (report, figure 3)"},
+      {"tipo": "grabacion", "archivo": "S2_depuracion", "duracion": 24, "descripcion": "2D view with «Depuracion» on: switch CLAHE, median, bilateral and dilation off and on.", "rotulo": "Live recording · desktop app · input: OpenCV sample video vtest.avi"}]},
+    {"id": "S3", "titulo": "The math of our kernel and the trail", "tomas": [
+      {"tipo": "imagen", "archivo": "resultados/etapa1_kernel_dog_k11.png", "duracion": 22, "rotulo": "Custom DoG kernel, k = 11: positive centre, negative ring, sum 0 (report, figure 2)"},
+      {"tipo": "tarjeta", "duracion": 16, "titulo": "Our own kernel: a difference of Gaussians (DoG)", "lineas": [
+        "$h = g\\left(\\frac{G_{\\sigma_1}}{\\sum G_{\\sigma_1}} - \\frac{G_{\\sigma_2}}{\\sum G_{\\sigma_2}}\\right)$",
+        "$\\sigma_2 = \\frac{k-1}{6},\\quad \\sigma_1 = \\frac{\\sigma_2}{1.6},\\quad \\sum h = 0$",
+        "Size k = 3 to 31 and weight g = 0.1 to 5.0, changed live; applied with cv::filter2D."]},
+      {"tipo": "tarjeta", "duracion": 16, "titulo": "The pencil stroke: pixel manipulation", "lineas": [
+        "$E = h \\ast I,\\quad D = \\min(255,\\ 50\\,\\max(0,\\ -gE - \\tau))$",
+        "$P = 255 - D_{\\mathrm{dil}},\\quad S = \\frac{B \\odot P}{255}$",
+        "The stroke starts at -E > τ/g; the paper P multiplies the base B, like graphite."]},
+      {"tipo": "tarjeta", "duracion": 16, "titulo": "The temporal trail", "lineas": [
+        "$O(t) = \\sum_{k=0}^{N-1} w_k\\, S(t - k\\Delta)$",
+        "$w_0 = \\alpha,\\quad w_k = \\frac{1-\\alpha}{N-1},\\quad \\sum_k w_k = 1$",
+        "Weights add up to 1: a still background stays the same; moving edges leave a trail."]},
+      {"tipo": "imagen", "archivo": "resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png", "duracion": 24, "rotulo": "Kernel weight g = 0.5 · 1 · 2 on the same frame (automated test T45)"}]},
+    {"id": "S4", "titulo": "CPU versus OpenCL", "tomas": [
+      {"tipo": "grabacion", "archivo": "S4_cpu_opencl", "duracion": 50, "descripcion": "With PRIME: OpenCL on/off, Kernel DoG 31, Bilateral up, key b; nvidia-smi beside it.", "rotulo": "Live recording · RTX 3060 with PRIME · input: vtest.avi · nvidia-smi beside the app"},
+      {"tipo": "imagen", "archivo": "resultados/etapa2/grafica_fps_por_resolucion.png", "duracion": 20, "rotulo": "Processing FPS by resolution: fastest CPU vs OpenCL on the RTX 3060 (benchmark)"},
+      {"tipo": "imagen", "archivo": "resultados/etapa2/grafica_carga_kernel_bilateral.png", "duracion": 20, "rotulo": "Load at 1280×720: DoG size k and bilateral diameter d, CPU vs OpenCL (benchmark)"}]},
+    {"id": "S5", "titulo": "3D view with VTK", "tomas": [
+      {"tipo": "clip", "archivo": "resultados/etapa3/vista3d_prisma_pantalla.mp4", "duracion": 30, "rotulo": "Pre-recorded real screen (Stage 3) · Intel iGPU drawing the window · OpenCL pipeline"},
+      {"tipo": "grabacion", "archivo": "S5_prisma_prime", "duracion": 42, "descripcion": "With PRIME: rotate the prism with the left mouse button and zoom with the wheel.", "rotulo": "Live recording · prism view drawn by the RTX 3060 (PRIME)"}]},
+    {"id": "S6", "titulo": "Android app", "tomas": [
+      {"tipo": "imagen", "archivo": "resultados/etapa4/emulador/03_etapas.png", "duracion": 27, "rotulo": "ANDROID EMULATOR (x86_64) · NO OpenCL · not a physical phone"},
+      {"tipo": "imagen", "archivo": "resultados/etapa5/emulador/01_estelas_cpu.png", "duracion": 28, "rotulo": "ANDROID EMULATOR (x86_64) · NO OpenCL · not a physical phone"}]},
+    {"id": "S7", "titulo": "Results, limitations and conclusions", "tomas": [
+      {"tipo": "imagen", "archivo": "resultados/etapa2/grafica_memoria_por_modo.png", "duracion": 22, "rotulo": "Peak RAM and process VRAM per mode, in MB (vtest.avi, 795 frames)"},
+      {"tipo": "imagen", "archivo": "resultados/etapa3/grafica_latencia_con_y_sin_vtk.png", "duracion": 22, "rotulo": "Full-loop latency with and without VTK on the real screen (vtest.avi, 768×576)"},
+      {"tipo": "tarjeta", "duracion": 24, "titulo": "Limitations: what is not validated yet", "lineas": [
+        "• No physical phone yet: Android ran only on an x86_64 emulator, without OpenCL.",
+        "• No webcam on this laptop: the desktop demos use the OpenCV sample video vtest.avi.",
+        "• Mobile OpenCL, heat and battery use have not been measured.",
+        "• All GPU numbers come from one laptop: RTX 3060 Laptop GPU and Intel i7-11370H."]}]},
+    {"id": "FIN", "titulo": "Closing", "tomas": [
+      {"tipo": "tarjeta", "duracion": 6, "titulo": "Thank you", "lineas": [
+        "Full report, references and AI-use statement: see our Web 2.0 report.",
+        "Input video: OpenCV sample vtest.avi · Android footage: emulator only (no OpenCL).",
+        "Built with OpenCV 4.14, VTK 9.7.1, OpenCL (RTX 3060 Laptop) and Android NDK 30."]}]}
+  ]
+}
