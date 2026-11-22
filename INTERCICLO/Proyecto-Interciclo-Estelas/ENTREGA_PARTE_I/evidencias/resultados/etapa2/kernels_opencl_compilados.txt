@@ -1,0 +1,11 @@
+18063 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/core--arithm_3b10ea4a6d8639e69fcf063a3b1b44f6.bin
+25849 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/core--convert_6306c356a7a55a7c519977c28ca35f29.bin
+5864 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/core--copymakeborder_64f03714b8763ec6c2ac2f4b2ad0cf5d.bin
+7251 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/core--copyset_2c2548e04cc1ff94968115e9e4ea40e3.bin
+433718 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--bilateral_1cc12569fdb93cbfa05bb215d3d42e64.bin
+11838 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--clahe_7399905b8fbf557bd2d5336b25327a7c.bin
+38686 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--color_rgb_ff4650e7ae888348da949ea318639769.bin
+596428 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--filter2D_77e935928055f243ff9082b1879a0b2c.bin
+17848 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--medianFilter_f082457348bfbcb2e2de3014f46093a8.bin
+5800 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--morph_232e712bff362e53c55027da6e1e1584.bin
+2479 bytes  ./NVIDIA_Corporation--NVIDIA_GeForce_RTX_3060_Laptop_GPU--620_70_06/imgproc--threshold_f464151682565a20de380a62e09ae458.bin

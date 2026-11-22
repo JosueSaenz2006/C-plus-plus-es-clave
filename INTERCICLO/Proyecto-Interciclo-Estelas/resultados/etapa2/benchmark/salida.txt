@@ -1,4 +1,4 @@
-Entrada: vídeo /home/josue/vision-computador/librerias/src/opencv/samples/data/vtest.avi (768x576, 10 fps)
+Entrada: vídeo <fuentes de OpenCV>/samples/data/vtest.avi (768x576, 10 fps)
 Benchmark CPU (Mat) vs OpenCL (UMat)
   OpenCV 4.14.0, 8 hilos (TBB (ver 2023.1 interface 12190))
   OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB
@@ -26,4 +26,4 @@ Benchmark CPU (Mat) vs OpenCL (UMat)
 [11:04:57.497] 1280x720 solo eco (sin boceto): CPU 5.25 ms (IPP) / 5.19 ms (sin IPP) | OpenCL 0.58 + 0.98 + 0.49 = 2.05 ms (P0 1995 MHz PCIe gen4) | S total 2.5x | dif. máx 0 / 0
 [11:05:19.912] 1280x720 defecto a ritmo de camara (30 FPS): CPU 62.94 ms (IPP) / 25.39 ms (sin IPP) | OpenCL 2.09 + 9.63 + 1.74 = 13.47 ms (P5 547 MHz PCIe gen2) | S total 1.9x | dif. máx 12 / 12
 [11:05:46.478] 1920x1080 defecto (k=11, d=9): CPU 71.08 ms (IPP) / 58.90 ms (sin IPP) | OpenCL 1.26 + 3.92 + 1.06 = 6.22 ms (P0 1980 MHz PCIe gen4) | S total 9.5x | dif. máx 12 / 12
-Resultados: /home/josue/Escritorio/Escritorio/UNIVERSIDAD-VISION/UNIDAD1/EJEMPLOS-CODIGO/C-plus-plus-es-clave/INTERCICLO/Proyecto-Interciclo-Estelas/resultados/etapa2/benchmark/benchmark.md, benchmark.csv, perfil_etapas.csv
+Resultados: <carpeta del proyecto>/resultados/etapa2/benchmark/benchmark.md, benchmark.csv, perfil_etapas.csv

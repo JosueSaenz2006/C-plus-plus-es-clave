@@ -1,7 +1,7 @@
 # docs/graficas_etapa3.py
 # Gráfica de la Etapa 3 a partir de resultados/etapa3/app_pantalla.txt (mediciones reales en la pantalla; no inventa datos).
 # Uso, desde la carpeta del proyecto (necesita matplotlib):
-#   /home/josue/vision-computador/python/.venv/bin/python docs/graficas_etapa3.py
+#   python3 docs/graficas_etapa3.py   # Python 3 con matplotlib
 import re
 from pathlib import Path
 

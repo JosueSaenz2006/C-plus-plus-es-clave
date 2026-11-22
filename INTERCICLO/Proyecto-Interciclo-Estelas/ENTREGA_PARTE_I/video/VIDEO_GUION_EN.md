@@ -1,0 +1,134 @@
+# Video-blog script (English) — Integrative Project, Part I
+
+> Spanish study translation: [VIDEO_GUION_ES.md](VIDEO_GUION_ES.md) · Index: [README.md](../README.md)
+
+**Duration.** The guide does not set a mandatory length. The narration below runs to about 1,050 words, roughly 8 minutes at a calm pace (about 130 words per minute). Cut or extend after checking with the professor.
+
+**Visual markers.**
+- **[EXISTING]** footage already exists and can be used as is.
+- **[RECORD]** footage must be recorded live with OBS or `adb shell screenrecord`.
+- **[PENDING: PHONE]** can only be recorded with a physical phone. Do not replace it with emulator footage unless the shot is labeled "Android emulator".
+
+---
+
+## 1. Opening and problem
+
+**Visuals:**
+- Title card.
+- [EXISTING] `resultados/etapa1_original_referencia_boceto_t100.png`.
+
+**Narration:**
+
+Hi! This is our integrative project for Computer Vision at Universidad Politécnica Salesiana. Our goal was to create our own real-time video effect: every frame becomes a pencil sketch, and the sketches of the last frames stay behind the moving subject as fading copies — a "sketch trail".
+
+The project had three engineering challenges. First, the effect is expensive: several non-linear filters and a large convolution per frame. Second, the same algorithm had to run on a desktop and on an Android phone. Third, we had to prove, with honest measurements, when the GPU really helps.
+
+## 2. The effect, step by step
+
+**Visuals:**
+- [EXISTING] `resultados/etapa1_filtros_sin_con.png`.
+- [RECORD] the desktop debug window showing each filter.
+
+**Narration:**
+
+Let me show you the pipeline. We convert the frame to gray, and then we apply four filters we studied in class.
+
+CLAHE equalizes contrast locally, so the strokes do not depend on the lighting. The median filter removes impulse noise. The bilateral filter smooths textures but keeps strong edges, because it weights neighbors by distance and also by intensity similarity. After our own edge kernel, a morphological dilation makes the pencil line thicker.
+
+Every filter has a slider, and setting it to its minimum switches it off, so we can show what each one contributes.
+
+## 3. The math of our kernel and the trail
+
+**Visuals:**
+- [EXISTING] `resultados/etapa1_kernel_dog_k11.png`.
+- Equations on screen: DoG kernel, stroke ramp, trail sum.
+
+**Narration:**
+
+Our own filter is a difference of Gaussians: a narrow Gaussian minus a wide one, each normalized to sum one. The wide sigma is k minus one over six, so three sigmas fill the k-by-k window, and the narrow sigma is the wide one divided by 1.6. With that ratio, the difference of Gaussians approximates the Laplacian of Gaussian, as Marr and Hildreth showed.
+
+Two properties matter. The kernel sums to zero, so a flat region gives exactly zero response and no stroke. And on the dark side of an edge the response is negative, so that is where we draw.
+
+The stroke darkness is D equals the minimum of 255 and fifty times the maximum of zero and minus E minus tau, where tau is a threshold. We also added a kernel weight, g. Since convolution is linear, scaling the kernel by g scales the response by g, so the effective threshold becomes tau over g. With g equal to one we get exactly our original sketch, and our test T45 checks that bit by bit.
+
+Finally, the trail is a weighted sum of N sketches spaced delta frames apart. The weights add up to one, so the background never gets darker.
+
+## 4. CPU versus OpenCL
+
+**Visuals:**
+- [RECORD] the desktop app: switch the OpenCL slider, push the DoG kernel size to 31 and the bilateral diameter to 25, then press `b`.
+- [EXISTING] `resultados/etapa2/grafica_fps_por_resolucion.png`, `grafica_carga_kernel_bilateral.png`, `grafica_uso_gpu_benchmark.png`.
+
+**Narration:**
+
+We wrote the effect only once, as a C++ template. Compiled with `cv::Mat`, it runs on the CPU. Compiled with `cv::UMat`, OpenCV's Transparent API runs each function as an OpenCL kernel on the GPU.
+
+There is one detail people often miss: OpenCL calls are asynchronous. A `UMat` function only queues work and returns. So before reading the clock we call `cv::ocl::finish`, and we time upload, kernel and download separately.
+
+On an RTX 3060 laptop GPU, at 640 by 480, the CPU needs about 9.6 milliseconds per frame, and OpenCL needs 1.43, transfers included. That is 6.7 times faster. At 1280 by 720 it is 8.6 times faster. When I push the kernel to 31 and the bilateral to 25, the CPU slows to 26 milliseconds, while OpenCL stays under 2 milliseconds: that is 14 times faster.
+
+We compare against the fastest CPU configuration, because Intel IPP runs the bilateral filter on a single thread here and would make the CPU look slower than it is.
+
+To show the GPU is really working, nvidia-smi reports about 53 percent GPU usage and 146 megabytes of GPU memory for our process in OpenCL mode, and nothing in CPU mode.
+
+## 5. 3D view with VTK
+
+**Visuals:**
+- [EXISTING] `resultados/etapa3/vista3d_prisma_pantalla.mp4`.
+- [RECORD] live rotation of the prism with the mouse, launched with PRIME.
+
+**Narration:**
+
+On the desktop, the result is not shown in a flat window. With OpenCV's `viz` module, which is built on VTK, every processed frame becomes the texture of a plane or of a rotating prism.
+
+Each face has its own rotation and translation. The camera follows the pinhole model: the focal length is half the image height over the tangent of fifteen degrees, and a texture pixel u maps to the coordinate u plus one half, over the width.
+
+We verified this geometry: we projected the corners with our own camera matrix and compared them with the real render. The error was under two and a half pixels.
+
+One practical finding: on this laptop the VTK window is drawn by the Intel GPU by default, and the NVIDIA GPU drops to a low-power state. With PRIME render offload, the NVIDIA card both processes and draws, and we go from 25 to 72 real frames per second.
+
+## 6. Android app
+
+**Visuals:**
+- [PENDING: PHONE] screen recording on the physical phone: the four views, the sliders, the OpenCL switch and the metrics.
+- Until then, [EXISTING] `resultados/etapa4/emulador/03_etapas.png` and `resultados/etapa5/emulador/01_estelas_cpu.png`, labeled "Android emulator".
+
+**Narration:**
+
+We also built a native Android app. The user interface is in Java. Each camera frame goes through JNI to C++, where the same effect code from the desktop processes it. We did not rewrite the algorithm in Java.
+
+The app does not assume OpenCL exists: it asks OpenCV if there is a device, and it enables the GPU switch only if there is one. Otherwise it uses the CPU and says so on screen.
+
+It shows four views — the trail, the original, both side by side, and the nine intermediate steps — with live metrics: milliseconds, frames per second, memory and CPU usage. CPU usage is shown both as a percentage of one core and of all cores.
+
+[If the phone is not yet available:] Right now, these numbers come from the Android emulator, which runs on the laptop's CPU and has no OpenCL, so they are not phone results.
+
+[After phone validation, replace with:] On our phone, with OpenCL [result], the pipeline takes [measured value]. [Do not invent these values.]
+
+## 7. Results, limitations and conclusions
+
+**Visuals:**
+- [EXISTING] `resultados/etapa2/grafica_memoria_por_modo.png`, `resultados/etapa3/grafica_latencia_con_y_sin_vtk.png`.
+- Test summary on screen.
+
+**Narration:**
+
+To sum up: our effect combines our own DoG kernel with four classic filters and a temporal trail. Thanks to the Transparent API, one implementation runs on the CPU and on the GPU, with equivalent output. And OpenCL was between 6.7 and 14 times faster than the best CPU.
+
+We also learned that speed-ups depend on conditions. Transfers, GPU power states and the choice of CPU baseline can change the result from 1 to 14 times.
+
+Every number we showed comes from automated tests or saved measurements: 45 desktop tests and 11 Android tests. Our main limitation is that we have not yet validated the app on a physical phone with mobile OpenCL.
+
+Finally, we used an AI coding assistant, Claude Code, during development. We declare it in our report, we verified everything with tests, and we are responsible for explaining every line. Thank you for watching!
+
+---
+
+## Recording checklist
+
+| Shot | Source | Status |
+|---|---|---|
+| Filters on and off, desktop | `vision.bin` with a webcam or video file + OBS | [RECORD] (needs a webcam for a live scene; a video file works otherwise) |
+| CPU versus OpenCL, saturation, key `b`, `nvidia-smi` | `vision.bin --opencl` with PRIME + a second terminal | [RECORD] |
+| VTK prism rotating | `vision.bin --objeto prisma --giro 30` with PRIME | [EXISTING] `vista3d_prisma_pantalla.mp4`; better re-record live |
+| Android on a phone | `adb shell screenrecord /sdcard/demo.mp4` | [PENDING: PHONE] |
+| Graphs and tables | `resultados/etapa2/*.png`, `resultados/etapa3/*.png` | [EXISTING] |

@@ -71,8 +71,9 @@ Código: [EcoBoceto.cpp:135–137](../../EcoBoceto.cpp#L135-L137); ganancia en [
 Código: [EcoBoceto.hpp:36](../../EcoBoceto.hpp#L36), [EcoBoceto.cpp:91](../../EcoBoceto.cpp#L91) y [EcoBoceto.cpp:130](../../EcoBoceto.cpp#L130); barrita en [Principal.cpp:137](../../Principal.cpp#L137).
 
 **A8. ¿Por qué el tamaño k sirve para «saturar» el procesamiento?**
-- La convolución directa hace k² multiplicaciones y sumas por píxel. Con k = 31 son 961 por píxel: a 640×480, unos 295 millones por fotograma.
-- Junto con el diámetro del bilateral, es el control de carga que pide la guía.
+- En OpenCL, `filter2D` es una convolución directa: k² multiplicaciones y sumas por píxel. Con k = 31 son 961 por píxel; a 640×480, unos 295 millones por fotograma (el núcleo OpenCL pasa de 0,97 a 1,48 ms de k = 11 a 31).
+- En la CPU, OpenCV 4.14 cambia a la DFT cuando el kernel tiene 50 coeficientes o más (k ≥ 9; `filter.dispatch.cpp:1244` de OpenCV), y el tiempo casi no crece: 9,56 → 10,79 ms. Por eso en la CPU satura más el diámetro del bilateral (d = 25: 25,19 ms).
+- Los dos juntos son el control de carga que pide la guía.
 - Benchmark a 640×480: la CPU sin IPP pasa de 9,56 a 26,48 ms (k = 31, d = 25), mientras que OpenCL pasa de 1,43 a 1,89 ms.
 
 Código: [Principal.cpp:136](../../Principal.cpp#L136).
@@ -231,7 +232,7 @@ Código: [Rendimiento.cpp:110–113](../../Rendimiento.cpp#L110-L113).
 Código: [Rendimiento.cpp:245](../../Rendimiento.cpp#L245) (RAM) y [Rendimiento.cpp:216–235](../../Rendimiento.cpp#L216-L235) (VRAM).
 
 **E2. ¿Por qué el modo OpenCL usa más RAM que el de CPU?**
-- Son unos 168 MB del runtime de NVIDIA (bibliotecas y memoria de transferencia del driver), no imágenes. Las imágenes pasan a la VRAM: 146 MB, de los cuales 112 son el contexto OpenCL.
+- Son 168 MB más de RAM pico. El benchmark mide que solo activar OpenCL (runtime, contexto y cola) sube la RAM de 127,3 a 321,5 MB antes de procesar un fotograma: el aumento viene de inicializar OpenCL, no de las imágenes. No se midió cómo se reparte dentro del driver. La VRAM del proceso es 146 MB, de los cuales 112 MB aparecen al crear el contexto.
 - CPU: 104 MB de RAM y 0 de VRAM. OpenCL: 272 MB de RAM y 146 de VRAM.
 
 **E3. ¿Cómo miden el uso de CPU, y qué significa un 120 %?**

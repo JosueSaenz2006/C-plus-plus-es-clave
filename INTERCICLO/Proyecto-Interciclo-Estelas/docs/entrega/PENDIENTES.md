@@ -1,5 +1,6 @@
 # Pendientes que dependen del profesor, del hardware o del estudiante
 
+> **Estado vigente (Etapa 6):** [REVISION_FINAL_PARTE_I.md](REVISION_FINAL_PARTE_I.md), secciones 1 y 4.
 > Índice: [README.md](README.md) · Matriz: [MATRIZ_CUMPLIMIENTO_PARTE_I.md](MATRIZ_CUMPLIMIENTO_PARTE_I.md)
 
 Estado al 21 de noviembre de 2026. Ninguno de estos puntos se puede resolver desde el código. Nada de lo que sigue se supone ni se deduce.

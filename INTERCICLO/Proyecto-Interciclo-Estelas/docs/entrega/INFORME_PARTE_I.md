@@ -3,10 +3,11 @@
 **Proyecto Integrador, Parte I (interciclo): efectos visuales avanzados, multiplataforma y benchmarking OpenCL**
 Visión Artificial · Carrera de Computación · Universidad Politécnica Salesiana, Cuenca · Docente: Ing. Vladimir Robles Bykbaev · Período octubre 2026 – febrero 2027
 
-Autores: **[COMPLETAR: nombres del grupo]** · Grupo de proyecto: **[POR CONFIRMAR con el docente]** · Repositorio: rama `feat/integrador-etapa5-entrega-parte1`
+Autores: **[COMPLETAR: nombres del grupo]** · Grupo de proyecto: **[POR CONFIRMAR con el docente]** · Código: carpeta `Proyecto-Interciclo-Estelas/`, rama `feat/integrador-etapa6-cierre-parte1`
 
-> **Estado de este borrador (21 de noviembre de 2026).**
-> - Todas las cifras vienen de ejecuciones guardadas en `resultados/`.
+> **Estado: versión final para la revisión del estudiante (Etapa 6, 21 de noviembre de 2026).**
+> - Todas las cifras vienen de ejecuciones guardadas en `resultados/`; cada tabla y figura indica su archivo de origen.
+> - Las marcas **[COMPLETAR]** y **[POR CONFIRMAR]** las llena el estudiante (lista en `docs/entrega/REVISION_FINAL_PARTE_I.md`, sección 4).
 > - Los resultados del **teléfono Android físico** todavía no existen y están marcados **[PENDIENTE: teléfono]**. No hay que reemplazarlos con datos del emulador.
 > - Las rutas de las figuras son relativas a este archivo.
 
@@ -16,11 +17,11 @@ Autores: **[COMPLETAR: nombres del grupo]** · Grupo de proyecto: **[POR CONFIRM
 
 Este trabajo presenta un efecto artístico propio para video en tiempo real. Cada fotograma se convierte en un **boceto a lápiz** y se combina con sus fotogramas anteriores para dejar una **estela temporal** del movimiento.
 
-El boceto aplica cuatro filtros: CLAHE, mediana, bilateral y dilatación. Los bordes salen de un **kernel de diferencia de gaussianas (DoG) diseñado por el grupo**, que se aplica con `cv::filter2D` y tiene tamaño y peso ajustables en tiempo real. La estela es una suma ponderada de N capas separadas Δ fotogramas.
+El boceto aplica cuatro filtros: CLAHE, mediana, bilateral y dilatación. Los bordes salen de un **kernel de diferencia de gaussianas (DoG) propio del proyecto**, que se aplica con `cv::filter2D` y tiene tamaño y peso ajustables en tiempo real. La estela es una suma ponderada de N capas separadas Δ fotogramas.
 
-El mismo código C++ se compila dos veces, una con `cv::Mat` (CPU) y otra con `cv::UMat` (T-API de OpenCL). En un portátil con una RTX 3060, el pipeline OpenCL es entre **6,7× y 14,0× más rápido** que la CPU más rápida, con las transferencias incluidas, y su salida es equivalente (MAE ≤ 0,1 niveles; PSNR ≥ 50 dB).
+El mismo código C++ se compila dos veces, una con `cv::Mat` (CPU) y otra con `cv::UMat` (T-API de OpenCL). En un portátil con una RTX 3060, el pipeline OpenCL es entre **6,7× y 14,0× más rápido** que la CPU más rápida, con las transferencias incluidas, y su salida es equivalente (MAE de 0,010 a 0,019 niveles de 255 frente a la CPU sin IPP).
 
-En el escritorio, el video procesado se muestra como **textura dinámica de un plano o de un prisma que gira** en `cv::viz` (VTK), con la proyección pinhole verificada a menos de 2,5 px. Con la NVIDIA dibujando por PRIME, la vista llega a 72 FPS reales.
+En el escritorio, el video procesado se muestra como **textura dinámica de un plano o de un prisma que gira** en `cv::viz` (VTK), con la proyección pinhole verificada a menos de 2,5 px. Con la NVIDIA dibujando por PRIME, la vista llega a 72 FPS de presentación (bucle completo, con vsync).
 
 Una **aplicación Android nativa** usa el mismo núcleo C++ por JNI. Está validada en un emulador de Android 16: 11 pruebas instrumentadas, métricas de tiempo, CPU y memoria, y fallback sin OpenCL. La validación en un teléfono físico está pendiente.
 
@@ -30,9 +31,9 @@ We present an original real-time video effect that turns each frame into a penci
 
 The sketch combines four filters (CLAHE, median, bilateral and dilation) with a custom difference-of-Gaussians (DoG) kernel applied through `cv::filter2D`; its size and weight can be changed at run time. The trail is a weighted sum of N layers spaced Δ frames apart.
 
-The same C++ code is compiled for the CPU (`cv::Mat`) and for OpenCL through OpenCV's Transparent API (`cv::UMat`). On a laptop with an RTX 3060, the OpenCL pipeline is 6.7× to 14.0× faster than the fastest CPU configuration, transfers included, with equivalent output (MAE ≤ 0.1 levels, PSNR ≥ 50 dB).
+The same C++ code is compiled for the CPU (`cv::Mat`) and for OpenCL through OpenCV's Transparent API (`cv::UMat`). On a laptop with an RTX 3060, the OpenCL pipeline is 6.7× to 14.0× faster than the fastest CPU configuration, transfers included, with equivalent output (MAE of 0.010 to 0.019 gray levels out of 255 against the CPU without IPP).
 
-On the desktop, the processed video is mapped as a dynamic texture onto a plane or a rotating prism in `cv::viz` (VTK), with the pinhole projection verified within 2.5 px; with NVIDIA PRIME rendering the view reaches 72 real FPS.
+On the desktop, the processed video is mapped as a dynamic texture onto a plane or a rotating prism in `cv::viz` (VTK), with the pinhole projection verified within 2.5 px; with NVIDIA PRIME rendering, the full display loop reaches 72 FPS (vsync on).
 
 A native Android app reuses the same C++ core through JNI. It is validated on an Android 16 emulator (11 instrumented tests, timing, CPU and memory metrics, CPU fallback without OpenCL); validation on a physical phone is pending.
 
@@ -40,7 +41,7 @@ A native Android app reuses the same C++ core through JNI. It is validated on an
 
 ## 1. Introducción
 
-La guía del proyecto pide un efecto artístico de video en tiempo real, al estilo del videoclip *Take on Me* de a-ha, con estas condiciones:
+La guía del proyecto [18] pide un efecto artístico de video en tiempo real, al estilo del videoclip *Take on Me* de a-ha, con estas condiciones:
 - un **filtro propio**, distinto al de los demás grupos;
 - al menos **cuatro filtros vistos en clase**;
 - **dos implementaciones**: CPU con `cv::Mat` y GPU con la API transparente de OpenCL (`cv::UMat`);
@@ -58,7 +59,7 @@ El resultado es una «estela de bocetos»: el sujeto en movimiento deja copias d
 
 Un efecto así, a 30 FPS, enfrenta tres problemas:
 
-1. **Costo computacional.** El boceto encadena filtros no lineales. El bilateral con ventanas grandes, la mediana y una convolución con un kernel de hasta 31×31 pueden pasar de 60–390 ms por fotograma en la CPU a 720p, con lo que el tiempo real se vuelve imposible.
+1. **Costo computacional.** El boceto encadena filtros no lineales y una convolución de hasta 31×31. A 1280×720 con la carga máxima (k = 31, d = 25), la CPU más rápida tarda 62,5 ms por fotograma y OpenCV con IPP, 392,8 ms (tabla 5): los dos quedan lejos de los 33,3 ms que permite una cámara de 30 FPS.
 2. **Portabilidad.** El mismo algoritmo debe correr en un PC con GPU discreta y en un teléfono con una GPU integrada que quizá ni siquiera expone OpenCL. Además, no hay que escribirlo dos veces.
 3. **Medición honesta.** Para decir que la GPU acelera, hay que medir con condiciones comparables:
    - esperar a que terminen los kernels asíncronos;
@@ -86,35 +87,18 @@ Un efecto así, a 30 FPS, enfrenta tres problemas:
 - **Detección de bordes.** El laplaciano de una gaussiana (LoG) localiza los bordes en los cruces por cero, y una diferencia de gaussianas (DoG) con razón de σ ≈ 1,6 lo aproxima [2]. Las variantes de DoG con umbral suave se usan para estilizar imágenes como dibujos [3].
 - **Morfología matemática.** La dilatación con un elemento estructurante ensancha las regiones brillantes [11].
 - **OpenCL.** Es un estándar para programar CPU, GPU y otros aceleradores con kernels que se encolan de forma asíncrona [4], [13].
-- **T-API de OpenCV.** `cv::UMat` ejecuta las funciones en OpenCL cuando hay un dispositivo y hay versión OpenCL de la función, y en la CPU en caso contrario [5], [14].
+- **OpenCV en tiempo real.** La biblioteca ofrece visión por computador en tiempo real, con aceleración por GPU y soporte para móviles [5].
+- **T-API de OpenCV.** `cv::UMat` ejecuta las funciones en OpenCL cuando hay un dispositivo y hay versión OpenCL de la función, y en la CPU en caso contrario [14].
 - **Proyección y texturizado.** El modelo de cámara pinhole y las transformaciones afines [R|t] describen la proyección de superficies 3D [6], [7]. VTK implementa el render con OpenGL [12] y OpenCV lo expone en el módulo `viz` [15].
-- **Android.** El código nativo se integra con JNI [16]. Desde Android 12, las librerías del fabricante, como `libOpenCL.so`, deben declararse con `<uses-native-library>` [17].
+- **Android.** El código nativo se integra con JNI [16]. Desde Android 12, las librerías del fabricante, como `libOpenCL.so`, deben declararse con `<uses-native-library>` [17]. La integración de OpenCV, OpenCL y JNI en Android sigue el tutorial del docente [19].
 
 ## 5. Arquitectura de la solución
 
-```mermaid
-flowchart LR
-    subgraph ESC["Escritorio (C++ / OpenCV 4.14)"]
-        CAM1["Cámara o video<br/>VideoCapture"] --> PIPE
-        PIPE{"Pipeline elegido<br/>(barrita OpenCL)"}
-        PIPE -- "cv::Mat" --> CPU1["EcoBocetoT&lt;Mat&gt;<br/>CPU (IPP, TBB)"]
-        PIPE -- "cv::UMat" --> GPU1["EcoBocetoT&lt;UMat&gt;<br/>OpenCL en la RTX 3060"]
-        CPU1 --> VTK["Vista3D: cv::viz (VTK)<br/>textura en plano o prisma"]
-        GPU1 -- "bajada a RAM" --> VTK
-        CPU1 --> MET1["Métricas: ms, FPS,<br/>RAM, CPU, GPU, VRAM"]
-        GPU1 --> MET1
-    end
-    subgraph AND["Android (Java + C++ por JNI)"]
-        CAM2["Camera2<br/>JavaCamera2View"] --> UI["MainActivity<br/>controles y métricas"]
-        UI -- "JNI: dirección de cv::Mat,<br/>int[] de parámetros" --> PA["ProcesadorAndroid<br/>RGBA ↔ BGR, vistas"]
-        PA --> NUC["EcoBocetoT&lt;Mat|UMat&gt;<br/>(mismo código)"]
-        NUC -- "OpenCL si el teléfono<br/>lo expone; si no, CPU" --> PA
-        PA --> UI
-    end
-    NUC -.- PIPE
-```
+![Arquitectura de la solución](../../resultados/etapa6/fig01_arquitectura.png)
 
-*Figura 1. Arquitectura. El núcleo `EcoBoceto.cpp` es el mismo archivo en las dos plataformas.*
+*Figura 1. Arquitectura de la solución: el núcleo `EcoBoceto.cpp` es el mismo archivo en el escritorio y en Android. Fuente: elaboración propia (asistida por IA) a partir del código; se regenera con `docs/diagrama_arquitectura.py`.*
+
+*Tabla 1. Capas del software.*
 
 | Capa | Archivos | Función |
 |---|---|---|
@@ -133,19 +117,21 @@ El trabajo se hizo en etapas, cada una revisada antes de la siguiente:
 3. **Etapa 3:** VTK.
 4. **Etapa 4:** Android.
 5. **Etapa 5:** cierre y mejoras.
+6. **Etapa 6:** control de calidad y paquete de entrega.
 
 Cada etapa dejó pruebas automáticas y un documento técnico (`docs/ETAPA*.md`).
 
 **Entorno de medición:**
 - **Equipo:** Intel i7-11370H (4 núcleos y 8 hilos); NVIDIA RTX 3060 Laptop de 6 GB con driver 620.70.06, OpenCL 3.0 y enlace PCIe 4.0 ×4; Intel Iris Xe; pantalla de 1920×1080 a 144 Hz.
-- **Software:** CachyOS; OpenCV 4.14 compilado con OpenCL, IPP y VTK 9.7.1. También se probó con OpenCV 5.0.
+- **Software:** CachyOS; OpenCV 4.14 compilado con OpenCL, IPP, TBB y VTK 9.7.1. También se probó con OpenCV 5.0.
 - **Android:** NDK 30, AGP 9.5.2 y OpenCV Android SDK 4.14. Emulador de Android 16 x86_64.
 
 **Protocolo de benchmark:**
 - **Mismas entradas:** los tres pipelines (CPU con IPP, CPU sin IPP y OpenCL) reciben los mismos fotogramas, cargados antes en RAM, y los mismos parámetros.
 - **Calentamiento fuera de la medición:** max(30 fotogramas, capacidad del búfer, 1 s).
 - **Tiempos:** con `std::chrono`, cerrando cada parte OpenCL con `cv::ocl::finish()`. Se reportan la mediana, el p95 y la media.
-- **Speedup:** se calcula contra la CPU más rápida, para no inflarlo.
+- **Speedup:** se calcula con medianas contra la CPU más rápida, para no inflarlo.
+- **Dos FPS distintos:** el *FPS de procesamiento* mide solo el pipeline (en la tabla 5, 1000 / media del tiempo total, como en `benchmark.md`); el *FPS de presentación* mide el bucle completo de la app: captura, proceso, vista y espera de la pantalla. No se comparan entre sí.
 - **Repetición:** el barrido se repitió dos veces. La mayor diferencia entre corridas fue de 4,7 % en OpenCL y 3,6 % en CPU sin IPP.
 
 **Verificación:**
@@ -162,7 +148,7 @@ Cada capa es el boceto (o el fotograma original) de un instante anterior. La sal
 
 $$O(t) = \sum_{k=0}^{N-1} w_k\, S(t - k\Delta), \qquad w_0 = \alpha, \quad w_k = \frac{1-\alpha}{N-1}\ (k \ge 1), \quad \sum_k w_k = 1$$
 
-- **Parámetros:** N (1–9 capas), Δ (1–10 fotogramas) y α, el «Peso actual», entre 0 y 1.
+- **Parámetros:** N (1–9 capas), Δ (1–10 fotogramas) y α, el «Peso actual», entre 0 y 1 (la barrita va de 0 a 100 %). Con N = 1 la salida es el fotograma actual ($w_0 = 1$).
 - **Pesos iguales:** con α = 1/N todas las capas pesan lo mismo. El preset de referencia es N = 5, Δ = 2 y α = 0,2.
 - **Memoria:** basta un búfer circular de $(N-1)\Delta + 1$ capas, como máximo 81 (`ParametrosEco::capacidadBuffer`).
 - **Inicio del video:** mientras faltan capas, los pesos se renormalizan para que sigan sumando 1 y el fondo no se oscurezca (`ParametrosEco::pesos`).
@@ -194,11 +180,13 @@ Para un tamaño impar k (3 a 31), se define (`ParametrosEco::kernelDoG`):
 
 $$h = g\left(\frac{G_{\sigma_1}}{\sum G_{\sigma_1}} - \frac{G_{\sigma_2}}{\sum G_{\sigma_2}}\right), \qquad \sigma_2 = \frac{k-1}{6}, \qquad \sigma_1 = \frac{\sigma_2}{1{,}6}$$
 
-- **Elección de $\sigma_2$:** su radio de 3σ coincide con el radio de la ventana, así que la gaussiana ancha cabe completa (99,7 % de su masa).
+- **Elección de $\sigma_2$:** su radio de 3σ coincide con el radio de la ventana, así que la gaussiana ancha cabe casi completa: 99,7 % de su masa en cada eje (99,5 % en la ventana cuadrada). Cada gaussiana se normaliza por su suma discreta.
 - **Razón de 1,6:** con ella, la DoG aproxima al laplaciano de la gaussiana [2]. El kernel es un filtro pasa banda que responde a los bordes de escala ~σ.
-- **Suma cero:** las dos gaussianas están normalizadas, así que $\sum h = 0$. Una zona plana da una respuesta exactamente 0: no aparecen trazos donde no hay bordes (lo comprueba T21).
+- **Suma cero:** las dos gaussianas están normalizadas, así que $\sum h = 0$ salvo el redondeo de coma flotante. En una zona plana la respuesta es prácticamente nula (T21 comprueba $|\sum h| < 10^{-6}$ y $|E| < 10^{-3}$); con la rampa de la sección 7.4 eso da D < 0,05, que se redondea a 0: no aparecen trazos donde no hay bordes.
 - **Signo de la respuesta:** $E = h * I$ es negativa en el lado oscuro de cada borde. Ahí se dibuja el trazo, como el sombreado de un lápiz.
-- **Tamaño k:** controla la escala del borde y el costo. La convolución directa es O(k²) por píxel. Por eso k es el control principal para «saturar» la carga en vivo.
+- **Tamaño k:** controla la escala del borde y el costo. El costo depende del algoritmo que elige OpenCV 4.14 (comprobado en su código fuente, `modules/imgproc/src/filter.dispatch.cpp`, líneas 1244–1245):
+  - **en OpenCL**, `filter2D` es una convolución directa, O(k²) por píxel: el núcleo OpenCL pasa de 0,97 a 1,48 ms de k = 11 a k = 31 a 640×480;
+  - **en la CPU**, con entrada de 8 bits y salida `CV_32F`, OpenCV usa la DFT cuando el kernel tiene 50 coeficientes o más (k ≥ 9): de k = 11 a k = 31 la CPU sin IPP solo pasa de 9,56 a 10,79 ms. Por eso, en la CPU, la carga se satura sobre todo con el diámetro del bilateral (d = 25: 25,19 ms frente a 9,56 ms con d = 9, según `benchmark.md`).
 - **Peso g (Etapa 5):** es el «peso del kernel» que pide la guía. La barrita «Peso DoG» vale g × 10, entre 1 y 50. Como la convolución es lineal, $E_g = (g h) * I = g\,E$. El valor por defecto g = 1 reproduce exactamente el boceto anterior (T45: diferencia 0).
 
 ### 7.4 Trazo: umbral y rampa sobre la respuesta
@@ -209,6 +197,8 @@ Lo implementan `convertTo` con escala −1 y desplazamiento −τ, `threshold` c
 
 **Efecto del peso g:**
 
+*Tabla 2. Efecto analítico del peso g sobre el trazo.*
+
 | Qué cambia | Fórmula | Efecto en el trazo |
 |---|---|---|
 | Umbral efectivo | $-E > \tau/g$ | Con g mayor, bordes más débiles también dibujan |
@@ -216,7 +206,9 @@ Lo implementan `convertTo` con escala −1 y desplazamiento −τ, `threshold` c
 | Saturación (negro) | $-E \ge (5{,}1 + \tau)/g$ | Con g = 1 y τ = 1 ocurre en $E \le -6{,}1$; con g = 2, en $E \le -3{,}05$ |
 | Forma del kernel | No cambia | La escala del borde la fija k, no g |
 
-**Resultado medido** (T45, imagen [`resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png`](../../resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png)):
+**Resultado medido:**
+
+*Tabla 3. Peso g en la prueba T45 (fotograma sintético de las pruebas; «tinta» = suma de los niveles del trazo D, en millones). Fuente: `resultados/salida_pruebas.txt`.*
 
 | g | Píxeles de trazo | Tinta |
 |---|---|---|
@@ -228,21 +220,27 @@ La respuesta con g = 2 es exactamente el doble de la de g = 1.
 
 ![Kernel DoG de 11×11](../../resultados/etapa1_kernel_dog_k11.png)
 
-*Figura 2. Kernel DoG con k = 11 (positivo en el centro y negativo en el anillo).*
+*Figura 2. Coeficientes del kernel DoG propio con k = 11 y g = 1: positivos en el centro y negativos en el anillo; suman 0. Fuente: `resultados/etapa1_kernel_dog_k11.png`.*
 
 ![Aporte de cada filtro](../../resultados/etapa1_filtros_sin_con.png)
 
-*Figura 3. Aporte de cada filtro (sin y con).*
+*Figura 3. Aporte de cada filtro. Filas: CLAHE, mediana, bilateral y morfología; columnas: entrada, trazo sin el filtro y trazo con el filtro. Fuente: `resultados/etapa1_filtros_sin_con.png`.*
 
 ![Original, referencia y boceto](../../resultados/etapa1_original_referencia_boceto_t100.png)
 
-*Figura 4. Original, preset de referencia (eco sin boceto) y eco con boceto.*
+*Figura 4. Fotograma 100 de la escena sintética de demostración: original, preset de referencia (eco en color de 5 capas iguales, sin boceto) y eco con boceto. Fuente: `resultados/etapa1_original_referencia_boceto_t100.png`.*
+
+![Trazo con tres pesos del kernel](../../resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png)
+
+*Figura 5. Trazo con g = 0,5, 1 y 2 sobre la misma entrada (prueba T45): con g mayor dibujan bordes más débiles y el trazo se oscurece. Fuente: `resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png`.*
 
 ## 8. Implementación
 
 ### 8.1 Una sola implementación para `cv::Mat` y `cv::UMat`
 
 El efecto es la plantilla `EcoBocetoT<M>` (en `EcoBoceto.hpp`), compilada como `EcoBoceto = EcoBocetoT<Mat>` y `EcoBocetoOCL = EcoBocetoT<UMat>`. Las diferencias:
+
+*Tabla 4. `cv::Mat` frente a `cv::UMat` en este pipeline.*
 
 | | `cv::Mat` (CPU) | `cv::UMat` (T-API) |
 |---|---|---|
@@ -292,7 +290,7 @@ El efecto es la plantilla `EcoBocetoT<M>` (en `EcoBoceto.hpp`), compilada como `
 
 ![VTK en la pantalla real](../../resultados/etapa3/captura_pantalla_prisma_intel.png)
 
-*Figura 5. Prisma texturizado en la ventana VTK real.*
+*Figura 6. Prisma texturizado con el video procesado en la ventana VTK real del portátil (1280×720, dibujando la Intel). Fuente: `resultados/etapa3/captura_pantalla_prisma_intel.png`.*
 
 ### 8.4 Aplicación Android con JNI
 
@@ -318,7 +316,7 @@ El efecto es la plantilla `EcoBocetoT<M>` (en `EcoBoceto.hpp`), compilada como `
 
   Todo se guarda en un CSV.
 - **APK:**
-  - uno por ABI: `app-arm64-v8a-debug.apk` (27,7 MB) para el teléfono y `app-x86_64-debug.apk` (63,5 MB) para el emulador;
+  - uno por ABI: `app-arm64-v8a-debug.apk` (27,7 MB) para el teléfono (compilado, sin validar en un dispositivo) y `app-x86_64-debug.apk` (63,5 MB) solo para el emulador;
   - además, el universal con las dos (90,0 MB).
 
 ## 9. Resultados
@@ -328,14 +326,14 @@ El efecto es la plantilla `EcoBocetoT<M>` (en `EcoBoceto.hpp`), compilada como `
 - **T26:** 40 fotogramas a 640×480 con los parámetros de la app.
   - Solo eco: diferencia máxima ≤ 1, que es el redondeo final.
   - Con boceto: MAE ≤ 0,1 niveles, ≤ 0,1 % de valores con diferencia > 2 y PSNR ≥ 50 dB.
-- **En el benchmark:** MAE entre 0,005 y 0,018.
+- **En el benchmark** (21 configuraciones con boceto): MAE de 0,0097 a 0,0189 y PSNR de 59,4 a 67,7 dB frente a la CPU sin IPP. Frente a la CPU con IPP son iguales salvo con d = 5, donde el bilateral de IPP difiere (MAE 0,52 y 0,54; PSNR 46,8 y 46,5 dB). El eco solo es idéntico bit a bit.
 - **Sin OpenCL:** la ruta `UMat` da diferencia exactamente 0 (T29). Esto muestra que las pequeñas diferencias con OpenCL vienen de los kernels de la GPU.
 
 ### 9.2 Tiempos y speedup (escritorio, RTX 3060)
 
-Medianas en ms por fotograma. El speedup se calcula contra la CPU más rápida. Datos de [`resultados/etapa2/benchmark/benchmark.md`](../../resultados/etapa2/benchmark/benchmark.md):
+*Tabla 5. Mediana de ms por fotograma, FPS de procesamiento y speedup contra la CPU más rápida (RTX 3060 Laptop e i7-11370H). Fotogramas seguidos, salvo la última fila. Fuente: [`resultados/etapa2/benchmark/benchmark.md`](../../resultados/etapa2/benchmark/benchmark.md).*
 
-| Resolución | Configuración | CPU con IPP | CPU sin IPP | OpenCL (subida + núcleo + bajada) | FPS (mejor CPU → OpenCL) | Speedup total |
+| Resolución | Configuración | CPU con IPP (ms) | CPU sin IPP (ms) | OpenCL: subida + núcleo + bajada (ms) | FPS de procesamiento (mejor CPU → OpenCL) | Speedup total |
 |---|---|---|---|---|---|---|
 | 640×480 | defecto (k = 11, d = 9) | 22,17 | 9,56 | 0,23 + 0,97 + 0,21 = **1,43** | 103 → 679 | **6,7×** |
 | 640×480 | carga máxima (k = 31, d = 25) | 137,06 | 26,48 | **1,89** | 37 → 515 | **14,0×** |
@@ -345,17 +343,19 @@ Medianas en ms por fotograma. El speedup se calcula contra la CPU más rápida. 
 | 640×480 | mediana 7 (sin OpenCL) | 28,94 | 16,90 | 13,52 | 59 → 72 | 1,3× |
 | 640×480 | defecto, a ritmo de cámara (30 FPS) | 21,36 | 8,98 | 8,83 | 111 → 110 | 1,0× |
 
+FPS de procesamiento = 1000 / media del tiempo total (solo el pipeline). El speedup usa las medianas.
+
 ![FPS por resolución](../../resultados/etapa2/grafica_fps_por_resolucion.png)
 
-*Figura 6. FPS por resolución: CPU frente a OpenCL.*
+*Figura 7. FPS de procesamiento por resolución con los parámetros por defecto (k = 11, d = 9) y fotogramas seguidos: mejor CPU frente a OpenCL. Fuente: `resultados/etapa2/benchmark/`, gráfica de `docs/graficas_etapa2.py`.*
 
 ![Saturación](../../resultados/etapa2/grafica_carga_kernel_bilateral.png)
 
-*Figura 7. Saturación: tiempo frente al tamaño del kernel DoG y del bilateral.*
+*Figura 8. Saturación a 1280×720: mediana de ms por fotograma al subir k (kernel DoG) y d (bilateral), en CPU con y sin IPP y en OpenCL. Fuente: `resultados/etapa2/benchmark/benchmark.md`.*
 
 ### 9.3 Memoria en cada modo
 
-Procesos separados sobre los 795 fotogramas de `vtest.avi`, a 768×576 ([`app_cpu_vs_opencl.txt`](../../resultados/etapa2/app_cpu_vs_opencl.txt)):
+*Tabla 6. Memoria por modo en procesos separados, con los 795 fotogramas de `vtest.avi` (768×576). FPS del pipeline = 1000 / mediana; RAM pico = VmHWM; VRAM según `nvidia-smi`. Fuente: [`resultados/etapa2/app_cpu_vs_opencl.txt`](../../resultados/etapa2/app_cpu_vs_opencl.txt).*
 
 | Modo | ms por fotograma | FPS del pipeline | RAM pico | VRAM del proceso |
 |---|---|---|---|---|
@@ -364,9 +364,11 @@ Procesos separados sobre los 795 fotogramas de `vtest.avi`, a 768×576 ([`app_cp
 | OpenCL | 1,92 | 520,7 | 272,3 MB | 146 MB (112 MB son del contexto) |
 | `UMat` sin dispositivo | 32,96 | 30,3 | 135,8 MB | 0 MB |
 
+**Lectura, sin extrapolar:** el modo OpenCL usa 168 MB más de RAM pico que la CPU (272,3 frente a 104,1 MB). El benchmark mide que solo activar OpenCL (runtime, contexto y cola) sube la RAM del proceso de 127,3 a 321,5 MB antes de procesar un fotograma: el aumento viene de inicializar OpenCL y no de las imágenes; no se midió cómo se reparte dentro del driver. La VRAM del proceso es 146 MB, y 112 MB aparecen al crear el contexto. En Android no hay medida de memoria de la GPU por proceso (sección 11).
+
 ![Memoria por modo](../../resultados/etapa2/grafica_memoria_por_modo.png)
 
-*Figura 8. RAM y VRAM por modo.*
+*Figura 9. RAM pico y VRAM del proceso (MB) en cada modo, en las condiciones de la tabla 6. Fuente: `resultados/etapa2/app_cpu_vs_opencl.txt`.*
 
 ### 9.4 Evidencia de ejecución en la GPU
 
@@ -374,18 +376,18 @@ Procesos separados sobre los 795 fotogramas de `vtest.avi`, a 768×576 ([`app_cp
 - **Memoria en la GPU:** `nvidia-smi` lista al proceso con 146 MB solo en modo OpenCL.
 - **Uso de la GPU:** promedio de 53,4 % durante la medición OpenCL, contra 0,3 % y 0,0 % en CPU.
 - **Kernels compilados:** la caché de OpenCV tiene un programa por cada función del pipeline.
-- **Perfil por etapa:** el bilateral tarda 0,28 ms en OpenCL y 4,38 ms en CPU.
+- **Perfil por etapa** (1280×720, valores por defecto): el bilateral tarda 0,28 ms en OpenCL y 4,38 ms en la CPU sin IPP; el DoG, 0,16 frente a 12,05 ms.
 - **Salida:** difiere mínimamente de la CPU, mientras que la ruta `UMat` sin OpenCL da diferencia 0.
 
 ![Uso de la GPU](../../resultados/etapa2/grafica_uso_gpu_benchmark.png)
 
-*Figura 9. Uso de la GPU según `nvidia-smi` durante el benchmark.*
+*Figura 10. Uso de la GPU (%) según `nvidia-smi` a lo largo del benchmark completo, por tramos de CPU y de OpenCL. Fuente: `resultados/etapa2/nvidia_smi_monitor.csv`.*
 
 ### 9.5 VTK, Optimus y PRIME
 
-Pantalla real con 150 fotogramas de `vtest.avi` (768×576). Datos de [`resultados/etapa3/app_pantalla.txt`](../../resultados/etapa3/app_pantalla.txt):
+*Tabla 7. Pantalla real con los primeros 150 fotogramas de `vtest.avi` (768×576) y ventana VTK de 1280×720. Proceso = mediana del pipeline; FPS de presentación = FPS reales del bucle completo que informa la app. Fuente: [`resultados/etapa3/app_pantalla.txt`](../../resultados/etapa3/app_pantalla.txt).*
 
-| Configuración | Pipeline | Proceso (ms) | Bucle (ms) → FPS reales |
+| Configuración | Pipeline | Proceso (ms) | Bucle completo (ms) → FPS de presentación |
 |---|---|---|---|
 | Sin ventanas | CPU | 32,99 | 34,94 → 28,6 |
 | Sin ventanas | OpenCL | 2,14 | 3,83 → 261,4 |
@@ -401,32 +403,40 @@ Pantalla real con 150 fotogramas de `vtest.avi` (768×576). Datos de [`resultado
 
 ![Latencia con y sin VTK](../../resultados/etapa3/grafica_latencia_con_y_sin_vtk.png)
 
-*Figura 10. Latencia del bucle con y sin VTK.*
+*Figura 11. Latencia del bucle completo (mediana, ms) y FPS de presentación con y sin VTK, en la pantalla real y en las condiciones de la tabla 7. Fuente: `resultados/etapa3/app_pantalla.txt`.*
 
 ### 9.6 Android: resultados en el emulador (no en un teléfono)
 
 Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y **no tiene OpenCL**. Estas cifras muestran que la app y su medición funcionan, **no** el rendimiento de un teléfono.
 
+*Tabla 8. Resultados en el **EMULADOR** (no en un teléfono).*
+
 | Medición | Valor | Fuente |
 |---|---|---|
 | OpenCL | `haveOpenCL()=0`: «no disponible». Interruptor desactivado y fallback a CPU con salida idéntica (diferencia 0) | `resultados/etapa4/emulador/logcat_estelas.txt` |
-| Benchmark de la app, 640×480, CPU | 18,28 ms (p95 35,33) | `resultados/etapa4/emulador/benchmark_20261121_151739/` |
-| Benchmark de la app, 1280×720, CPU | 58,87 ms (p95 71,13) | Ídem |
-| En vivo, vista Estelas, 640×480 | 23,6 FPS en pantalla; nativo 26,4 ms; JNI 26,5 ms; extremo a extremo 41,5 ms; RAM 266 MB | `resultados/etapa4/emulador/registro_20261121_151525.csv` |
-| En vivo con la app 1.1-etapa5, vista Estelas, 640×480 (149 s, medianas) | 21,9 FPS en pantalla; nativo 28,0 ms; extremo a extremo 44,2 ms; RAM 240 MB; **CPU del proceso 120 % de un núcleo = 30 % de los 4 vCPU** | `resultados/etapa5/emulador/registro_20261121_165730.csv`, `grafica_registro_cpu_emulador.png`, `01_estelas_cpu.png` |
+| Benchmark de la app, 640×480, CPU | 18,28 ms (p95 35,34) | `resultados/etapa4/emulador/benchmark_20261121_151739/` |
+| Benchmark de la app, 1280×720, CPU | 58,98 ms (p95 71,13) | Ídem |
+| En vivo con la app 1.0, vista Estelas, 640×480 (medianas) | 23,6 FPS en pantalla; nativo 26,4 ms; JNI 26,5 ms; extremo a extremo 41,5 ms; RAM 266 MB | `resultados/etapa4/emulador/registro_20261121_151525.csv` |
+| En vivo con la app 1.1-etapa5, vista Estelas, 640×480 (medianas de 149 s, sin los 3 primeros de arranque) | 21,9 FPS en pantalla; nativo 28,0 ms; JNI 28,0 ms; extremo a extremo 44,2 ms; RAM 240 MB; **CPU del proceso 120 % de un núcleo = 30 % de los 4 vCPU** | `resultados/etapa5/emulador/registro_20261121_165730.csv`, `grafica_registro_cpu_emulador.png`, `01_estelas_cpu.png` |
 | Peso del kernel en la app | Con g ≈ 3,1 aparecen trazos de bordes más débiles y ecos más marcados. En la prueba instrumentada, la tinta media sube de 4,30 a 4,93 con g = 3 | `resultados/etapa5/emulador/03_control_peso_dog_30.png`, `logcat_pruebas.txt` |
 | Teléfono físico: CPU, OpenCL, temperatura | **[PENDIENTE: teléfono]** | — |
 
 **Lectura:**
-- el cruce JNI cuesta ~0,1 ms;
-- ~15 ms del camino extremo a extremo se van en la conversión YUV → RGBA, el giro, la copia al `Bitmap` y el dibujo en Java;
+- el cruce JNI cuesta menos de 0,1 ms (diferencia entre las medianas de JNI y del código nativo);
+- unos 15 ms del camino extremo a extremo quedan fuera del código nativo medido: la conversión YUV → RGBA de la cámara, la copia al `Bitmap` y el dibujo en Java (no se midieron por separado);
 - el emulador no simula calor.
 
 ![App Android en el emulador](../../resultados/etapa4/emulador/03_etapas.png)
 
-*Figura 11. App en el emulador: las 9 etapas del boceto.*
+*Figura 12. **EMULADOR** (Android 16 x86_64, sin OpenCL, cámara virtual): vista «Etapas» con los 9 pasos del boceto. No es una captura de un teléfono. Fuente: `resultados/etapa4/emulador/03_etapas.png`.*
+
+![Registro de la app en el emulador](../../resultados/etapa5/emulador/grafica_registro_cpu_emulador.png)
+
+*Figura 13. **EMULADOR**: FPS en pantalla, ms por fotograma (nativo y extremo a extremo), estado térmico y % de CPU del proceso durante los 155 s del registro de la app 1.1-etapa5; la tabla 8 descarta los 3 primeros segundos. Fuente: `resultados/etapa5/emulador/registro_20261121_165730.csv`, gráfica de `docs/graficas_etapa4.py`.*
 
 ### 9.7 Pruebas automatizadas
+
+*Tabla 9. Pruebas automatizadas. En la Etapa 6 se repitieron las de escritorio con OpenCV 4.14 (compilación limpia en la nueva ruta del proyecto: 45/45, sin avisos) y las 11 instrumentadas; OpenCV 5.0 y ASan son de la Etapa 5.*
 
 | Conjunto | Resultado |
 |---|---|
@@ -438,15 +448,17 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 ## 10. Discusión
 
 1. **La CPU de referencia importa.** El bilateral de IPP usa un solo hilo hasta 720p: la CPU «por defecto» es más lenta que sin IPP. Comparar contra ella inflaría el speedup (hasta 86×). Por eso se reporta contra la más rápida.
-2. **Las transferencias limitan el speedup.** A 720p, subir y bajar cuesta 1,07 de 2,99 ms. Por la ley de Amdahl, contra la CPU sin IPP el speedup no podría pasar de ~24× aunque el núcleo fuera instantáneo.
+2. **Las transferencias limitan el speedup.** A 720p, subir y bajar cuesta 1,07 de 2,99 ms. Con un razonamiento tipo Amdahl (las transferencias no se aceleran), contra la CPU sin IPP el speedup no podría pasar de ~24× aunque el núcleo fuera instantáneo.
 3. **La GPU necesita carga sostenida.** Con 30 FPS, entre fotogramas la GPU se queda ociosa y baja de energía: OpenCL ≈ CPU. Con fotogramas seguidos se mantiene en P0. La demostración debe hacerse con la NVIDIA dibujando (PRIME).
 4. **Fallbacks:** la mediana > 5 no tiene versión OpenCL en OpenCV 4.14 y vuelve a la CPU (1,3×). En móviles, `filter2D` con kernels grandes podría caer a la CPU según el tamaño de grupo de trabajo de la GPU. El perfil por etapa del benchmark de la app lo revelará en el teléfono.
-5. **Escritorio frente a móvil:**
+5. **Escritorio frente a móvil** (características generales de cada plataforma, no mediciones):
+
+   *Tabla 10. Escritorio frente a móvil.*
 
    | | Escritorio | Móvil |
    |---|---|---|
    | GPU y memoria | Discreta, con VRAM propia y PCIe | Integrada, con memoria compartida |
-   | Runtime OpenCL | Siempre presente | Opcional, depende del fabricante; desde Android 12 hay que declararlo |
+   | Runtime OpenCL | Presente en este equipo (driver NVIDIA) | Opcional, depende del fabricante; desde Android 12 hay que declararlo |
    | Calor | Ventiladores | Estrangulamiento térmico sin ventilador |
 
    Por eso la app mide la temperatura y no supone que hay OpenCL.
@@ -454,6 +466,7 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 ## 11. Limitaciones
 
 - **Sin teléfono físico todavía.**
+  - El APK arm64-v8a está compilado, pero nunca se instaló en un dispositivo real.
   - No hay mediciones de un SoC real, ni de OpenCL móvil, ni de calor **[PENDIENTE: teléfono]**.
   - El emulador valida la app y el fallback sin OpenCL.
   - El camino con OpenCL de la capa nativa está validado en el escritorio (T42).
@@ -467,7 +480,7 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 1. **El efecto propio cumple los requisitos de la guía.** Es un boceto con un kernel DoG justificado (suma cero, aproxima el LoG, tamaño y peso controlables), cuatro filtros de clase y manipulación de píxeles, más un eco temporal ponderado.
 2. **La T-API permite una sola implementación** para CPU y GPU con salida equivalente. Con OpenCL en la RTX 3060, el pipeline completo es 6,7× a 14,0× más rápido que la mejor CPU, transferencias incluidas, y la ventaja crece con la carga.
 3. **Los speedups dependen de las condiciones.** Las transferencias, los estados de energía de la GPU y la elección de la CPU de referencia cambian el speedup de 1,0× a 14×. Medir bien exige `ocl::finish()`, calentamiento y reportar las condiciones.
-4. **La visualización 3D cumple el modelo geométrico.** VTK texturiza el video en tiempo real sobre un plano y un prisma, y la proyección pinhole coincide con el render a menos de 2,5 px. En portátiles Optimus, PRIME es decisivo (25 → 72 FPS).
+4. **La visualización 3D cumple el modelo geométrico.** VTK texturiza el video en tiempo real sobre un plano y un prisma, y la proyección pinhole coincide con el render a menos de 2,5 px. En este portátil con Optimus, dibujar con la NVIDIA (PRIME) fue decisivo: de 25 a 72 FPS de presentación.
 5. **El mismo núcleo C++ corre en Android por JNI.** Se verificó en un emulador; falta la validación en un teléfono con OpenCL.
 
 ## 13. Trabajo futuro
@@ -477,8 +490,10 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 
 ## 14. Declaración de uso de inteligencia artificial
 
-- **Herramienta:** se usó **Claude Code (Anthropic)**, un agente de programación con el modelo **Claude Opus 5.5**, en sesiones dirigidas por el estudiante durante las Etapas 1 a 5 (21 de noviembre de 2026). El trabajo de interciclo (modo siluetas, 5 de noviembre) también tuvo asistencia de IA. Su conversación está respaldada en `INTERCICLO/RESPALDO-CHAT-2026-11-05/`, fuera de git por contener datos personales. **[COMPLETAR: otras herramientas usadas por el estudiante, por ejemplo para resumir el material del curso]**
-- **Qué recibió asistencia:** prácticamente todo el código C++ y Java, los archivos CMake y Gradle, las pruebas automáticas, los scripts de gráficas y la documentación técnica. Cada commit de etapa lo declara con `Co-Authored-By: Claude` en el historial de git, que sirve como cita del código generado:
+- **Herramienta:** se usó **Claude Code (Anthropic)**, un agente de programación con el modelo **Claude Opus 5.5**, en sesiones dirigidas por el estudiante durante las Etapas 1 a 6 (21 de noviembre de 2026). El trabajo de interciclo (modo siluetas, 5 de noviembre) también tuvo asistencia de IA. Su conversación está respaldada en `INTERCICLO/RESPALDO-CHAT-2026-11-05/`, fuera de git por contener datos personales. **[COMPLETAR: otras herramientas usadas por el estudiante, por ejemplo para resumir el material del curso]**
+- **Qué recibió asistencia:** prácticamente todo el código C++ y Java, los archivos CMake y Gradle, las pruebas automáticas, los scripts de gráficas y la documentación técnica. También la redacción de este informe, la búsqueda y verificación de las referencias, el guion y el storyboard del video, la página Web 2.0, la guía de demostración, el banco de preguntas y el simulacro de sustentación. Cada commit de etapa lo declara con `Co-Authored-By: Claude` en el historial de git, que sirve como cita del código generado:
+
+  *Tabla 11. Commits de cada etapa.*
 
   | Etapa | Commit |
   |---|---|
@@ -486,6 +501,8 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
   | 2 | `58618c3` |
   | 3 | `2a6dae2` |
   | 4 | `0b632af` |
+  | 5 | `31520c8` |
+  | 6 | **[PENDIENTE: commit tras la revisión del estudiante]** |
 - **Qué se validó con pruebas:**
   - 45 pruebas de escritorio con OpenCV 4.14 y 5.0;
   - ASan + UBSan;
@@ -495,7 +512,7 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 
   Ninguna cifra de este informe sale de la IA sin una ejecución que la respalde. Los resultados de un teléfono físico **no existen todavía** y no se presentan.
 - **Aportes y decisiones del estudiante que constan en las sesiones:**
-  - la idea del efecto y la referencia (Fernanfloo, *Take on Me*);
+  - la idea del eco temporal, inspirada en el video de Fernanfloo (la referencia *Take on Me* es de la guía [18]);
   - las restricciones de trabajo: no inventar resultados, no modificar el código del docente, no actualizar drivers, CUDA ni OpenCV;
   - la aprobación de cada etapa tras revisar sus resultados;
   - la elección de herramientas (Android Studio, SDK y emulador) y la autorización de cada instalación;
@@ -503,13 +520,13 @@ Emulador de Android 16 x86_64. Corre sobre la CPU del portátil (KVM, 4 vCPU) y 
 
   **[COMPLETAR por el estudiante: qué partes revisó línea por línea, qué ejecutó personalmente, qué modificó o rechazó.]**
 - **Prompts:** el anexo C resume las instrucciones de cada etapa. Las transcripciones completas se guardan localmente y pueden entregarse al docente si las solicita.
-- **Responsabilidad:** el estudiante declara que comprende la lógica matemática y el funcionamiento del código presentado, y que lo sustentará en la defensa oral. Para eso preparó el banco de preguntas de `docs/entrega/BANCO_PREGUNTAS_SUSTENTACION.md`.
+- **Responsabilidad [POR CONFIRMAR por el estudiante]:** el estudiante declara que comprende la lógica matemática y el funcionamiento del código presentado, y que lo sustentará en la defensa oral. El banco de preguntas (`docs/entrega/BANCO_PREGUNTAS_SUSTENTACION.md`) y el simulacro (`docs/entrega/SIMULACRO_SUSTENTACION.md`) los redactó la herramienta de IA a partir del código; el estudiante los usa para prepararse.
 
 ## Referencias
 
-Formato IEEE. Cada DOI se comprobó en Crossref y cada URL respondió el 21 de noviembre de 2026.
+Formato IEEE. Cada DOI se comprobó en Crossref y cada URL respondió el 21 de noviembre de 2026; el detalle está en `ENTREGA_PARTE_I/bibliografia/VERIFICACION_REFERENCIAS.md` y el BibTeX en `ENTREGA_PARTE_I/bibliografia/referencias.bib`.
 
-[1] C. Tomasi and R. Manduchi, "Bilateral filtering for gray and color images," in *Proc. 6th Int. Conf. Computer Vision (ICCV)*, 1998, pp. 839–846, doi: 10.1109/ICCV.1998.710815.
+[1] C. Tomasi and R. Manduchi, "Bilateral filtering for gray and color images," in *Proc. 6th Int. Conf. Computer Vision (ICCV)*, Bombay, India, 1998, pp. 839–846, doi: 10.1109/ICCV.1998.710815.
 
 [2] D. Marr and E. Hildreth, "Theory of edge detection," *Proc. R. Soc. Lond. B*, vol. 207, no. 1167, pp. 187–217, 1980, doi: 10.1098/rspb.1980.0020.
 
@@ -525,7 +542,7 @@ Formato IEEE. Cada DOI se comprobó en Crossref y cada URL respondió el 21 de n
 
 [8] S. M. Pizer et al., "Adaptive histogram equalization and its variations," *Computer Vision, Graphics, and Image Processing*, vol. 39, no. 3, pp. 355–368, 1987, doi: 10.1016/S0734-189X(87)80186-X.
 
-[9] K. Zuiderveld, "Contrast limited adaptive histogram equalization," in *Graphics Gems IV*, Academic Press, 1994, pp. 474–485, doi: 10.1016/B978-0-12-336156-1.50061-6.
+[9] K. Zuiderveld, "Contrast limited adaptive histogram equalization," in *Graphics Gems IV*, P. S. Heckbert, Ed. Academic Press, 1994, pp. 474–485, doi: 10.1016/B978-0-12-336156-1.50061-6.
 
 [10] T. Huang, G. Yang, and G. Tang, "A fast two-dimensional median filtering algorithm," *IEEE Trans. Acoustics, Speech, and Signal Processing*, vol. 27, no. 1, pp. 13–18, 1979, doi: 10.1109/TASSP.1979.1163188.
 
@@ -541,17 +558,18 @@ Formato IEEE. Cada DOI se comprobó en Crossref y cada URL respondió el 21 de n
 
 [16] Android Developers, "JNI tips." [Online]. Available: https://developer.android.com/training/articles/perf-jni
 
-[17] Android Developers, "&lt;uses-native-library&gt;." [Online]. Available: https://developer.android.com/guide/topics/manifest/uses-native-library-element
+[17] Android Developers, "`<uses-native-library>`." [Online]. Available: https://developer.android.com/guide/topics/manifest/uses-native-library-element
 
-[18] V. Robles Bykbaev, "Guía de Proyecto Integrador: Aceleración Multiplataforma (OpenCL/VTK) y Sistema Distribuido de Traducción de Lengua de Señas," Universidad Politécnica Salesiana, documento de la asignatura, 2026.
+[18] V. Robles Bykbaev, "Formato de guía de proyecto integrador. Proyecto Integrador Final - Aceleración Multiplataforma (OpenCL/VTK) y Sistema Distribuido de Traducción de Lengua de Señas mediante Descriptores Morfológicos y Machine Learning," práctica 2-2, Visión Artificial, Carrera de Computación, Universidad Politécnica Salesiana, período octubre 2026 – febrero 2027.
 
-[19] V. Robles Bykbaev, "Tutorial OpenCL Parallel Computing con OpenCV v1.0" (OpenCV 4.14, OpenCL, VTK y Android/JNI), material de la asignatura, 2026.
+[19] V. Robles Bykbaev (autor indicado como «vlarobbyk»), "Visión por computador en Android con OpenCV y OpenCL: guía práctica de desarrollo con C++ y Python," versión 1.1, material de la asignatura Visión Artificial, Universidad Politécnica Salesiana, 3 de octubre de 2026. Distribuido como `Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf`.
 
 **Nota de uso:**
 - las referencias [1] a [3] y [8] a [11] sustentan el diseño del efecto;
-- [4], [5], [13] y [14], la T-API y OpenCL;
+- [4], [13] y [14], la T-API y OpenCL; [5], OpenCV en tiempo real;
 - [6], [7], [12] y [15], VTK y la geometría;
-- [16] y [17], Android.
+- [16], [17] y [19], Android;
+- [18], los requisitos del proyecto.
 
 ## Anexo A. Reproducción
 
@@ -560,7 +578,7 @@ cmake -S . -B build && cmake --build build -j8 && (cd build && ctest)       # 45
 ./build/vision.bin VIDEO --opencl                                             # app (VIDEO o índice de cámara)
 __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia ./build/vision.bin VIDEO --opencl   # con la NVIDIA
 ./build/vision.bin VIDEO --benchmark resultados/etapa2/benchmark             # benchmark (~10 min)
-cd android && JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug connectedDebugAndroidTest
+cd android && ./gradlew assembleDebug connectedDebugAndroidTest   # JDK 17+; sdk.dir y opencv.dir en android/local.properties
 ```
 
 ## Anexo B. Documentos técnicos de respaldo
@@ -572,10 +590,14 @@ cd android && JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebu
 - `docs/PRUEBAS.md`: entorno, comandos y resultados.
 - `docs/CORRESPONDENCIA_CLASE.md`: qué viene de los ejemplos de clase y qué es extensión.
 - `docs/AUDITORIA_INTEGRADOR_COMPLETO.md`: control de requisitos.
+- `docs/entrega/REVISION_FINAL_PARTE_I.md`: revisión final de la Etapa 6 y pendientes.
+- `ENTREGA_PARTE_I/README.md`: paquete de entrega, generado con `docs/preparar_paquete_parte1.py`.
 
 ## Anexo C. Instrucciones (prompts) del estudiante por etapa
 
 Resumen fiel de las instrucciones dadas a la herramienta de IA. Las transcripciones completas se conservan localmente.
+
+*Tabla 12. Instrucciones principales del estudiante por etapa.*
 
 | Fecha | Etapa | Instrucción principal del estudiante |
 |---|---|---|
@@ -587,3 +609,4 @@ Resumen fiel de las instrucciones dadas a la herramienta de IA. Las transcripcio
 | 21 nov 2026 | Etapa 4 | App Android nativa con JNI que reutilice `EcoBoceto`; «no quiero… una recreación del algoritmo en Java/Kotlin»; «no inventes mediciones de un teléfono que todavía no se haya conectado» |
 | 21 nov 2026 | Auditoría integral | Matriz de cumplimiento de la guía, análisis de la Parte II y plan de entrega |
 | 21 nov 2026 | Etapa 5 | Tres mejoras pequeñas (CPU en Android, peso del kernel DoG, APK arm64), informe, Web 2.0, guion del video en inglés, guía de demostración y banco de preguntas |
+| 21 nov 2026 | Etapa 6 | Control de calidad final: auditoría del informe y de las 19 referencias, paquete de entrega, Web 2.0, storyboard, simulacro y riesgos; «No declares verificado lo que no se ha probado físicamente» |

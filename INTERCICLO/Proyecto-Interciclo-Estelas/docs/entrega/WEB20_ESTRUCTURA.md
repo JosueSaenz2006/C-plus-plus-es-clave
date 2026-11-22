@@ -64,3 +64,28 @@ Las capacidades de la tabla son las que publica cada plataforma. Hay que comprob
 - [ ] El video-blog está publicado (por ejemplo, como «no listado») y probado desde una sesión sin iniciar.
 - [ ] Los enlaces a resultados y código funcionan. El repositorio es privado: decidir si se da acceso o se sube un paquete.
 - [ ] Las fórmulas y el diagrama se ven bien en la plataforma (en Google Sites, como imágenes).
+
+## Contenido definitivo por página (Etapa 6, sin publicar)
+
+**Plataforma recomendada, pendiente de que el docente la acepte:**
+- **Notion:** ecuaciones KaTeX, bloques de código, tablas, imágenes, video incrustado y archivos descargables; la publicación web la controla el estudiante.
+- **Alternativa más fiel al Markdown:** GitHub Pages con MkDocs, pero exige un repositorio público.
+- **Google Sites:** no tiene ecuaciones ni bloques de código nativos.
+- Ninguna dibuja Mermaid: se usa la figura 1 en PNG.
+
+| Página | Secciones del informe | Figuras y tablas | Video |
+|---|---|---|---|
+| 1. Inicio | Resumen, Abstract, §1–§3 | Figura 4 | `etapa1_demo_eco.mp4` |
+| 2. Diseño del efecto | §4 y §7 | Figuras 2–5; tablas 2 y 3 | — |
+| 3. Arquitectura e implementación | §5, §6, §8.1 y §8.2 | Figura 1; tablas 1 y 4 | — |
+| 4. Benchmark CPU frente a OpenCL | §9.1–§9.4 y §10 (puntos 1–4) | Figuras 7–10; tablas 5 y 6 | Toma 4 del storyboard |
+| 5. Visualización 3D | §8.3 y §9.5 | Figuras 6 y 11; tabla 7 | `vista3d_prisma_pantalla.mp4` |
+| 6. Android | §8.4 y §9.6 | Figuras 12 y 13 con el rótulo **EMULADOR**; tabla 8 | Toma 6 (teléfono pendiente) |
+| 7. Video-blog en inglés | — | — | **Pendiente de grabar** |
+| 8. Pruebas, limitaciones y conclusiones | §9.7, §10 (punto 5) y §11–§13 | Tablas 9 y 10 | — |
+| 9. Referencias y uso de IA | §14, referencias y anexos | Tablas 11 y 12 | — |
+
+**Al importar:**
+- revisar a mano las ecuaciones y los pies de figura;
+- subir las imágenes desde `ENTREGA_PARTE_I/figuras/`;
+- no compartir el enlace público sin autorización.

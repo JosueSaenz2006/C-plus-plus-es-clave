@@ -1,0 +1,34 @@
+## CPU (Mat, IPP: OpenCV por defecto)
+Entrada: vídeo <fuentes de OpenCV>/samples/data/vtest.avi (768x576, 10 fps)
+Modo eco: 5 capas cada 2 fotogramas, boceto activado.
+Pipeline: CPU (Mat)
+Fotogramas procesados: 795
+Rendimiento CPU (Mat, IPP), mediana de 765 fotogramas: subida 0.00 + núcleo 32.02 + bajada 0.00 = 32.02 ms (31.2 FPS del pipeline)
+Memoria: RAM pico (VmHWM) 104.1 MB | VRAM del proceso 0 MB
+
+## CPU (Mat, sin IPP: OPENCV_IPP=disabled)
+Entrada: vídeo <fuentes de OpenCV>/samples/data/vtest.avi (768x576, 10 fps)
+Modo eco: 5 capas cada 2 fotogramas, boceto activado.
+Pipeline: CPU (Mat)
+Fotogramas procesados: 795
+Rendimiento CPU (Mat, sin IPP), mediana de 765 fotogramas: subida 0.00 + núcleo 13.86 + bajada 0.00 = 13.86 ms (72.2 FPS del pipeline)
+Memoria: RAM pico (VmHWM) 103.5 MB | VRAM del proceso 0 MB
+
+## OpenCL (UMat)
+Entrada: vídeo <fuentes de OpenCV>/samples/data/vtest.avi (768x576, 10 fps)
+Modo eco: 5 capas cada 2 fotogramas, boceto activado.
+Pipeline: OpenCL (UMat)
+OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB
+Fotogramas procesados: 795
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.29 + núcleo 1.34 + bajada 0.27 = 1.92 ms (520.7 FPS del pipeline)
+Memoria: RAM pico (VmHWM) 272.3 MB | VRAM del proceso 146 MB
+
+## UMat sin dispositivo OpenCL (OPENCV_OPENCL_DEVICE=disabled)
+Entrada: vídeo <fuentes de OpenCV>/samples/data/vtest.avi (768x576, 10 fps)
+Modo eco: 5 capas cada 2 fotogramas, boceto activado.
+Pipeline: OpenCL (UMat)
+OpenCL: no disponible (no hay un dispositivo OpenCL utilizable, o se desactivó con OPENCV_OPENCL_DEVICE=disabled)
+AVISO: sin OpenCL, el pipeline UMat lo ejecuta la CPU (la T-API usa las funciones de CPU).
+Fotogramas procesados: 795
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.06 + núcleo 32.81 + bajada 0.08 = 32.96 ms (30.3 FPS del pipeline)
+Memoria: RAM pico (VmHWM) 135.8 MB | VRAM del proceso 0 MB

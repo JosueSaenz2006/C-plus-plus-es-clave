@@ -146,12 +146,12 @@ Memoria: RAM pico (VmHWM) 393.2 MB | VRAM del proceso 146 MB
 Código: 0
 
 ## Captura real en pantalla: VTK prisma, OpenCL, exporta la ventana
-Entorno: - | Argumentos: --sin-pausa --opencl --objeto prisma --giro 30 --salida-3d /tmp/claude-1000/-home-josue-Escritorio-Escritorio-UNIVERSIDAD-VISION/daf3fe3f-5eae-4423-86a8-de571a686aae/scratchpad/vista3d_prisma_pantalla.avi
+Entorno: - | Argumentos: --sin-pausa --opencl --objeto prisma --giro 30 --salida-3d <carpeta temporal>/vista3d_prisma_pantalla.avi
 Pipeline: OpenCL (UMat)
 OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB
 Vista 3D: ventana VTK, prisma, VTK 9.7.1
 Fotogramas procesados: 150
-Vista 3D exportada: /tmp/claude-1000/-home-josue-Escritorio-Escritorio-UNIVERSIDAD-VISION/daf3fe3f-5eae-4423-86a8-de571a686aae/scratchpad/vista3d_prisma_pantalla.avi
+Vista 3D exportada: <carpeta temporal>/vista3d_prisma_pantalla.avi
 Rendimiento OpenCL (UMat), mediana de 120 fotogramas: subida 2.02 + núcleo 9.17 + bajada 1.65 = 12.86 ms (77.7 FPS del pipeline)
 Primer fotograma: 10.1 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)
 Vista 3D (prisma): escena (textura nueva) 0.76 ms | presentación (render + intercambio de búferes + 1 ms de eventos) 18.34 ms

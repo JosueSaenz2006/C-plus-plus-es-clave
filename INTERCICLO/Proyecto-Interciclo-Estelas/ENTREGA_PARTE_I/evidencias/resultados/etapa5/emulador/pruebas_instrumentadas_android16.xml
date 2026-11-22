@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="11" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-21T22:03:56" hostname="localhost">
+  <testsuite name="ups.giiata.estelas.CicloDeVidaTest" tests="2" failures="0" errors="0" skipped="0" time="14.724" timestamp="2026-11-21T22:03:56" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="porcentajeDeCpuDeUnNucleoYDelTotal" classname="ups.giiata.estelas.CicloDeVidaTest" time="0.001" />
+    <testcase name="pausaReanudaGiraRecreaYCierra" classname="ups.giiata.estelas.CicloDeVidaTest" time="14.723" />
+  </testsuite>
+  <testsuite name="ups.giiata.estelas.ProcesadorTest" tests="9" failures="0" errors="0" skipped="0" time="6.031" timestamp="2026-11-21T22:03:56" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="normalizaParametrosFueraDeRango" classname="ups.giiata.estelas.ProcesadorTest" time="0.073" />
+    <testcase name="crearYLiberar" classname="ups.giiata.estelas.ProcesadorTest" time="0.005" />
+    <testcase name="openCLSiHayDispositivoYCpuSiNo" classname="ups.giiata.estelas.ProcesadorTest" time="0.434" />
+    <testcase name="conservaElHistorialTemporal" classname="ups.giiata.estelas.ProcesadorTest" time="0.002" />
+    <testcase name="benchmarkConFotogramasYSinEllos" classname="ups.giiata.estelas.ProcesadorTest" time="5.459" />
+    <testcase name="modoSiluetasCalibraYProcesa" classname="ups.giiata.estelas.ProcesadorTest" time="0.009" />
+    <testcase name="rechazaEntradasInvalidasSinCerrarLaApp" classname="ups.giiata.estelas.ProcesadorTest" time="0.008" />
+    <testcase name="devuelveRgbaDelMismoTamanoYVistaOriginalExacta" classname="ups.giiata.estelas.ProcesadorTest" time="0.030" />
+    <testcase name="pesoDelKernelDoGOscureceElTrazo" classname="ups.giiata.estelas.ProcesadorTest" time="0.011" />
+  </testsuite>
+</testsuites>

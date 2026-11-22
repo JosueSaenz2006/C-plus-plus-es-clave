@@ -1,0 +1,19 @@
+## Cachés llenas (OpenCV y driver de NVIDIA)
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.30 + núcleo 1.43 + bajada 0.28 = 2.03 ms (493.1 FPS del pipeline)
+Primer fotograma: 6.9 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)
+
+## Caché de OpenCV vacía (OPENCV_OPENCL_CACHE_DIR nuevo), driver con caché — repetición 1
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.31 + núcleo 1.42 + bajada 0.28 = 2.02 ms (494.0 FPS del pipeline)
+Primer fotograma: 21.4 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)
+
+## Las dos cachés vacías (OPENCV_OPENCL_CACHE_DIR nuevo y CUDA_CACHE_DISABLE=1) — repetición 1
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.29 + núcleo 1.41 + bajada 0.29 = 2.00 ms (501.0 FPS del pipeline)
+Primer fotograma: 873.8 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)
+
+## Caché de OpenCV vacía (OPENCV_OPENCL_CACHE_DIR nuevo), driver con caché — repetición 2
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.30 + núcleo 1.40 + bajada 0.28 = 1.99 ms (502.8 FPS del pipeline)
+Primer fotograma: 19.4 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)
+
+## Las dos cachés vacías (OPENCV_OPENCL_CACHE_DIR nuevo y CUDA_CACHE_DISABLE=1) — repetición 2
+Rendimiento OpenCL (UMat), mediana de 765 fotogramas: subida 0.31 + núcleo 1.52 + bajada 0.28 = 2.14 ms (467.8 FPS del pipeline)
+Primer fotograma: 923.9 ms (incluye compilar o cargar los kernels OpenCL y reservar memoria)

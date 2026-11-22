@@ -1,7 +1,7 @@
 # docs/graficas_etapa2.py
 # Gráficas de la Etapa 2 a partir de las mediciones guardadas en resultados/etapa2/ (no calcula ni inventa datos).
 # Uso, desde la carpeta del proyecto (necesita matplotlib):
-#   /home/josue/vision-computador/python/.venv/bin/python docs/graficas_etapa2.py
+#   python3 docs/graficas_etapa2.py   # Python 3 con matplotlib
 import csv
 import re
 from pathlib import Path

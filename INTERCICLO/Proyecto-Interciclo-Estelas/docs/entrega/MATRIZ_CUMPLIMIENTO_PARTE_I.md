@@ -1,5 +1,6 @@
 # Matriz final de cumplimiento: Parte I
 
+> **Estado vigente (Etapa 6):** [REVISION_FINAL_PARTE_I.md](REVISION_FINAL_PARTE_I.md), secciones 1 y 4.
 > Índice: [README.md](README.md) · Documento de control: [AUDITORIA_INTEGRADOR_COMPLETO.md](../AUDITORIA_INTEGRADOR_COMPLETO.md) · Pendientes: [PENDIENTES.md](PENDIENTES.md)
 
 Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-etapa5-entrega-parte1`. La fuente es la guía vigente del docente (`Guia-Proyecto-Integrador-Visión-Artificial-G9_.pdf`).

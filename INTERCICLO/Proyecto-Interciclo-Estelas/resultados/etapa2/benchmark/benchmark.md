@@ -5,7 +5,7 @@ Generado por `vision.bin --benchmark`. Todos los valores son mediciones de esta 
 - OpenCV 4.14.0; CPU con 8 hilos (TBB (ver 2023.1 interface 12190))
 - OpenCL: NVIDIA GeForce RTX 3060 Laptop GPU | OpenCL 3.0 CUDA | driver 620.70.06 | 30 unidades de cómputo | 5825 MB
 - Activar OpenCL (runtime, contexto, cola): 274.1 ms; RAM del proceso 127.3 -> 321.5 MB; VRAM del proceso 112 MB
-- Entrada: `/home/josue/vision-computador/librerias/src/opencv/samples/data/vtest.avi`. Fotogramas: 40 distintos, cargados en RAM antes de medir (768x576, reescalados a cada resolución). Los tres pipelines reciben los mismos fotogramas y parámetros.
+- Entrada: `<fuentes de OpenCV>/samples/data/vtest.avi`. Fotogramas: 40 distintos, cargados en RAM antes de medir (768x576, reescalados a cada resolución). Los tres pipelines reciben los mismos fotogramas y parámetros.
 - Por configuración y pipeline: calentamiento de max(30 fotogramas, capacidad del búfer, 1 s), 100 fotogramas medidos, 20 para el perfil y 30 para la equivalencia.
 - Tiempos en ms por fotograma (mediana). CPU total = procesar(). OpenCL total = subida + núcleo + bajada, cada parte cerrada con `cv::ocl::finish()`.
 - S núcleo = T_CPU / T_núcleo,OpenCL y S total = T_CPU / (T_subida + T_núcleo + T_bajada), con T_CPU = la CPU más rápida de las dos (con o sin IPP). FPS = 1000 / media del tiempo total.

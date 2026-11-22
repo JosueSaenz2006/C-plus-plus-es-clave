@@ -219,7 +219,7 @@ Procesos separados sobre los 795 fotogramas de `vtest.avi`, 768×576 ([`app_cpu_
 
 ![Memoria por modo](../resultados/etapa2/grafica_memoria_por_modo.png)
 
-- **RAM extra del modo OpenCL:** unos 168 MB, que son el runtime de NVIDIA (bibliotecas y memoria de transferencia del driver), no imágenes. Las imágenes del pipeline (búfer de 5 capas, etapas y acumulador en flotante) pasan a la VRAM.
+- **RAM extra del modo OpenCL:** unos 168 MB. Activar OpenCL (runtime, contexto y cola) ya sube la RAM de 127,3 a 321,5 MB antes de procesar un fotograma, así que el aumento viene de inicializar OpenCL y no de las imágenes; no se midió su reparto dentro del driver. Las imágenes del pipeline (búfer de 5 capas, etapas y acumulador en flotante) pasan a la VRAM.
 - **De los 146 MB de VRAM,** 112 son solo del contexto OpenCL (medido al activarlo en el benchmark).
 - **En modo CPU el proceso no toca la GPU:** OpenCL se activa solo al elegirlo.
 - **Estabilidad (T30):** con un búfer de 81 fotogramas durante 400 iteraciones, la RAM (397,1 → 397,1 MB) y la VRAM (208 → 208 MB) no crecen.
