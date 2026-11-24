@@ -1,18 +1,20 @@
 # Declaración de uso de inteligencia artificial
 
 - **Herramienta:** se usó **Claude Code (Anthropic)**, un agente de programación con el modelo **Claude Opus 5.5**, en sesiones dirigidas por el estudiante durante las Etapas 1 a 6 (21 de noviembre de 2026). El trabajo de interciclo (modo siluetas, 5 de noviembre) también tuvo asistencia de IA. Su conversación está respaldada en `INTERCICLO/RESPALDO-CHAT-2026-11-05/`, fuera de git por contener datos personales. **[COMPLETAR: otras herramientas usadas por el estudiante, por ejemplo para resumir el material del curso]**
-- **Qué recibió asistencia:** prácticamente todo el código C++ y Java, los archivos CMake y Gradle, las pruebas automáticas, los scripts de gráficas y la documentación técnica. También la redacción de este informe, la búsqueda y verificación de las referencias, el guion y el storyboard del video, la página Web 2.0, la guía de demostración, el banco de preguntas y el simulacro de sustentación. Cada commit de etapa lo declara con `Co-Authored-By: Claude` en el historial de git, que sirve como cita del código generado:
+- **Qué recibió asistencia:** prácticamente todo el código C++ y Java, los archivos CMake y Gradle, las pruebas automáticas, los scripts de gráficas y la documentación técnica. También la redacción de este informe, la búsqueda y verificación de las referencias, el guion y el storyboard del video, la página Web 2.0, la guía de demostración, el banco de preguntas y el simulacro de sustentación. La asistencia queda declarada en esta sección, en el anexo C y en `DECLARACION_USO_IA.md`. Los commits de cada etapa son:
 
   *Tabla 11. Commits de cada etapa.*
 
   | Etapa | Commit |
   |---|---|
-  | 1 | `6e5811d` |
-  | 2 | `58618c3` |
-  | 3 | `2a6dae2` |
-  | 4 | `0b632af` |
-  | 5 | `31520c8` |
-  | 6 | **[PENDIENTE: commit tras la revisión del estudiante]** |
+  | 1 | `7d52b3e` |
+  | 2 | `89326a3` |
+  | 3 | `40d8008` |
+  | 4 | `4ea4a13` |
+  | 5 | `e846040` |
+  | 6 | `29eef56` |
+  | Producción del video y Web 2.0 | `649b0bb` |
+  | App Eco Boceto 1.2 | `710e451` y `6891b12` |
 - **Qué se validó con pruebas:**
   - 45 pruebas de escritorio con OpenCV 4.14 y 5.0;
   - ASan + UBSan;

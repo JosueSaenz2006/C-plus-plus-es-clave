@@ -15,7 +15,7 @@ Los registros de [`resultados/`](../resultados/) (`compilacion.txt`, `ctest.txt`
 
 ## A. Etapa 5 del integrador: cierre de la Parte I (21 de noviembre de 2026)
 
-Rama `feat/integrador-etapa5-entrega-parte1`, a partir del commit `0b632af` de la Etapa 4. Tres mejoras autorizadas; el resto del algoritmo no cambió.
+Rama `feat/integrador-etapa5-entrega-parte1`, a partir del commit `4ea4a13` de la Etapa 4. Tres mejoras autorizadas; el resto del algoritmo no cambió.
 
 | Mejora | Cambio | Prueba |
 |---|---|---|
@@ -36,7 +36,7 @@ Rama `feat/integrador-etapa5-entrega-parte1`, a partir del commit `0b632af` de l
 
 ## B. Etapa 4 del integrador: app Android con JNI (21 de noviembre de 2026)
 
-Rama `feat/integrador-etapa4-android`, a partir del commit `2a6dae2` de la Etapa 3. La app, su arquitectura y sus métricas están en [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md).
+Rama `feat/integrador-etapa4-android`, a partir del commit `40d8008` de la Etapa 3. La app, su arquitectura y sus métricas están en [ETAPA4_ANDROID.md](ETAPA4_ANDROID.md).
 
 **No hubo teléfono físico conectado** (`adb devices` vacío y `lsusb` sin dispositivo Android). Lo validado en Android es en un emulador.
 
@@ -130,7 +130,7 @@ El procedimiento está en la sección 10.5 de [ETAPA4_ANDROID.md](ETAPA4_ANDROID
 
 ## C. Etapa 3 del integrador: vista 3D con VTK (21 de noviembre de 2026)
 
-Rama `feat/integrador-etapa3-vtk`, a partir del commit `58618c3` de la Etapa 2. Compilación desde cero con OpenCV 4.14 (VTK 9.7.1) y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan. El rendimiento con y sin VTK está en [ETAPA3_VTK.md](ETAPA3_VTK.md).
+Rama `feat/integrador-etapa3-vtk`, a partir del commit `89326a3` de la Etapa 2. Compilación desde cero con OpenCV 4.14 (VTK 9.7.1) y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan. El rendimiento con y sin VTK está en [ETAPA3_VTK.md](ETAPA3_VTK.md).
 
 ### C.1 Entorno
 
@@ -201,7 +201,7 @@ En rendimiento, el hallazgo principal es Optimus: sin PRIME, VTK dibuja en la In
 
 ## D. Etapa 2 del integrador: pipeline dual CPU / OpenCL (21 de noviembre de 2026)
 
-Rama `feat/integrador-etapa2-opencl-benchmark`, a partir del commit `6e5811d` de la Etapa 1. Compilación desde cero con OpenCV 4.14 y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan.
+Rama `feat/integrador-etapa2-opencl-benchmark`, a partir del commit `7d52b3e` de la Etapa 1. Compilación desde cero con OpenCV 4.14 y comprobaciones aparte con OpenCV 5.0 y con ASan + UBSan.
 
 ### D.1 Entorno
 

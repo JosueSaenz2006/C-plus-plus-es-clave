@@ -2,7 +2,7 @@
 
 > Volver al [README](../../codigo/README.md) · Etapas: [2 OpenCL](ETAPA2_OPENCL.md) · [3 VTK](ETAPA3_VTK.md) · [4 Android](ETAPA4_ANDROID.md) · [Pruebas](PRUEBAS.md) · [Fundamento](FUNDAMENTO_TECNICO.md) · [Correspondencia con la clase](CORRESPONDENCIA_CLASE.md)
 
-Visión Artificial · UPS Cuenca · Docente: Vladimir Robles Bykbaev · Período octubre 2026 – febrero 2027. Auditoría del sábado 21 de noviembre de 2026, sobre el commit `0b632af` de la rama `feat/integrador-etapa4-android`.
+Visión Artificial · UPS Cuenca · Docente: Vladimir Robles Bykbaev · Período octubre 2026 – febrero 2027. Auditoría del sábado 21 de noviembre de 2026, sobre el commit `4ea4a13` de la rama `feat/integrador-etapa4-android`.
 
 > **Actualización tras la Etapa 5** (21 de noviembre, rama `feat/integrador-etapa5-entrega-parte1`, sin commit hasta su revisión).
 > - Hechas las tres mejoras P1: % de CPU en Android, peso del kernel DoG y APK por ABI.
@@ -62,7 +62,7 @@ Hallazgos que cambian prioridades:
 | `~/Descargas/Guia-Proyecto-Integrador-Visión-Artificial-G9_.pdf` (15 páginas, autor V. Robles Bykbaev, creada el 1 de noviembre de 2026) | Requisitos y rúbricas de las Partes I y II | La versión anterior (`G9.pdf`, del 20 de octubre) tiene **el mismo contenido**: solo cambia el período del encabezado (abril–agosto 2026 a octubre 2026–febrero 2027) |
 | `~/Descargas/Contexto_Maestro_Vision_por_Computador_UPS.md` (corte del 20 de noviembre) | Fechas de AVAC, clases, material de las Unidades 3 y 4 | Documento propio del estudiante. Sus enlaces a AVAC, Drive y Colab **no se abrieron** en esta auditoría |
 | `MATERIAL DE CLASE/Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (38 páginas) | Escritorio, OpenCL, VTK y Android/JNI | Su «Parte II» (sockets y aplicaciones web) es solo un título: **no hay material local** para la comunicación Android ↔ servidor |
-| Repositorio (`0b632af`) y `resultados/` | Código, pruebas y evidencias de las Etapas 1 a 4 | Inventario en la sección 9 |
+| Repositorio (`4ea4a13`) y `resultados/` | Código, pruebas y evidencias de las Etapas 1 a 4 | Inventario en la sección 9 |
 | `C++/CODIGO VLADIMIR/` | Ejemplos 0 a 7 del docente (estructura, imágenes, video, HSV, ecualización, CLAHE con convolución, Gauss con Sobel, morfología) | Los ejemplos 8 a 11 (Canny, ruido, firma de forma, Hu) están en AVAC o Drive, **no en este equipo** |
 
 ### 2.2 Fechas

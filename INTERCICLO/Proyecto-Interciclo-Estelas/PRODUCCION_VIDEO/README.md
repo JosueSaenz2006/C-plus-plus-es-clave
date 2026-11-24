@@ -1,6 +1,6 @@
 # Producción del video-blog en inglés (Parte I)
 
-> **Rama `produccion/entregables-parte1`.** Sale del commit `4532890`; la rama de la Etapa 6 no se toca. Desde aquí no se publica ni se entrega nada.
+> **Rama `produccion/entregables-parte1`.** Sale del commit `29eef56`; la rama de la Etapa 6 no se toca. Desde aquí no se publica ni se entrega nada.
 >
 > **Fuentes de las escenas:** `ENTREGA_PARTE_I/video/STORYBOARD_EN.md` y `VIDEO_GUION_EN.md`, con sus 7 secciones.
 > - [`escenas.json`](escenas.json) las traduce a tomas con duración y rótulo.

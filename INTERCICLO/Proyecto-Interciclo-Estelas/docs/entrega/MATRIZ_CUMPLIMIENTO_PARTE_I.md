@@ -53,7 +53,7 @@ Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-
 | 13 | Diagrama de la solución, como la figura 4 | **DOCUMENTACIÓN** | Informe, figura 1 |
 | 14 | Técnicas contra el ruido de iluminación | **VERIFICADO** | CLAHE, mediana, bilateral, umbral, morfología |
 | 15 | Gráfica del efecto por manipulación de píxeles | **VERIFICADO** | Rampa del trazo, papel y suma del eco |
-| 16 | Citar el código de terceros y el generado por LLMs | **DOCUMENTACIÓN**: declaración en el informe (sección 14 y anexo C); faltan los aportes del estudiante | Commits con `Co-Authored-By` |
+| 16 | Citar el código de terceros y el generado por LLMs | **DOCUMENTACIÓN**: declaración en el informe (sección 14 y anexo C); faltan los aportes del estudiante | `DECLARACION_USO_IA.md` |
 | 17 | Funcionando en vivo en la semana de revisión del interciclo | **DOCUMENTACIÓN** (guía lista); **TELÉFONO** y cámara pendientes; fecha sin confirmar | [GUIA_DEMOSTRACION.md](GUIA_DEMOSTRACION.md) |
 | 18 | Informe Web 2.0 y video-blog en inglés | **DOCUMENTACIÓN**; grabación **NO IMPLEMENTADO** | `docs/entrega/` |
 | 19 | En el móvil: original, efecto final y pasos intermedios | **EMULADOR**; **TELÉFONO** | Capturas 02 y 03 del emulador |

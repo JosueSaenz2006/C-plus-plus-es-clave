@@ -1,6 +1,6 @@
 # Eco Boceto: la app Android del proyecto
 
-> **Rama:** `feat/eco-boceto-app-ui`, que sale de `481f8a9`.
+> **Rama:** `feat/eco-boceto-app-ui`, que sale de `649b0bb`.
 >
 > **Versión:** `1.2-eco-boceto` (código 3), con el control de calidad del 24 de noviembre de 2026.
 >

@@ -375,6 +375,6 @@ Las pruebas usan fotogramas sintéticos con resultados esperados conocidos.
 - En Android no se puede medir la memoria de la GPU por proceso.
 
 **H4. ¿Usaron IA? ¿Qué parte escribió usted?**
-- Sí: Claude Code, como se declara en el informe (sección 14), y los commits lo indican con `Co-Authored-By`.
+- Sí: Claude Code, como se declara en el informe (sección 14 y anexo C) y en `DECLARACION_USO_IA.md`.
 - **[RESPUESTA PERSONAL DEL ESTUDIANTE: qué decidió, qué revisó, qué ejecutó y qué cambió.]**
 - Lo importante para la defensa: explicar cualquier línea de este banco sin leerla.

@@ -4,7 +4,7 @@
 
 **Estado general.**
 - Paquete listo para la revisión del estudiante.
-- **No publicado, no subido a AVAC y sin commit de la Etapa 6** (rama `feat/integrador-etapa6-cierre-parte1`; la Etapa 5 es el commit `31520c8`).
+- **No publicado, no subido a AVAC y sin commit de la Etapa 6** (rama `feat/integrador-etapa6-cierre-parte1`; la Etapa 5 es el commit `e846040`).
 - No se desarrolló la Parte II.
 
 **Dos hechos de esta etapa que el estudiante debe conocer.**
@@ -31,7 +31,7 @@
 | Textura dinámica en `cv::viz` sobre primitivas 3D | VERIFICADO | T32–T39; `vista3d_prisma_pantalla.mp4` |
 | App Android con JNI y C++; original, efecto y pasos intermedios | EMULADOR (11/11 pruebas); TELÉFONO | `android/`; figuras 12 y 13 |
 | Diagrama de la solución | VERIFICADO (figura 1 en PNG) | `docs/diagrama_arquitectura.py` |
-| Citas de código de terceros y del LLM | DOCUMENTACIÓN; faltan los aportes del estudiante | Informe §14; `Co-Authored-By` en los commits |
+| Citas de código de terceros y del LLM | DOCUMENTACIÓN; faltan los aportes del estudiante | Informe §14, anexo C y `DECLARACION_USO_IA.md` |
 | Informe en Web 2.0 | DOCUMENTACIÓN; plataforma sin aprobar | `web20/` |
 | Video-blog en inglés | Guion y storyboard: DOCUMENTACIÓN. **Video: no existe** | `video/` |
 | Funcionando en vivo en la semana de revisión | DOCUMENTACIÓN; webcam y teléfono pendientes; fecha sin confirmar | `GUIA_DEMOSTRACION.md` |
