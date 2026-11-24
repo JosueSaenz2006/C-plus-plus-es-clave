@@ -40,8 +40,8 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | figuras/emulador_08_permiso_negado_aviso_vertical.png | resultados/app_eco_boceto/emulador/08_permiso_negado_aviso_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_09_permiso_ajustes_de_la_app.png | resultados/app_eco_boceto/emulador/09_permiso_ajustes_de_la_app.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_10_permiso_recuperado_vertical.png | resultados/app_eco_boceto/emulador/10_permiso_recuperado_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/movimiento_camara_virtual_emulador_estelas_0_8_original.png | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas_0_8_original.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/movimiento_secuencia_sintetica_N1_N5_N9.png | resultados/app_eco_boceto/movimiento/secuencia_sintetica_N1_N5_N9.png | Escritorio, prueba automática o diagrama |
+| figuras/movimiento_camara_virtual_emulador_estelas_0_8_original.png | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas_0_8_original.png | **EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono) |
+| figuras/movimiento_secuencia_sintetica_N1_N5_N9.png | resultados/app_eco_boceto/movimiento/secuencia_sintetica_N1_N5_N9.png | SECUENCIA SINTÉTICA de prueba, procesada por la capa nativa de la app en el emulador (no es una cámara) |
 | figuras/emulador_02_original_y_estelas.png | resultados/etapa4/emulador/02_original_y_estelas.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_10_benchmark_resultado.png | resultados/etapa4/emulador/10_benchmark_resultado.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_02_control_peso_dog_10.png | resultados/etapa5/emulador/02_control_peso_dog_10.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
@@ -51,13 +51,15 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | evidencias/resultados/etapa2/benchmark/perfil_etapas.csv | resultados/etapa2/benchmark/perfil_etapas.csv | Registro o video original |
 | evidencias/resultados/etapa2/benchmark_repeticion/benchmark.csv | resultados/etapa2/benchmark_repeticion/benchmark.csv | Registro o video original |
 | evidencias/resultados/etapa2/nvidia_smi_monitor.csv | resultados/etapa2/nvidia_smi_monitor.csv | Registro o video original |
-| evidencias/resultados/etapa4/emulador/pruebas_instrumentadas_android16.xml | resultados/etapa4/emulador/pruebas_instrumentadas_android16.xml | Registro o video original |
-| evidencias/resultados/etapa5/emulador/pruebas_instrumentadas_android16.xml | resultados/etapa5/emulador/pruebas_instrumentadas_android16.xml | Registro o video original |
-| evidencias/resultados/etapa5/emulador/registro_20261121_165730.csv | resultados/etapa5/emulador/registro_20261121_165730.csv | Registro o video original |
+| evidencias/resultados/etapa4/emulador/pruebas_instrumentadas_android16.xml | resultados/etapa4/emulador/pruebas_instrumentadas_android16.xml | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| evidencias/resultados/etapa5/emulador/pruebas_instrumentadas_android16.xml | resultados/etapa5/emulador/pruebas_instrumentadas_android16.xml | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| evidencias/resultados/etapa5/emulador/registro_20261121_165730.csv | resultados/etapa5/emulador/registro_20261121_165730.csv | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | evidencias/resultados/ctest.txt | resultados/ctest.txt | Registro o video original |
 | video/evidencias/etapa1_demo_eco.mp4 | resultados/etapa1_demo_eco.mp4 | Registro o video original |
 | video/evidencias/vista3d_prisma_pantalla.mp4 | resultados/etapa3/vista3d_prisma_pantalla.mp4 | Registro o video original |
 | video/evidencias/vista3d_prisma_demo_fuera_de_pantalla.mp4 | resultados/etapa3/vista3d_prisma_demo_fuera_de_pantalla.mp4 | Registro o video original |
+| video/evidencias/camara_virtual_emulador_estelas.mp4 | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4 | **EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono) |
+| video/evidencias/secuencia_sintetica_estelas.mp4 | resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4 | SECUENCIA SINTÉTICA de prueba, procesada por la capa nativa de la app en el emulador (no es una cámara) |
 
 Pruebas: codigo/tests/Pruebas.cpp; resultados sintéticos y CTest documentados en evidencias/docs/PRUEBAS.md.
 Resultados Android: únicamente emulador Android 16 x86_64; teléfono físico pendiente.

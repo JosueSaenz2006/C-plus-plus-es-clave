@@ -157,6 +157,8 @@ extras=[
  'resultados/etapa1_demo_eco.mp4',
  'resultados/etapa3/vista3d_prisma_pantalla.mp4',
  'resultados/etapa3/vista3d_prisma_demo_fuera_de_pantalla.mp4',
+ 'resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4',
+ 'resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4',
 ]
 for name in extras:
     src=P/name
@@ -243,16 +245,25 @@ lines=['# Índice de evidencias y procedencia','',
        'Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etapas 1–5. '
        'No se trata de resultados medidos en un teléfono físico.','',
        '| Archivo del paquete | Origen en el proyecto | Uso |','|---|---|---|']
+def etiqueta(origen, defecto='Escritorio, prueba automática o diagrama'):
+    # Cada evidencia dice de dónde viene: nada del emulador o sintético pasa por una prueba en un teléfono.
+    if 'sintetica' in origen:
+        return 'SECUENCIA SINTÉTICA de prueba, procesada por la capa nativa de la app en el emulador (no es una cámara)'
+    if 'camara_virtual' in origen:
+        return '**EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono)'
+    if 'emulador' in origen:
+        return '**EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono)'
+    return defecto
 for src,dest in images.items():
     if src==dest: origin='Diagrama generado durante Etapa 6'
     elif inside(src): origin=str(src.relative_to(P))
     else: origin='Origen por revisar'
-    lines.append('| '+str(dest.relative_to(O))+' | '+origin+' | '+('**EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono)' if 'emulador' in origin else 'Escritorio, prueba automática o diagrama')+' |')
+    lines.append('| '+str(dest.relative_to(O))+' | '+origin+' | '+etiqueta(origin)+' |')
 for name in extras:
     src=P/name
     if src.exists() and src.suffix not in ('.png','.jpg','.jpeg','.svg'):
         tar=to_target(src)
-        if tar is not None: lines.append('| '+str(tar.relative_to(O))+' | '+name+' | Registro o video original |')
+        if tar is not None: lines.append('| '+str(tar.relative_to(O))+' | '+name+' | '+etiqueta(name, 'Registro o video original')+' |')
 lines += ['', 'Pruebas: codigo/tests/Pruebas.cpp; resultados sintéticos y CTest documentados en evidencias/docs/PRUEBAS.md.',
           'Resultados Android: únicamente emulador Android 16 x86_64; teléfono físico pendiente.']
 (O/'INDICE_EVIDENCIAS.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
