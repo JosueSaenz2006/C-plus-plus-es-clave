@@ -23,6 +23,11 @@
   - estado térmico de Android.
 
   Todo se guarda en un CSV.
+- **Interfaz Eco Boceto (versión 1.2):**
+  - la cámara ocupa la pantalla; abajo están Original / Eco Boceto, la cantidad de estelas y ↺, que vuelve al preset validado;
+  - arriba, «EN DIRECTO» (solo si llegan y se procesan fotogramas) y el FPS con el backend que de verdad procesó;
+  - todo lo técnico va en un panel avanzado;
+  - detalle y capturas del emulador en `docs/APP_ECO_BOCETO.md`.
 - **APK:**
   - uno por ABI: `app-arm64-v8a-debug.apk` (27,7 MB) para el teléfono (compilado, sin validar en un dispositivo) y `app-x86_64-debug.apk` (63,5 MB) solo para el emulador;
   - además, el universal con las dos (90,0 MB).

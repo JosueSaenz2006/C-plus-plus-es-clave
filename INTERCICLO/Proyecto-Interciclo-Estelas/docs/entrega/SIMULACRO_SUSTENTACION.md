@@ -31,7 +31,7 @@ respuesta.convertTo(negativa, CV_32F, -1.0, -umbralTrazo);       // -gE - tau
 threshold(negativa, negativa, 0, 0, THRESH_TOZERO);              // max(0, .)
 negativa.convertTo(trazos, CV_8U, GANANCIA_TRAZO);               // x50 y satura a 255
 ```
-- **Linealidad:** $(g h) * I = g\,(h * I) = g E$.
+- **Linealidad:** el kernel aplicado es $h = g\,h_1$ ($h_1$, el kernel con g = 1), así que $h * I = g\,(h_1 * I) = g E$, con $E = h_1 * I$.
 - **Rampa del trazo:** $D = \min(255,\ 50\max(0, -gE - \tau))$.
   - el trazo empieza cuando $-E > \tau/g$;
   - la pendiente es $50g$;

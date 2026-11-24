@@ -146,7 +146,7 @@ GUIA_DEMOSTRACION.md, BANCO_PREGUNTAS_SUSTENTACION.md, SIMULACRO_SUSTENTACION.md
 | Escritorio, compilación limpia en la ruta nueva (OpenCV 4.14) | **45/45**, 0 avisos, 126,5 s |
 | Copia portable `ENTREGA_PARTE_I/codigo/` (OpenCV 5.0.0 del sistema) | **45/45**, 0 avisos, 137,7 s |
 | Instrumentadas en el emulador de Android 16 (antes de mover la carpeta) | **11/11** (ProcesadorTest 9, CicloDeVidaTest 2) |
-| Enlaces locales del paquete | 252 comprobados, 0 rotos (236 al cerrar la Etapa 6; las páginas Web 2.0 añadieron 16) |
+| Enlaces locales del paquete | 0 rotos en cada regeneración; el número exacto está en `ENTREGA_PARTE_I/REVISION_ENLACES.txt` (236 al cerrar la Etapa 6; luego se sumaron las páginas Web 2.0 y la documentación de la app Eco Boceto) |
 | Referencias | 12 DOI resueltos en Crossref con metadatos coincidentes; 6 URL con HTTP 200 y título correcto; 2 documentos del docente cotejados con su texto |
 | Privacidad | 0 rutas `/home/<usuario>` en archivos versionados; sin correos ni credenciales |
 

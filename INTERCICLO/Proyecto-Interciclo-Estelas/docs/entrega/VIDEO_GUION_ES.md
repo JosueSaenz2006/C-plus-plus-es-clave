@@ -80,21 +80,13 @@ Un hallazgo práctico: en este portátil la ventana de VTK la dibuja por defecto
 
 ## 6. Aplicación Android
 
-También construimos una app Android nativa. La interfaz está en Java. Cada fotograma de la cámara va por JNI a C++, donde lo procesa el mismo código del efecto del escritorio. No reescribimos el algoritmo en Java.
+También construimos una app Android nativa, llamada Eco Boceto. Abre directamente en el efecto: la cámara ocupa la pantalla, un selector compara el original con las estelas, una barra fija cuántas estelas aparecen y un botón restablece el preset validado. Un distintivo rojo que dice «EN DIRECTO» aparece solo mientras de verdad se procesan fotogramas.
 
-La app no supone que existe OpenCL: le pregunta a OpenCV si hay un dispositivo, y habilita el interruptor de GPU solo si lo hay. Si no, usa la CPU y lo dice en la pantalla.
+Cada fotograma va por JNI al mismo código C++ del escritorio; no reescribimos el algoritmo en Java. Un panel avanzado guarda todas las opciones técnicas: las cuatro vistas, todos los controles de filtros y del kernel, el interruptor OpenCL, el benchmark y las métricas completas. La app activa OpenCL solo si OpenCV encuentra un dispositivo, y el indicador muestra el backend que de verdad procesó.
 
-Muestra cuatro vistas (la estela, el original, los dos lado a lado y los nueve pasos intermedios) con métricas en vivo: milisegundos, FPS, memoria y uso de CPU. El uso de CPU aparece como porcentaje de un núcleo y del total de núcleos.
-
-[Si todavía no hay teléfono:] Por ahora estas cifras vienen del emulador de Android, que corre sobre la CPU del portátil y no tiene OpenCL, así que no son resultados de un teléfono.
+[Si todavía no hay teléfono:] Lo que se ve viene del emulador de Android, que no tiene OpenCL, y de una secuencia sintética de prueba procesada por el código nativo de la app: no son resultados de un teléfono.
 
 [Después de validar en el teléfono, reemplazar por:] En nuestro teléfono, con OpenCL [resultado], el pipeline tarda [valor medido]. [No inventar estos valores.]
-
-**Para entenderlo:**
-- **JNI** pasa la dirección de memoria de la `cv::Mat` (`getNativeObjAddr`) y un arreglo de 17 parámetros.
-- **Hilos:** el proceso corre en el hilo de la cámara, no en el principal.
-- **OpenCL en el teléfono:** el manifiesto declara `libOpenCL.so` como opcional, porque desde Android 12 hay que declararlo.
-- **CPU de 120 %:** significa 1,2 núcleos ocupados en promedio.
 
 ## 7. Resultados, limitaciones y conclusiones
 

@@ -85,12 +85,12 @@ $ADB logcat -c && $ADB shell am start -n ups.giiata.estelas/.MainActivity
 $ADB logcat -s Estelas:I     # línea "cv::ocl::haveOpenCL()=… useOpenCL()=… | dispositivo"
 ```
 
-1. **Vistas:** «Estelas», «Original | Estelas» y «Etapas del boceto».
-2. **Controles:** los mismos del escritorio, incluido el peso del kernel DoG.
+1. **Pantalla principal (Eco Boceto):** abre directamente en el efecto. Alternar «Original» y «Eco Boceto», mover «Estelas» y volver al preset con ↺. Señalar «● EN DIRECTO» y el indicador «FPS · backend».
+2. **Panel avanzado (ícono de ajustes):** vistas «Original | Estelas» y «Etapas del boceto», y los mismos controles del escritorio, incluido el peso del kernel DoG.
 3. **Interruptor OpenCL:**
    - **Si está habilitado,** alternar CPU y OpenCL y comparar los ms.
    - **Si no,** mostrar el texto «OpenCL no disponible… se usa la CPU» y la línea de logcat. Explicar que no se afirma aceleración por GPU sin un dispositivo.
-4. **Métricas en pantalla:** ms por parte, JNI, extremo a extremo, FPS, CPU del proceso (% de un núcleo y del total), RAM y estado térmico.
+4. **Métricas** (tocar el indicador compacto: sección «Rendimiento» del panel): ms por parte, JNI, extremo a extremo, FPS, CPU del proceso (% de un núcleo y del total), RAM y estado térmico.
 5. **Botón «Benchmark CPU vs OpenCL»:** tarda 1–3 minutos y muestra la tabla.
 6. **Girar el teléfono:** la app no se reinicia y el eco empieza de nuevo con el fotograma girado.
 

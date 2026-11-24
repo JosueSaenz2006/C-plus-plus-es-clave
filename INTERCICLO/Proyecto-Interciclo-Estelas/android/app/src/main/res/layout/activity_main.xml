@@ -1,74 +1,298 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Cámara de OpenCV (como en el tutorial, pero con Camera2: VistaCamara extiende JavaCamera2View) con las métricas
-     encima, y el panel de controles al lado (horizontal) o debajo (vertical; MainActivity.acomodar). -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- saveEnabled="false" en los controles con id: los restaura MainActivity desde los parámetros guardados;
+     si Android restaurara su posición después de onCreate, sus listeners pisarían esos parámetros.
+     Eco Boceto: la cámara procesada (VistaCamara, Camera2 de OpenCV) ocupa toda la pantalla. Encima, una barra superior
+     (nombre, EN DIRECTO, rendimiento compacto, ayuda y ajustes) y una inferior (Original / Eco Boceto, estelas y
+     restablecer). Todo lo técnico va en el panel avanzado: a la derecha en horizontal, abajo en vertical
+     (MainActivity.acomodar). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000"
-    android:orientation="horizontal">
+    android:background="#000000">
 
-    <FrameLayout
-        android:id="@+id/zonaCamara"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="1">
+    <ups.giiata.estelas.VistaCamara
+        android:id="@+id/camara"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
 
-        <ups.giiata.estelas.VistaCamara
-            android:id="@+id/camara"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+    <LinearLayout
+        android:id="@+id/barraSuperior"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="@drawable/degradado_superior"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="20dp">
 
         <TextView
-            android:id="@+id/metricas"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="top|start"
-            android:background="#99000000"
-            android:padding="6dp"
-            android:text="Iniciando la cámara…"
+            android:text="Eco Boceto"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/enDirecto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/fondo_en_directo"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
+            android:text="● EN DIRECTO"
             android:textColor="#FFFFFF"
             android:textSize="11sp"
-            android:typeface="monospace" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
-        <Button
-            android:id="@+id/botonControles"
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <TextView
+            android:id="@+id/rendimiento"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_gravity="bottom|start"
-            android:text="Controles" />
+            android:background="@drawable/fondo_chip"
+            android:contentDescription="Rendimiento: toca para ver el detalle"
+            android:paddingStart="10dp"
+            android:paddingTop="4dp"
+            android:paddingEnd="10dp"
+            android:paddingBottom="4dp"
+            android:text="Iniciando…"
+            android:textColor="#FFFFFF"
+            android:textSize="12sp" />
 
-        <ScrollView
-            android:id="@+id/panelInforme"
+        <ImageButton
+            android:id="@+id/botonAyuda"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Ayuda"
+            android:src="@android:drawable/ic_menu_help"
+            android:tint="#FFFFFF" />
+
+        <ImageButton
+            android:id="@+id/botonAjustes"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Configuración avanzada"
+            android:src="@android:drawable/ic_menu_preferences"
+            android:tint="#FFFFFF" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/mensaje"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="32dp"
+        android:background="@drawable/fondo_chip"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="Para ver las estelas, Eco Boceto necesita la cámara.\n\nToca aquí y elige Permisos → Cámara → Permitir.\nLuego vuelve a la app."
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/barraInferior"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:background="@drawable/degradado_inferior"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="28dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="10dp">
+
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_margin="16dp"
-            android:background="#EE000000"
-            android:visibility="gone">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <RadioGroup
+                android:id="@+id/selectorVista"
+                android:saveEnabled="false"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/fondo_chip"
+                android:orientation="horizontal"
+                android:padding="3dp">
+
+                <RadioButton
+                    android:id="@+id/opcionOriginal"
+                    android:saveEnabled="false"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/segmento"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="Original"
+                    android:textColor="@color/texto_segmento"
+                    android:textSize="14sp" />
+
+                <RadioButton
+                    android:id="@+id/opcionEcoBoceto"
+                    android:saveEnabled="false"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/segmento"
+                    android:button="@null"
+                    android:gravity="center"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="Eco Boceto"
+                    android:textColor="@color/texto_segmento"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </RadioGroup>
+
+            <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/botonRestablecer"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Restablecer el preset Eco Boceto"
+                android:src="@android:drawable/ic_menu_revert"
+                android:tint="#FFFFFF" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/informe"
-                android:layout_width="match_parent"
+                android:id="@+id/etiquetaEstelas"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:padding="10dp"
+                android:minWidth="84dp"
+                android:text="Estelas: 4"
                 android:textColor="#FFFFFF"
-                android:textIsSelectable="true"
-                android:textSize="10sp"
-                android:typeface="monospace" />
-        </ScrollView>
-    </FrameLayout>
+                android:textSize="14sp" />
+
+            <SeekBar
+                android:id="@+id/barraEstelas"
+                android:saveEnabled="false"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:contentDescription="Cantidad de estelas"
+                android:max="8" />
+        </LinearLayout>
+    </LinearLayout>
 
     <ScrollView
         android:id="@+id/panel"
-        android:layout_width="300dp"
+        android:layout_width="360dp"
         android:layout_height="match_parent"
-        android:background="#141414">
+        android:layout_gravity="end"
+        android:background="#121212"
+        android:visibility="gone">
 
         <LinearLayout
-            android:id="@+id/controles"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="10dp" />
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Configuración avanzada"
+                    android:textColor="#FFFFFF"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/botonCerrarPanel"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Cerrar la configuración avanzada"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    android:tint="#FFFFFF" />
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Las funciones técnicas del proyecto: modos, vistas, filtros, kernel DoG, CPU/OpenCL y benchmark."
+                android:textColor="#B3FFFFFF"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:id="@+id/controles"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="Rendimiento"
+                android:textColor="#FFFFFF"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/metricas"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="6dp"
+                android:text="Esperando fotogramas…"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:typeface="monospace" />
+        </LinearLayout>
     </ScrollView>
-</LinearLayout>
+
+    <ScrollView
+        android:id="@+id/panelInforme"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="16dp"
+        android:background="#EE000000"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/informe"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="10dp"
+            android:textColor="#FFFFFF"
+            android:textIsSelectable="true"
+            android:textSize="10sp"
+            android:typeface="monospace" />
+    </ScrollView>
+</FrameLayout>

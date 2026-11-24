@@ -30,6 +30,18 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | figuras/resultados_segmentacion_vs_absdiff_t15.png | resultados/segmentacion_vs_absdiff_t15.png | Escritorio, prueba automática o diagrama |
 | figuras/resultados_cara_camuflada.png | resultados/cara_camuflada.png | Escritorio, prueba automática o diagrama |
 | figuras/resultados_borde_duro_difuminado_borroso.png | resultados/borde_duro_difuminado_borroso.png | Escritorio, prueba automática o diagrama |
+| figuras/emulador_01_principal_vertical.png | resultados/app_eco_boceto/emulador/01_principal_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_04_principal_horizontal.png | resultados/app_eco_boceto/emulador/04_principal_horizontal.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_02_ayuda_vertical.png | resultados/app_eco_boceto/emulador/02_ayuda_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_05_ayuda_horizontal.png | resultados/app_eco_boceto/emulador/05_ayuda_horizontal.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_03_panel_avanzado_vertical.png | resultados/app_eco_boceto/emulador/03_panel_avanzado_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_06_panel_avanzado_horizontal.png | resultados/app_eco_boceto/emulador/06_panel_avanzado_horizontal.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_07_permiso_solicitud_vertical.png | resultados/app_eco_boceto/emulador/07_permiso_solicitud_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_08_permiso_negado_aviso_vertical.png | resultados/app_eco_boceto/emulador/08_permiso_negado_aviso_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_09_permiso_ajustes_de_la_app.png | resultados/app_eco_boceto/emulador/09_permiso_ajustes_de_la_app.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_10_permiso_recuperado_vertical.png | resultados/app_eco_boceto/emulador/10_permiso_recuperado_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/movimiento_camara_virtual_emulador_estelas_0_8_original.png | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas_0_8_original.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/movimiento_secuencia_sintetica_N1_N5_N9.png | resultados/app_eco_boceto/movimiento/secuencia_sintetica_N1_N5_N9.png | Escritorio, prueba automática o diagrama |
 | figuras/emulador_02_original_y_estelas.png | resultados/etapa4/emulador/02_original_y_estelas.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_10_benchmark_resultado.png | resultados/etapa4/emulador/10_benchmark_resultado.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_02_control_peso_dog_10.png | resultados/etapa5/emulador/02_control_peso_dog_10.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |

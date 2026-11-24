@@ -16,13 +16,13 @@
     {"id": "S3", "titulo": "The math of our kernel and the trail", "tomas": [
       {"tipo": "imagen", "archivo": "resultados/etapa1_kernel_dog_k11.png", "duracion": 22, "rotulo": "Custom DoG kernel, k = 11: positive centre, negative ring, sum 0 (report, figure 2)"},
       {"tipo": "tarjeta", "duracion": 16, "titulo": "Our own kernel: a difference of Gaussians (DoG)", "lineas": [
-        "$h = g\\left(\\frac{G_{\\sigma_1}}{\\sum G_{\\sigma_1}} - \\frac{G_{\\sigma_2}}{\\sum G_{\\sigma_2}}\\right)$",
+        "$h = g\\,h_1,\\quad h_1 = \\frac{G_{\\sigma_1}}{\\sum G_{\\sigma_1}} - \\frac{G_{\\sigma_2}}{\\sum G_{\\sigma_2}}$",
         "$\\sigma_2 = \\frac{k-1}{6},\\quad \\sigma_1 = \\frac{\\sigma_2}{1.6},\\quad \\sum h = 0$",
         "Size k = 3 to 31 and weight g = 0.1 to 5.0, changed live; applied with cv::filter2D."]},
       {"tipo": "tarjeta", "duracion": 16, "titulo": "The pencil stroke: pixel manipulation", "lineas": [
-        "$E = h \\ast I,\\quad D = \\min(255,\\ 50\\,\\max(0,\\ -gE - \\tau))$",
+        "$E = h_1 \\ast I,\\quad D = \\min(255,\\ 50\\,\\max(0,\\ -gE - \\tau))$",
         "$P = 255 - D_{\\mathrm{dil}},\\quad S = \\frac{B \\odot P}{255}$",
-        "The stroke starts at -E > τ/g; the paper P multiplies the base B, like graphite."]},
+        "E uses h₁ (the kernel with g = 1): strokes start at -E > τ/g; P multiplies B."]},
       {"tipo": "tarjeta", "duracion": 16, "titulo": "The temporal trail", "lineas": [
         "$O(t) = \\sum_{k=0}^{N-1} w_k\\, S(t - k\\Delta)$",
         "$w_0 = \\alpha,\\quad w_k = \\frac{1-\\alpha}{N-1},\\quad \\sum_k w_k = 1$",
@@ -36,8 +36,9 @@
       {"tipo": "clip", "archivo": "resultados/etapa3/vista3d_prisma_pantalla.mp4", "duracion": 30, "rotulo": "Pre-recorded real screen (Stage 3) · Intel iGPU drawing the window · OpenCL pipeline"},
       {"tipo": "grabacion", "archivo": "S5_prisma_prime", "duracion": 42, "descripcion": "With PRIME: rotate the prism with the left mouse button and zoom with the wheel.", "rotulo": "Live recording · prism view drawn by the RTX 3060 (PRIME)"}]},
     {"id": "S6", "titulo": "Android app", "tomas": [
-      {"tipo": "imagen", "archivo": "resultados/etapa4/emulador/03_etapas.png", "duracion": 27, "rotulo": "ANDROID EMULATOR (x86_64) · NO OpenCL · not a physical phone"},
-      {"tipo": "imagen", "archivo": "resultados/etapa5/emulador/01_estelas_cpu.png", "duracion": 28, "rotulo": "ANDROID EMULATOR (x86_64) · NO OpenCL · not a physical phone"}]},
+      {"tipo": "clip", "archivo": "resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4", "duracion": 28, "rotulo": "ANDROID EMULATOR · Eco Boceto app · virtual camera (simulated scene) · NO OpenCL"},
+      {"tipo": "clip", "archivo": "resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4", "duracion": 11, "rotulo": "SYNTHETIC TEST SEQUENCE · processed by the app's native code · not a camera"},
+      {"tipo": "imagen", "archivo": "resultados/app_eco_boceto/emulador/03_panel_avanzado_vertical.png", "duracion": 18, "rotulo": "ANDROID EMULATOR · advanced panel · NO OpenCL · not a physical phone"}]},
     {"id": "S7", "titulo": "Results, limitations and conclusions", "tomas": [
       {"tipo": "imagen", "archivo": "resultados/etapa2/grafica_memoria_por_modo.png", "duracion": 22, "rotulo": "Peak RAM and process VRAM per mode, in MB (vtest.avi, 795 frames)"},
       {"tipo": "imagen", "archivo": "resultados/etapa3/grafica_latencia_con_y_sin_vtk.png", "duracion": 22, "rotulo": "Full-loop latency with and without VTK on the real screen (vtest.avi, 768×576)"},

@@ -90,18 +90,17 @@ One practical finding: on this laptop the VTK window is drawn by the Intel GPU b
 ## 6. Android app
 
 **Visuals:**
-- [PENDING: PHONE] screen recording on the physical phone: the four views, the sliders, the OpenCL switch and the metrics.
-- Until then, [EXISTING] `resultados/etapa4/emulador/03_etapas.png` and `resultados/etapa5/emulador/01_estelas_cpu.png`, labeled "Android emulator".
+- [EXISTING] `resultados/app_eco_boceto/emulador/01_principal_vertical.png` and `03_panel_avanzado_vertical.png`: the Eco Boceto interface on the Android emulator. Keep the label "Android emulator · no OpenCL".
+- [EXISTING] `resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4`: trails with 1, 5 and 9 layers on a synthetic test sequence processed by the app's native layer. Keep the label "Synthetic test sequence · not a camera".
+- [PENDING: PHONE] the same shots on a physical phone. Do not replace them with emulator footage unless the shot is labeled "Android emulator".
 
 **Narration:**
 
-We also built a native Android app. The user interface is in Java. Each camera frame goes through JNI to C++, where the same effect code from the desktop processes it. We did not rewrite the algorithm in Java.
+We also built a native Android app, called Eco Boceto. It opens straight into the effect: the camera fills the screen, one switch compares the original with the trails, a slider sets how many trails appear, and a reset button restores the validated preset. A red badge that reads "EN DIRECTO", live, appears only while frames are really being processed.
 
-The app does not assume OpenCL exists: it asks OpenCV if there is a device, and it enables the GPU switch only if there is one. Otherwise it uses the CPU and says so on screen.
+Each frame goes through JNI to the same C++ code as the desktop; we did not rewrite the algorithm in Java. An advanced panel keeps every technical option: the four views, all filter and kernel controls, the OpenCL switch, the benchmark and the full metrics. The app enables OpenCL only if OpenCV finds a device, and the badge shows the backend that really ran.
 
-It shows four views — the trail, the original, both side by side, and the nine intermediate steps — with live metrics: milliseconds, frames per second, memory and CPU usage. CPU usage is shown both as a percentage of one core and of all cores.
-
-[If the phone is not yet available:] Right now, these numbers come from the Android emulator, which runs on the laptop's CPU and has no OpenCL, so they are not phone results.
+[If the phone is not yet available:] What you see comes from the Android emulator, which has no OpenCL, and from a synthetic test sequence processed by the app's native code, so these are not phone results.
 
 [After phone validation, replace with:] On our phone, with OpenCL [result], the pipeline takes [measured value]. [Do not invent these values.]
 

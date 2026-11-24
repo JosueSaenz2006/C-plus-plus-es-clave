@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sombra de la barra superior: el texto blanco se lee sobre cualquier escena. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient android:angle="270" android:endColor="#00000000" android:startColor="#CC000000" />
+</shape>

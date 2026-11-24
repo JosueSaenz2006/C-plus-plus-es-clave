@@ -10,6 +10,7 @@
 | Escritorio, OpenCV 5.0 | **45/45** |
 | ASan + UBSan | Sin errores en las pruebas del núcleo y de la capa nativa (T21–T25, T40–T45) |
 | Android, emulador | **11/11** instrumentadas: JNI, parámetros, historial, errores, fallback sin OpenCL, peso del kernel, % de CPU y ciclo de vida (pausa, giro, recreación y cierre) |
+| Android, emulador, interfaz Eco Boceto 1.2 (24 nov 2026) | **22/22**: las 11 anteriores, 10 de la interfaz (preset, selector, estelas, ↺, panel avanzado, Atrás, EN DIRECTO, backend real sin OpenCL, ayuda, permiso, pausa, giro y recreación) y 1 de movimiento con una secuencia sintética (estela de 0, 117 y 245 px con 1, 5 y 9 capas) |
 
 ## 11. Limitaciones
 

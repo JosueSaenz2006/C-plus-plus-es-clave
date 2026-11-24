@@ -56,11 +56,11 @@ $$h = g\left(\frac{G_{\sigma_1}}{\sum G_{\sigma_1}} - \frac{G_{\sigma_2}}{\sum G
 - **Elección de $\sigma_2$:** su radio de 3σ coincide con el radio de la ventana, así que la gaussiana ancha cabe casi completa: 99,7 % de su masa en cada eje (99,5 % en la ventana cuadrada). Cada gaussiana se normaliza por su suma discreta.
 - **Razón de 1,6:** con ella, la DoG aproxima al laplaciano de la gaussiana [2]. El kernel es un filtro pasa banda que responde a los bordes de escala ~σ.
 - **Suma cero:** las dos gaussianas están normalizadas, así que $\sum h = 0$ salvo el redondeo de coma flotante. En una zona plana la respuesta es prácticamente nula (T21 comprueba $|\sum h| < 10^{-6}$ y $|E| < 10^{-3}$); con la rampa de la sección 7.4 eso da D < 0,05, que se redondea a 0: no aparecen trazos donde no hay bordes.
-- **Signo de la respuesta:** $E = h * I$ es negativa en el lado oscuro de cada borde. Ahí se dibuja el trazo, como el sombreado de un lápiz.
+- **Signo de la respuesta:** $E = h_1 * I$, con $h_1$ el kernel con g = 1, es negativa en el lado oscuro de cada borde. Ahí se dibuja el trazo, como el sombreado de un lápiz.
 - **Tamaño k:** controla la escala del borde y el costo. El costo depende del algoritmo que elige OpenCV 4.14 (comprobado en su código fuente, `modules/imgproc/src/filter.dispatch.cpp`, líneas 1244–1245):
   - **en OpenCL**, `filter2D` es una convolución directa, O(k²) por píxel: el núcleo OpenCL pasa de 0,97 a 1,48 ms de k = 11 a k = 31 a 640×480;
   - **en la CPU**, con entrada de 8 bits y salida `CV_32F`, OpenCV usa la DFT cuando el kernel tiene 50 coeficientes o más (k ≥ 9): de k = 11 a k = 31 la CPU sin IPP solo pasa de 9,56 a 10,79 ms. Por eso, en la CPU, la carga se satura sobre todo con el diámetro del bilateral (d = 25: 25,19 ms frente a 9,56 ms con d = 9, según `benchmark.md`).
-- **Peso g (Etapa 5):** es el «peso del kernel» que pide la guía. La barrita «Peso DoG» vale g × 10, entre 1 y 50. Como la convolución es lineal, $E_g = (g h) * I = g\,E$. El valor por defecto g = 1 reproduce exactamente el boceto anterior (T45: diferencia 0).
+- **Peso g (Etapa 5):** es el «peso del kernel» que pide la guía. La barrita «Peso DoG» vale g × 10, entre 1 y 50. Como la convolución es lineal, con $h = g\,h_1$ la respuesta es $h * I = g\,(h_1 * I) = g\,E$. El valor por defecto g = 1 reproduce exactamente el boceto anterior (T45: diferencia 0).
 
 ### 7.4 Trazo: umbral y rampa sobre la respuesta
 

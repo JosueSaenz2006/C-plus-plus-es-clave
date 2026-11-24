@@ -8,5 +8,5 @@
 
 SHA-256:
 
-    9edcaae8625619d87241ad807884c71bf050f7e71214d55f01d0c5de78cf128c  app-arm64-v8a-debug.apk
-    a66a1ebf303d5c1994be73767380c6c463fea9a3de645bf6542fdd4c8daeb66e  app-x86_64-debug.apk
+    29f5301ee262f396a9ee05afe6c9ee67efe1f71ca106071fa9faec55bb598118  app-arm64-v8a-debug.apk
+    e87fed680deb792c975bbc117daadb0462b8a2e8a5a63e1df31c63b044bf7c30  app-x86_64-debug.apk

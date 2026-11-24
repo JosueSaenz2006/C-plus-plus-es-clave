@@ -1,28 +1,37 @@
 package ups.giiata.estelas;
 
 import android.Manifest;
+import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
 import android.os.Process;
+import android.provider.Settings;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.ScrollView;
 import android.widget.SeekBar;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import org.opencv.android.CameraActivity;
 import org.opencv.android.CameraBridgeViewBase;
@@ -44,25 +53,47 @@ import java.util.Locale;
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 
 /**
- * Etapa 4: interfaz de la app (cámara, vistas, controles y métricas). No procesa imágenes: cada fotograma va a la capa
+ * Eco Boceto: interfaz de la app (cámara, controles y métricas). No procesa imágenes: cada fotograma va a la capa
  * nativa (Procesador -> C++), que usa el mismo núcleo EcoBoceto del escritorio.
  * La cámara entrega los fotogramas en su propio hilo (onCameraFrame): el procesamiento nunca ocupa el hilo principal.
+ * La pantalla principal muestra solo el efecto y sus controles básicos; todo lo técnico va en el panel avanzado.
  */
 public class MainActivity extends CameraActivity implements CameraBridgeViewBase.CvCameraViewListener2 {
     private static final String TAG = "Estelas";
     private static final String[] TERMICO = {"ninguno", "leve", "moderado", "severo", "crítico", "emergencia",
             "apagado"};
+    static final int VISTA_ESTELAS = 0, VISTA_ORIGINAL = 1; // índices de la vista, como en ProcesadorAndroid.hpp
+    private static final String AYUDA = "1. Concede el permiso de cámara cuando la app lo pida.\n"
+            + "2. Apoya el teléfono en un lugar estable: un soporte o una superficie.\n"
+            + "3. Colócate frente a la cámara, a uno o dos metros.\n"
+            + "4. Muévete: lo que se mueve deja estelas dibujadas a lápiz.\n"
+            + "5. Ajusta la cantidad de estelas con la barra inferior.\n"
+            + "6. Toca «Original» para ver la imagen sin efecto y «Eco Boceto» para volver.\n"
+            + "7. El icono de ajustes abre las opciones avanzadas: modos, vistas, filtros, kernel DoG, CPU/OpenCL, "
+            + "benchmark y rendimiento.\n\n"
+            + "Con la cámara fija, solo lo que se mueve deja estela. Si mueves el teléfono, también el fondo deja "
+            + "estelas.\n"
+            + "El efecto no reconoce personas: dibuja los bordes de todo lo que cambia entre fotogramas.\n"
+            + "↺ vuelve al preset validado: 4 estelas (5 capas), separación de 2 fotogramas, 20 % de peso para el "
+            + "fotograma actual y kernel DoG con peso 1,0.";
 
-    private VistaCamara camara;
+    VistaCamara camara; // visible en el paquete: las pruebas detienen la cámara con la actividad abierta
     private Procesador procesador;
     volatile int[] parametros; // la interfaz reemplaza el arreglo en cada cambio; la cámara lee el último
     volatile Mat salida; // parametros y salida son visibles en el paquete para las pruebas de ciclo de vida
-    private TextView metricas, informe, textoOpenCL;
-    private View panelInforme;
+    int[] preset; // Eco Boceto validado: lo que se ve al abrir y lo que restablece el botón ↺
+    AlertDialog ayuda; // visible en el paquete para las pruebas de la interfaz
+    private TextView metricas, informe, textoOpenCL, rendimiento, enDirecto, mensaje, etiquetaEstelas;
+    private View panel, panelInforme;
+    private SeekBar barraEstelas;
+    private RadioGroup selectorVista;
     private Switch interruptorOpenCL;
+    private final List<Runnable> sincronizar = new ArrayList<>(); // pone cada control avanzado en su valor actual
     private volatile boolean visible, enBenchmark;
     private volatile String dispositivoOpenCL = "comprobando…";
     volatile int procesados; // fotogramas procesados sin error (lo leen las pruebas de ciclo de vida)
+    private volatile long ultimoFotograma; // nanoTime del último fotograma procesado: enciende «EN DIRECTO»
+    private Object atras; // OnBackInvokedCallback (Android 13+), registrado solo mientras hay una capa abierta
 
     // Ventana de ~1 s: sus medianas se muestran y se agregan a registro_*.csv (evolución bajo carga prolongada).
     private final ArrayList<double[]> ventana = new ArrayList<>();
@@ -73,6 +104,18 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     private long inicioSesion;
     private File archivoRegistro;
     private volatile PrintWriter registro;
+
+    // Cada 0,5 s: «EN DIRECTO» solo si de verdad llegaron y se procesaron fotogramas en el último 1,5 s.
+    private final Runnable latido = new Runnable() {
+        @Override
+        public void run() {
+            long ultimo = ultimoFotograma;
+            boolean vivo = visible && ultimo != 0 && System.nanoTime() - ultimo < 1_500_000_000L;
+            enDirecto.setVisibility(vivo ? View.VISIBLE : View.GONE);
+            mostrarEstadoPermiso(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            enDirecto.postDelayed(this, 500);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle estado) {
@@ -89,9 +132,9 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         });
 
         procesador = new Procesador();
+        preset = presetEcoBoceto(procesador.parametros());
         int[] guardados = estado == null ? null : estado.getIntArray("parametros");
-        parametros = guardados != null && guardados.length == Procesador.N_PARAMETROS ? guardados
-                : procesador.parametros();
+        parametros = guardados != null && guardados.length == Procesador.N_PARAMETROS ? guardados : preset.clone();
 
         camara = findViewById(R.id.camara);
         camara.setCvCameraViewListener(this);
@@ -99,10 +142,22 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         metricas = findViewById(R.id.metricas);
         informe = findViewById(R.id.informe);
         panelInforme = findViewById(R.id.panelInforme);
-        panelInforme.setOnClickListener(v -> panelInforme.setVisibility(View.GONE));
-        View panel = findViewById(R.id.panel);
-        findViewById(R.id.botonControles).setOnClickListener(
-                v -> panel.setVisibility(panel.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        panelInforme.setOnClickListener(v -> capa(panelInforme, false));
+        rendimiento = findViewById(R.id.rendimiento);
+        enDirecto = findViewById(R.id.enDirecto);
+        mensaje = findViewById(R.id.mensaje);
+        mensaje.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.fromParts("package", getPackageName(), null))));
+        panel = findViewById(R.id.panel);
+        findViewById(R.id.botonAjustes).setOnClickListener(v -> capa(panel, panel.getVisibility() != View.VISIBLE));
+        findViewById(R.id.botonCerrarPanel).setOnClickListener(v -> capa(panel, false));
+        rendimiento.setOnClickListener(v -> { // el detalle del rendimiento está al final del panel
+            capa(panel, true);
+            panel.post(() -> ((ScrollView) panel).fullScroll(View.FOCUS_DOWN));
+        });
+        findViewById(R.id.botonAyuda).setOnClickListener(v -> mostrarAyuda());
+        findViewById(R.id.botonRestablecer).setOnClickListener(v -> restablecer());
+        construirBarraPrincipal();
         construirControles(findViewById(R.id.controles));
         acomodar(getResources().getConfiguration());
         archivoRegistro = new File(getExternalFilesDir(null), "registro_" + marca() + ".csv");
@@ -123,18 +178,29 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         }, "deteccion-opencl").start();
     }
 
-    // Horizontal: cámara y panel lado a lado; vertical: el panel debajo. Al girar, la actividad no se recrea
-    // (configChanges en el manifiesto), así que se reacomoda aquí.
+    /** Preset validado: el de la capa nativa con N = 5, Δ = 2, α = 20 % y g = 1,0, en modo eco con boceto. */
+    static int[] presetEcoBoceto(int[] base) {
+        int[] p = base.clone();
+        p[Procesador.CAPAS] = 5;
+        p[Procesador.SEPARACION] = 2;
+        p[Procesador.PESO] = 20;
+        p[Procesador.PESO_DOG] = 10;
+        p[Procesador.MODO] = 0;
+        p[Procesador.VISTA] = VISTA_ESTELAS;
+        p[Procesador.EFECTO] = 1;
+        p[Procesador.BOCETO] = 1;
+        return p;
+    }
+
+    // Panel avanzado: a la derecha en horizontal y abajo (60 % del alto) en vertical. Al girar, la actividad no se
+    // recrea (configChanges en el manifiesto), así que se reacomoda aquí.
     private void acomodar(Configuration configuracion) {
         boolean horizontal = configuracion.orientation == Configuration.ORIENTATION_LANDSCAPE;
         float dp = getResources().getDisplayMetrics().density;
-        ((LinearLayout) findViewById(R.id.raiz)).setOrientation(
-                horizontal ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        findViewById(R.id.zonaCamara).setLayoutParams(horizontal ? new LinearLayout.LayoutParams(0, MATCH_PARENT, 1)
-                : new LinearLayout.LayoutParams(MATCH_PARENT, 0, 1));
-        findViewById(R.id.panel).setLayoutParams(horizontal
-                ? new LinearLayout.LayoutParams((int) (300 * dp), MATCH_PARENT)
-                : new LinearLayout.LayoutParams(MATCH_PARENT, (int) (260 * dp)));
+        panel.setLayoutParams(horizontal
+                ? new FrameLayout.LayoutParams((int) (360 * dp), MATCH_PARENT, Gravity.END)
+                : new FrameLayout.LayoutParams(MATCH_PARENT,
+                (int) (0.6f * getResources().getDisplayMetrics().heightPixels), Gravity.BOTTOM));
     }
 
     @Override
@@ -147,9 +213,8 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     protected void onResume() {
         super.onResume();
         visible = true;
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            metricas.setText("Sin permiso de cámara: concédalo para ver el efecto.");
-        }
+        enDirecto.removeCallbacks(latido);
+        enDirecto.post(latido);
         if (!enBenchmark) {
             camara.enableView();
         }
@@ -159,6 +224,8 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     protected void onPause() {
         super.onPause();
         visible = false;
+        enDirecto.removeCallbacks(latido);
+        enDirecto.setVisibility(View.GONE);
         camara.disableView(); // detiene la cámara y espera a que termine el fotograma en curso
     }
 
@@ -224,11 +291,15 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             t = procesador.procesar(rgba, destino, parametros);
         } catch (RuntimeException e) { // p. ej. un fotograma inválido: se avisa y se muestra el original
             Log.e(TAG, "Error al procesar", e);
-            runOnUiThread(() -> metricas.setText("Error en la capa nativa: " + e.getMessage()));
+            runOnUiThread(() -> {
+                metricas.setText("Error en la capa nativa: " + e.getMessage());
+                rendimiento.setText("Error en la capa nativa");
+            });
             return rgba;
         }
         long ahora = System.nanoTime();
         procesados++;
+        ultimoFotograma = ahora;
         ventana.add(new double[]{t[0], t[1], t[2], t[3], t[4], t[5], (ahora - t0) / 1e6, camara.ultimoMs, t[6]});
         if (inicioSesion == 0) {
             inicioSesion = ahora;
@@ -266,6 +337,10 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         int[] p = parametros;
         String pipeline = p[Procesador.MODO] == 1 ? "CPU (siluetas)" : p[Procesador.OPENCL] == 0 ? "CPU (Mat)"
                 : openCLActivo ? "OpenCL (UMat)" : "UMat sin OpenCL (CPU)";
+        // Indicador compacto: el backend que de verdad procesó, y si difiere del pedido, ambos.
+        String backend = p[Procesador.MODO] == 1 ? "CPU · siluetas" : p[Procesador.OPENCL] == 0 ? "CPU"
+                : openCLActivo ? "OpenCL" : "CPU (OpenCL pedido, no disponible)";
+        String chip = String.format(Locale.getDefault(), "%.0f FPS · %s", fps, backend);
         double ram = Procesador.memoriaMB(false), pico = Procesador.memoriaMB(true);
         int termico = -1;
         float margen = Float.NaN;
@@ -301,7 +376,10 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             texto += "\nMediana > 5: OpenCV no tiene versión OpenCL, esa etapa se ejecuta en la CPU";
         }
         String mostrado = texto;
-        runOnUiThread(() -> metricas.setText(mostrado));
+        runOnUiThread(() -> {
+            metricas.setText(mostrado);
+            rendimiento.setText(chip);
+        });
     }
 
     /**
@@ -324,7 +402,80 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         }
     }
 
-    // ---------- Controles: los mismos parámetros y rangos que los trackbars del escritorio ----------
+    // ---------- Pantalla principal: Original / Eco Boceto, cantidad de estelas, restablecer y ayuda ----------
+
+    private void construirBarraPrincipal() {
+        selectorVista = findViewById(R.id.selectorVista);
+        etiquetaEstelas = findViewById(R.id.etiquetaEstelas);
+        barraEstelas = findViewById(R.id.barraEstelas);
+        findViewById(R.id.opcionOriginal).setOnClickListener(v -> {
+            fijar(Procesador.VISTA, VISTA_ORIGINAL);
+            refrescar();
+        });
+        findViewById(R.id.opcionEcoBoceto).setOnClickListener(v -> {
+            int[] p = parametros.clone();
+            p[Procesador.MODO] = 0;
+            p[Procesador.VISTA] = VISTA_ESTELAS;
+            p[Procesador.EFECTO] = 1;
+            p[Procesador.BOCETO] = 1;
+            parametros = p;
+            refrescar();
+        });
+        barraEstelas.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(SeekBar b, int estelas, boolean usuario) {
+                fijar(Procesador.CAPAS, estelas + 1); // N capas = el fotograma actual + sus estelas
+                etiquetaEstelas.setText("Estelas: " + estelas);
+                if (usuario) {
+                    refrescar();
+                }
+            }
+
+            @Override
+            public void onStartTrackingTouch(SeekBar b) {
+            }
+
+            @Override
+            public void onStopTrackingTouch(SeekBar b) {
+            }
+        });
+        sincronizarBarra();
+    }
+
+    // La barra principal refleja los parámetros: «Eco Boceto» solo si es de verdad el eco con boceto; con otra vista
+    // u otro modo elegidos en el panel avanzado, el selector queda sin opción marcada.
+    private void sincronizarBarra() {
+        int[] p = parametros;
+        barraEstelas.setProgress(p[Procesador.CAPAS] - 1);
+        etiquetaEstelas.setText("Estelas: " + (p[Procesador.CAPAS] - 1));
+        boolean ecoBoceto = p[Procesador.MODO] == 0 && p[Procesador.VISTA] == VISTA_ESTELAS
+                && p[Procesador.EFECTO] == 1 && p[Procesador.BOCETO] == 1;
+        selectorVista.check(p[Procesador.VISTA] == VISTA_ORIGINAL ? R.id.opcionOriginal
+                : ecoBoceto ? R.id.opcionEcoBoceto : -1);
+    }
+
+    private void refrescar() {
+        for (Runnable r : sincronizar) {
+            r.run();
+        }
+        sincronizarBarra();
+    }
+
+    private void restablecer() {
+        int[] p = preset.clone();
+        p[Procesador.OPENCL] = parametros[Procesador.OPENCL]; // el backend lo elige quien usa la app
+        p[Procesador.FONDO] = parametros[Procesador.FONDO];   // cambiarlo dispararía una recaptura del fondo
+        parametros = p;
+        refrescar();
+        Toast.makeText(this, "Preset Eco Boceto restablecido", Toast.LENGTH_SHORT).show();
+    }
+
+    private void mostrarAyuda() {
+        ayuda = new AlertDialog.Builder(this).setTitle("Cómo usar Eco Boceto").setMessage(AYUDA)
+                .setPositiveButton("Entendido", null).show();
+    }
+
+    // ---------- Panel avanzado: los mismos parámetros y rangos que los trackbars del escritorio ----------
 
     private void construirControles(LinearLayout panel) {
         opciones(panel, Procesador.MODO, "Modo", "Eco + boceto", "Siluetas (interciclo)");
@@ -377,6 +528,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
                 int valor = minimo + progreso * paso;
                 fijar(indice, valor);
                 etiqueta.setText(nombre + ": " + valor);
+                sincronizarBarra();
             }
 
             @Override
@@ -388,6 +540,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             }
         });
         panel.addView(barra);
+        sincronizar.add(() -> barra.setProgress((parametros[indice] - minimo) / paso));
     }
 
     private Switch interruptor(LinearLayout panel, int indice, String nombre) {
@@ -395,27 +548,37 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         s.setText(nombre);
         s.setTextColor(Color.WHITE);
         s.setChecked(parametros[indice] != 0);
-        s.setOnCheckedChangeListener((b, activo) -> fijar(indice, activo ? 1 : 0));
+        s.setOnCheckedChangeListener((b, activo) -> {
+            fijar(indice, activo ? 1 : 0);
+            sincronizarBarra();
+        });
         panel.addView(s);
+        sincronizar.add(() -> s.setChecked(parametros[indice] != 0));
         return s;
     }
 
     private void opciones(LinearLayout panel, int indice, String nombre, String... textos) {
         texto(panel, nombre);
         RadioGroup grupo = new RadioGroup(this);
+        int[] ids = new int[textos.length];
         for (int i = 0; i < textos.length; i++) {
             RadioButton r = new RadioButton(this);
-            r.setId(View.generateViewId());
+            ids[i] = View.generateViewId();
+            r.setId(ids[i]);
+            r.setSaveEnabled(false); // la opción marcada sale de parametros, no del estado de la vista
             r.setText(textos[i]);
             r.setTextColor(Color.WHITE);
             int valor = i;
-            r.setOnClickListener(v -> fijar(indice, valor));
+            r.setOnClickListener(v -> {
+                fijar(indice, valor);
+                sincronizarBarra();
+            });
             grupo.addView(r);
-            if (i == parametros[indice]) {
-                grupo.check(r.getId());
-            }
         }
         panel.addView(grupo);
+        Runnable marcar = () -> grupo.check(ids[Math.max(0, Math.min(ids.length - 1, parametros[indice]))]);
+        marcar.run();
+        sincronizar.add(marcar);
     }
 
     private void boton(LinearLayout panel, String nombre, View.OnClickListener accion) {
@@ -465,9 +628,54 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         return s + String.format(Locale.getDefault(), ", batería %.1f °C", temperaturaBateria());
     }
 
-    private void mostrarInforme(String texto) {
+    void mostrarInforme(String texto) { // queda encima del panel: Atrás lo cierra primero
         informe.setText(texto);
-        panelInforme.setVisibility(View.VISIBLE);
+        capa(panelInforme, true);
+    }
+
+    // ---------- Atrás y permiso ----------
+
+    // Muestra u oculta el panel o el informe. Atrás los cierra antes de salir de la app: desde Android 13 (y por
+    // defecto con targetSdk 36+) Atrás llega por OnBackInvokedDispatcher, así que el callback se registra solo
+    // mientras hay algo que cerrar; sin nada abierto, el sistema hace lo de siempre.
+    private void capa(View v, boolean visible) {
+        v.setVisibility(visible ? View.VISIBLE : View.GONE);
+        boolean abierta = panel.getVisibility() == View.VISIBLE || panelInforme.getVisibility() == View.VISIBLE;
+        if (Build.VERSION.SDK_INT >= 33 && abierta != (atras != null)) {
+            OnBackInvokedDispatcher despachador = getOnBackInvokedDispatcher();
+            if (abierta) {
+                OnBackInvokedCallback c = this::cerrarCapa;
+                despachador.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, c);
+                atras = c;
+            } else {
+                despachador.unregisterOnBackInvokedCallback((OnBackInvokedCallback) atras);
+                atras = null;
+            }
+        }
+    }
+
+    /** Cierra la capa de arriba (primero el informe, luego el panel). false si no había ninguna abierta. */
+    boolean cerrarCapa() {
+        View arriba = panelInforme.getVisibility() == View.VISIBLE ? panelInforme
+                : panel.getVisibility() == View.VISIBLE ? panel : null;
+        if (arriba == null) {
+            return false;
+        }
+        capa(arriba, false);
+        return true;
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() { // Android 12 o anterior
+        if (!cerrarCapa()) {
+            super.onBackPressed();
+        }
+    }
+
+    // Sin permiso no llega ningún fotograma: el aviso explica cómo recuperarlo y, al tocarlo, abre los permisos.
+    void mostrarEstadoPermiso(boolean concedido) {
+        mensaje.setVisibility(concedido ? View.GONE : View.VISIBLE);
     }
 
     private static String marca() {

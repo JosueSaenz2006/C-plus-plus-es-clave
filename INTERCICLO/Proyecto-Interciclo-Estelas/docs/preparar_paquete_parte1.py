@@ -110,7 +110,7 @@ for src in (P/'android').rglob('*'):
     if src.name in ('local.properties', 'build.gradle.orig') or src.suffix in ('.apk','.log','.aab'):
         continue
     copy(src,O/'codigo'/rel)
-for n in ('ETAPA2_OPENCL.md','ETAPA3_VTK.md','ETAPA4_ANDROID.md','FUNDAMENTO_TECNICO.md','CORRESPONDENCIA_CLASE.md','PRUEBAS.md','AUDITORIA_INTEGRADOR_COMPLETO.md'):
+for n in ('ETAPA2_OPENCL.md','ETAPA3_VTK.md','ETAPA4_ANDROID.md','FUNDAMENTO_TECNICO.md','CORRESPONDENCIA_CLASE.md','PRUEBAS.md','AUDITORIA_INTEGRADOR_COMPLETO.md','APP_ECO_BOCETO.md'):
     src=P/'docs'/n
     if src.exists(): copy(src,O/'evidencias/docs'/n)
 for src,dest in docs.items():
@@ -126,7 +126,7 @@ for original, empaquetado in [(P/'README.md',O/'codigo/README.md')] + [
     (P/'docs'/n,O/'evidencias/docs'/n)
     for n in ('ETAPA2_OPENCL.md','ETAPA3_VTK.md','ETAPA4_ANDROID.md',
               'FUNDAMENTO_TECNICO.md','CORRESPONDENCIA_CLASE.md',
-              'PRUEBAS.md','AUDITORIA_INTEGRADOR_COMPLETO.md')
+              'PRUEBAS.md','AUDITORIA_INTEGRADOR_COMPLETO.md','APP_ECO_BOCETO.md')
 ]:
     if original.exists():
         body=update_links(original.read_text(encoding='utf-8'),original,empaquetado)

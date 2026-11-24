@@ -130,7 +130,7 @@ Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 seg
 ## App Android (Etapa 4)
 
 La carpeta `android/` es una app nativa:
-- **Interfaz en Java:** cámara Camera2, 4 vistas (estelas, original, original | estelas, etapas del boceto), modo eco o siluetas, los mismos controles que las barritas (incluido el peso del kernel DoG) y un interruptor OpenCL. También muestra métricas por segundo (ms, FPS, RAM, estado térmico y CPU del proceso, en % de un núcleo y del total) y tiene un botón de benchmark.
+- **Interfaz Eco Boceto (Java):** la cámara procesada ocupa la pantalla. Abajo están Original / Eco Boceto, la cantidad de estelas y ↺ (preset validado); arriba, EN DIRECTO, FPS con el backend real, ayuda y ajustes. Las 4 vistas, el modo siluetas, todos los controles del escritorio (incluido el peso del kernel DoG), el interruptor OpenCL, el benchmark y las métricas completas están en el panel avanzado. Detalle, capturas y pruebas: [docs/APP_ECO_BOCETO.md](docs/APP_ECO_BOCETO.md).
 - **Procesamiento:** ocurre en C++ por JNI. `EcoBoceto.cpp`, `Rendimiento.cpp` y `Utilidades.cpp` se compilan desde esta carpeta, sin copias.
 - **OpenCL:** la app no lo supone. Si el teléfono no tiene un dispositivo OpenCL, usa la CPU y lo dice.
 
