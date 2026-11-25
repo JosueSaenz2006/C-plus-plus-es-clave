@@ -1,0 +1,59 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="31" failures="0" errors="0" skipped="0" time="0.000" timestamp="2026-11-25T00:54:43" hostname="localhost">
+  <testsuite name="ups.giiata.estelas.CambioDeCamaraTest" tests="8" failures="0" errors="0" skipped="0" time="83.579" timestamp="2026-11-25T00:54:43" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="sinPermisoNoSeConfundeConUnFalloDeCamara" classname="ups.giiata.estelas.CambioDeCamaraTest" time="6.195" />
+    <testcase name="elBotonApareceSoloConDosCamaras" classname="ups.giiata.estelas.CambioDeCamaraTest" time="1.854" />
+    <testcase name="diezCambiosSinCierresNiAcumulacionDeMemoria" classname="ups.giiata.estelas.CambioDeCamaraTest" time="17.955" />
+    <testcase name="pausarCancelaLaRecuperacionPendiente" classname="ups.giiata.estelas.CambioDeCamaraTest" time="16.078" />
+    <testcase name="cambiaDeCamaraConservandoParametrosYConHistorialNuevo" classname="ups.giiata.estelas.CambioDeCamaraTest" time="4.462" />
+    <testcase name="dobleToqueCambiaUnaSolaVez" classname="ups.giiata.estelas.CambioDeCamaraTest" time="3.486" />
+    <testcase name="sinImagenPruebaUnaVezLaOtraCamaraYLuegoAvisa" classname="ups.giiata.estelas.CambioDeCamaraTest" time="28.736" />
+    <testcase name="pausaYRecreacionConservanLaCamaraElegida" classname="ups.giiata.estelas.CambioDeCamaraTest" time="4.813" />
+  </testsuite>
+  <testsuite name="ups.giiata.estelas.CicloDeVidaTest" tests="2" failures="0" errors="0" skipped="0" time="12.471" timestamp="2026-11-25T00:54:43" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="porcentajeDeCpuDeUnNucleoYDelTotal" classname="ups.giiata.estelas.CicloDeVidaTest" time="0.006" />
+    <testcase name="pausaReanudaGiraRecreaYCierra" classname="ups.giiata.estelas.CicloDeVidaTest" time="12.465" />
+  </testsuite>
+  <testsuite name="ups.giiata.estelas.EfectoEnMovimientoTest" tests="1" failures="0" errors="0" skipped="0" time="2.876" timestamp="2026-11-25T00:54:43" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="lasEstelasSiguenAlMovimientoYCrecenConLasCapas" classname="ups.giiata.estelas.EfectoEnMovimientoTest" time="2.876" />
+  </testsuite>
+  <testsuite name="ups.giiata.estelas.InterfazTest" tests="11" failures="0" errors="0" skipped="0" time="40.945" timestamp="2026-11-25T00:54:43" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="giroYRecreacionConservanLaInterfaz" classname="ups.giiata.estelas.InterfazTest" time="7.238" />
+    <testcase name="abreEnEcoBocetoConElPresetValidado" classname="ups.giiata.estelas.InterfazTest" time="2.280" />
+    <testcase name="ayudaYPermisoDeCamara" classname="ups.giiata.estelas.InterfazTest" time="2.243" />
+    <testcase name="enDirectoSeApagaSiDejanDeLlegarFotogramas" classname="ups.giiata.estelas.InterfazTest" time="4.248" />
+    <testcase name="atrasCierraInformePanelYAyudaAntesDeSalir" classname="ups.giiata.estelas.InterfazTest" time="3.131" />
+    <testcase name="panelAvanzadoConservaTodasLasFunciones" classname="ups.giiata.estelas.InterfazTest" time="1.701" />
+    <testcase name="selectorEstelasYRestablecer" classname="ups.giiata.estelas.InterfazTest" time="2.210" />
+    <testcase name="botonesEnterosEnVerticalYHorizontal" classname="ups.giiata.estelas.InterfazTest" time="7.235" />
+    <testcase name="enDirectoYBackendRealSinOpenCL" classname="ups.giiata.estelas.InterfazTest" time="5.010" />
+    <testcase name="sinPermisoExplicaComoRecuperarlo" classname="ups.giiata.estelas.InterfazTest" time="2.082" />
+    <testcase name="pausaYReanudacionConservanLaConfiguracion" classname="ups.giiata.estelas.InterfazTest" time="3.567" />
+  </testsuite>
+  <testsuite name="ups.giiata.estelas.ProcesadorTest" tests="9" failures="0" errors="0" skipped="0" time="5.968" timestamp="2026-11-25T00:54:43" hostname="localhost">
+    <properties>
+      <property name="device" value="emulator-5554" />
+    </properties>
+    <testcase name="normalizaParametrosFueraDeRango" classname="ups.giiata.estelas.ProcesadorTest" time="0.000" />
+    <testcase name="crearYLiberar" classname="ups.giiata.estelas.ProcesadorTest" time="0.000" />
+    <testcase name="openCLSiHayDispositivoYCpuSiNo" classname="ups.giiata.estelas.ProcesadorTest" time="0.265" />
+    <testcase name="conservaElHistorialTemporal" classname="ups.giiata.estelas.ProcesadorTest" time="0.008" />
+    <testcase name="benchmarkConFotogramasYSinEllos" classname="ups.giiata.estelas.ProcesadorTest" time="5.631" />
+    <testcase name="modoSiluetasCalibraYProcesa" classname="ups.giiata.estelas.ProcesadorTest" time="0.011" />
+    <testcase name="rechazaEntradasInvalidasSinCerrarLaApp" classname="ups.giiata.estelas.ProcesadorTest" time="0.007" />
+    <testcase name="devuelveRgbaDelMismoTamanoYVistaOriginalExacta" classname="ups.giiata.estelas.ProcesadorTest" time="0.035" />
+    <testcase name="pesoDelKernelDoGOscureceElTrazo" classname="ups.giiata.estelas.ProcesadorTest" time="0.011" />
+  </testsuite>
+</testsuites>

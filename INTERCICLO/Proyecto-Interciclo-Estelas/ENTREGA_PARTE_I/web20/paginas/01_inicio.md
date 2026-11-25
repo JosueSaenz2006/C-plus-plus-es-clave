@@ -3,7 +3,7 @@
 **Proyecto Integrador, Parte I (interciclo): efectos visuales avanzados, multiplataforma y benchmarking OpenCL**
 Visión Artificial · Carrera de Computación · Universidad Politécnica Salesiana, Cuenca · Docente: Ing. Vladimir Robles Bykbaev · Período octubre 2026 – febrero 2027
 
-Autores: **[COMPLETAR: nombres del grupo]** · Grupo de proyecto: **[POR CONFIRMAR con el docente]** · Código: carpeta `Proyecto-Interciclo-Estelas/`, rama `feat/integrador-etapa6-cierre-parte1`
+Autores: **[COMPLETAR: nombres del grupo]** · Grupo de proyecto: **[POR CONFIRMAR con el docente]** · Código: carpeta `Proyecto-Interciclo-Estelas/`, rama `feat/eco-boceto-camera-switch` (Etapa 6 en `feat/integrador-etapa6-cierre-parte1`)
 
 
 ---
@@ -18,7 +18,7 @@ El mismo código C++ se compila dos veces, una con `cv::Mat` (CPU) y otra con `c
 
 En el escritorio, el video procesado se muestra como **textura dinámica de un plano o de un prisma que gira** en `cv::viz` (VTK), con la proyección pinhole verificada a menos de 2,5 px. Con la NVIDIA dibujando por PRIME, la vista llega a 72 FPS de presentación (bucle completo, con vsync).
 
-Una **aplicación Android nativa** usa el mismo núcleo C++ por JNI. Está validada en un emulador de Android 16: 11 pruebas instrumentadas, métricas de tiempo, CPU y memoria, y fallback sin OpenCL. La validación en un teléfono físico está pendiente.
+Una **aplicación Android nativa**, Eco Boceto, usa el mismo núcleo C++ por JNI. Está validada en un emulador de Android 16 (31/31 pruebas instrumentadas, métricas de tiempo, CPU y memoria, y fallback sin OpenCL) y en un teléfono Samsung Galaxy A56. En ese teléfono corre en la CPU, porque OpenCV no encontró un runtime OpenCL utilizable: en un registro de 13,4 min, la mediana fue de 29,7 FPS en pantalla y 21,0 ms de procesamiento nativo por fotograma.
 
 ## Abstract
 
@@ -30,7 +30,7 @@ The same C++ code is compiled for the CPU (`cv::Mat`) and for OpenCL through Ope
 
 On the desktop, the processed video is mapped as a dynamic texture onto a plane or a rotating prism in `cv::viz` (VTK), with the pinhole projection verified within 2.5 px; with NVIDIA PRIME rendering, the full display loop reaches 72 FPS (vsync on).
 
-A native Android app reuses the same C++ core through JNI. It is validated on an Android 16 emulator (11 instrumented tests, timing, CPU and memory metrics, CPU fallback without OpenCL); validation on a physical phone is pending.
+A native Android app, Eco Boceto, reuses the same C++ core through JNI. It is validated on an Android 16 emulator (31/31 instrumented tests, timing, CPU and memory metrics, CPU fallback without OpenCL) and on a Samsung Galaxy A56 phone. The phone runs it on the CPU, because OpenCV found no usable OpenCL runtime: over a 13.4-minute log, the medians were 29.7 displayed FPS and 21.0 ms of native processing per frame.
 
 ---
 

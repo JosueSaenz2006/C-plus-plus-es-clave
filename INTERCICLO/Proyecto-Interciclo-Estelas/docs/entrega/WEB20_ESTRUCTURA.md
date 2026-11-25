@@ -28,7 +28,7 @@ Las capacidades de la tabla son las que publica cada plataforma. Hay que comprob
 | 4. Arquitectura | Sección 5 (diagrama) y tabla de capas | Figura 1 (Mermaid; exportar a PNG si la plataforma no la dibuja) |
 | 5. Implementación: CPU y OpenCL | Sección 8.1 y metodología (6) | — |
 | 6. Implementación: VTK | Sección 8.3 | `resultados/etapa3/captura_pantalla_prisma_intel.png`, `resultados/etapa3/captura_pantalla_plano_nvidia_prime.png`, `resultados/etapa3/T37_pinhole_35.png` |
-| 7. Implementación: Android | Sección 8.4 | `resultados/etapa4/emulador/03_etapas.png`, `resultados/etapa5/emulador/01_estelas_cpu.png`, `resultados/etapa5/emulador/03_control_peso_dog_30.png`. Rotular **«emulador»** |
+| 7. Implementación: Android | Sección 8.4 | `resultados/etapa4/emulador/03_etapas.png`, `resultados/etapa5/emulador/01_estelas_cpu.png`, `resultados/etapa5/emulador/03_control_peso_dog_30.png`. Rotular **«emulador»**; las cifras del teléfono, **«teléfono»** |
 | 8. Resultados | Secciones 9.1 a 9.7 | `resultados/etapa2/grafica_fps_por_resolucion.png`, `grafica_carga_kernel_bilateral.png`, `grafica_memoria_por_modo.png`, `grafica_uso_gpu_benchmark.png`, `T26_cpu_opencl_diferencia_x50.png`; `resultados/etapa3/grafica_latencia_con_y_sin_vtk.png`; `resultados/etapa5/emulador/grafica_registro_cpu_emulador.png` |
 | 9. Discusión y limitaciones | Secciones 10 y 11 | — |
 | 10. Conclusiones | Secciones 12 y 13 | — |
@@ -58,7 +58,7 @@ Las capacidades de la tabla son las que publica cada plataforma. Hay que comprob
 - [ ] Autores y grupo completos; sin correos personales ni datos de terceros.
 - [ ] Ninguna captura con rostros sin consentimiento expreso. Las capturas del interciclo con el rostro del estudiante están fuera de git.
 - [ ] Todo resultado del emulador dice «emulador». Nada se presenta como teléfono si no lo es.
-- [ ] Los resultados del teléfono se agregan solo después de medirlos.
+- [ ] Los resultados del teléfono (Galaxy A56, solo CPU) van rotulados como teléfono y separados de los del emulador; no se afirma aceleración por GPU en el móvil.
 - [ ] La declaración de uso de IA está completa: la parte que debe completar el estudiante.
 - [ ] Las referencias están en formato IEEE con DOI. Si se agrega alguna nueva, comprobarla antes.
 - [ ] El video-blog está publicado (por ejemplo, como «no listado») y probado desde una sesión sin iniciar.
@@ -80,7 +80,7 @@ Las capacidades de la tabla son las que publica cada plataforma. Hay que comprob
 | 3. Arquitectura e implementación | §5, §6, §8.1 y §8.2 | Figura 1; tablas 1 y 4 | — |
 | 4. Benchmark CPU frente a OpenCL | §9.1–§9.4 y §10 | Figuras 7–10; tablas 5, 6 y 10 | Toma 4 del storyboard |
 | 5. Visualización 3D | §8.3 y §9.5 | Figuras 6 y 11; tabla 7 | `vista3d_prisma_pantalla.mp4` |
-| 6. Android | §8.4 y §9.6 | Figuras 12 y 13 con el rótulo **EMULADOR**; tabla 8 | Toma 6 (teléfono pendiente) |
+| 6. Android | §8.4 y §9.6 | Figuras 12 y 13 con el rótulo **EMULADOR**; tabla 8 (emulador) y tabla 8b (**TELÉFONO** Galaxy A56, solo CPU) | Toma 6: imágenes del emulador; el teléfono está medido, pero su pantalla no se grabó |
 | 7. Video-blog en inglés | — | — | **Pendiente de grabar** |
 | 8. Pruebas, limitaciones y conclusiones | §9.7 y §11–§13 | Tabla 9 | — |
 | 9. Referencias y uso de IA | §14, referencias y anexos | Tablas 11 y 12 | — |

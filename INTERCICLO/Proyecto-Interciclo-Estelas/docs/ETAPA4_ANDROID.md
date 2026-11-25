@@ -6,6 +6,8 @@ Proyecto integrador, Parte I · Visión por Computador · Universidad Politécni
 
 > **Actualización de la Etapa 5:** se agregaron el peso del kernel DoG (parámetro 17), el % de CPU del proceso en las métricas y el registro, y un APK por ABI. Pruebas: 45 de escritorio y 11 instrumentadas. Detalle en la sección A de [PRUEBAS.md](PRUEBAS.md) y en [`docs/entrega/`](entrega/).
 
+> **Nota del 24 de noviembre de 2026:** la app, ya como Eco Boceto 1.2 y 1.3, se probó en un teléfono físico, un Samsung Galaxy A56 (Android 17), solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable. Resultados en [APP_ECO_BOCETO.md](APP_ECO_BOCETO.md), sección 14, y en la sección B.6 de [PRUEBAS.md](PRUEBAS.md). El resto de este documento conserva el estado del 21 de noviembre.
+
 **Estado:** la app compila (APK de depuración), se instala y funciona en un **emulador** de Android 16 (x86_64, sin OpenCL). **Todavía no se probó en un teléfono físico**: durante esta etapa no hubo ninguno conectado (`adb devices` vacío y `lsusb` sin dispositivo Android). Por eso este documento no trae mediciones de teléfono, y cada cifra dice si es del emulador o del escritorio. La sección 10.5 describe la validación pendiente con el teléfono.
 
 ## 1. Resumen

@@ -1,10 +1,14 @@
 # Eco Boceto: la app Android del proyecto
 
-> **Rama:** `feat/eco-boceto-app-ui`, que sale de `649b0bb`.
+> **Ramas:** la 1.2 en `feat/eco-boceto-app-ui` (sale de `649b0bb`); la 1.3 en `feat/eco-boceto-camera-switch`.
 >
-> **Versión:** `1.2-eco-boceto` (código 3), con el control de calidad del 24 de noviembre de 2026.
+> **Versión:** `1.3-eco-boceto` (código 4). Sobre la 1.2 agrega:
+> - el cambio entre la cámara trasera y la frontal (sección 13);
+> - las correcciones finales: recuperación ante fallos de cámara y barra superior (sección 15).
 >
-> **Dónde se probó:** solo en el **emulador de Android 16 x86_64, que no tiene OpenCL**. No hay validación en un teléfono físico.
+> **Dónde se probó:**
+> - en el **emulador de Android 16 x86_64**, que no tiene OpenCL;
+> - en un **Samsung Galaxy A56 físico** (Android 17), donde funciona en la CPU: OpenCV no encontró un runtime OpenCL utilizable (sección 14).
 
 ## 1. Qué es
 
@@ -25,7 +29,7 @@ Camera2 (JavaCamera2View, hilo de la cámara)
   → vista RGBA → pantalla
 ```
 
-**Qué cambió:** solo la capa Java/XML (`activity_main.xml`, `MainActivity.java`, seis drawables, un selector de color, el ícono y el nombre en el manifiesto).
+**Qué cambió:** solo la capa Java/XML (`activity_main.xml`, `MainActivity.java`, siete drawables, un selector de color, el ícono y el nombre en el manifiesto).
 
 **Qué no cambió:** la capa nativa y el algoritmo del efecto. Los filtros no se reimplementaron en Java.
 
@@ -49,9 +53,9 @@ Camera2 (JavaCamera2View, hilo de la cámara)
 
 | Zona | Contenido |
 |---|---|
-| Barra superior | Nombre **Eco Boceto**. **● EN DIRECTO**, solo si se procesó un fotograma en el último 1,5 s. Indicador compacto «FPS · backend». Íconos de ayuda (?) y de configuración avanzada |
+| Barra superior | Nombre **Eco Boceto**. **● EN DIRECTO**, solo si se procesó un fotograma en el último 1,5 s. Indicador compacto «FPS · backend», que se recorta con «…» si falta espacio. Íconos de ayuda (?) y de configuración avanzada, siempre enteros |
 | Centro | La cámara procesada. No lleva métricas encima de la escena |
-| Barra inferior | Selector **Original / Eco Boceto**. **Estelas** de 0 a 8, que equivale a N − 1 capas. **↺** restablece el preset |
+| Barra inferior | Selector **Original / Eco Boceto**. **Estelas** de 0 a 8, que equivale a N − 1 capas. **Botón de cámara** (trasera / frontal), solo si el teléfono tiene las dos. **↺** restablece el preset |
 
 **Preset al abrir y al tocar ↺:**
 - 5 capas (4 estelas);
@@ -90,11 +94,17 @@ Desde Android 13 se usa `OnBackInvokedDispatcher`, registrado solo mientras hay 
 5. Ajusta la cantidad de estelas con la barra inferior: 0 = sin estelas, 8 = las más largas.
 6. Toca «Original» para ver la imagen sin efecto y «Eco Boceto» para volver.
 7. Explora las opciones avanzadas con el ícono de ajustes. Atrás o ✕ las cierran.
+8. Con el botón de cámara, junto a ↺, cambia entre la trasera y la frontal. La frontal se ve en espejo, como un selfie, y las estelas empiezan de cero con la cámara nueva.
 
 **Si negaste el permiso:** la app muestra «Para ver las estelas, Eco Boceto necesita la cámara. Toca aquí y elige Permisos → Cámara → Permitir. Luego vuelve a la app.»
 1. Toca el aviso: se abre la información de la app.
 2. Entra en **Permisos → Cámara → Permitir**.
 3. Vuelve con Atrás: la cámara arranca sola.
+
+**Si la cámara no envía imágenes** (por ejemplo, porque otra app la ocupa):
+- a los 8 s la app avisa y prueba una vez la otra cámara;
+- si tampoco responde, muestra «La cámara no envía imágenes. Cierra otras apps que puedan estar usándola y vuelve a abrir Eco Boceto.»;
+- los ajustes del efecto se conservan.
 
 **Por qué conviene una cámara fija:** con la cámara quieta, solo lo que se mueve deja estela. Si el teléfono se mueve, también el fondo deja estelas.
 
@@ -126,11 +136,12 @@ Emulador de Android 16 x86_64 con su cámara virtual y sin OpenCL, 24 de noviemb
 
 ## 6. El efecto con movimiento: evidencia y su origen
 
-Tres orígenes distintos. **Ninguno es una validación en un teléfono.**
+Cuatro orígenes distintos. Solo el primero es una cámara real.
 
 | Origen | Disponible | Evidencia |
 |---|---|---|
-| **Cámara real** (webcam o teléfono) | No: el portátil no tiene webcam y no hay teléfono | — |
+| **Cámara real del teléfono** (Galaxy A56) | Sí, sin grabación | El estudiante verificó a simple vista, el 24/11/2026, que las estelas siguen el movimiento de sus brazos con las dos cámaras. No se registró su imagen, así que no hay archivo (sección 14) |
+| **Webcam del portátil** | No: el portátil no tiene webcam | — |
 | **Cámara virtual del emulador** (`-camera-back emulated`) | Sí. La escena simulada tiene un leve movimiento propio | Grabación de pantalla de 28 s de la app real (Camera2 → JNI → C++), cambiando las estelas en directo: preset 4 → 0 → 8 → ↺ → Original |
 | **Secuencia sintética de prueba** | Sí | Prueba automática `EfectoEnMovimientoTest`: una figura que se mueve 16 px por fotograma, procesada por `Procesador.procesar` (la misma capa nativa que la cámara) con 1, 5 y 9 capas |
 
@@ -153,14 +164,16 @@ Tres orígenes distintos. **Ninguno es una validación en un teléfono.**
 
 **Hilos:**
 - La cámara entrega y procesa cada fotograma en su propio hilo.
-- El hilo principal solo actualiza el texto una vez por segundo, con las medianas de la ventana de 1 s, y revisa el indicador cada 0,5 s.
+- El hilo principal solo actualiza el texto una vez por segundo, con las medianas de la ventana de 1 s. Cada 0,5 s revisa el indicador y la vigilancia de la cámara (sección 15).
 
 **Indicador EN DIRECTO:**
 - se enciende solo si de verdad se procesó un fotograma en el último 1,5 s;
 - se apaga al pausar;
 - se apaga también si la cámara deja de entregar fotogramas con la app abierta (prueba `enDirectoSeApagaSiDejanDeLlegarFotogramas`).
 
-**FPS medidos en el emulador:** de 12 a 22 FPS de presentación en las capturas, con la CPU del portátil (KVM, 4 vCPU) a 640×480. **No es el rendimiento de un teléfono.** El objetivo de unos 30 FPS queda por comprobar en un teléfono.
+**FPS medidos en el emulador:** de 12 a 22 FPS de presentación en las capturas, con la CPU del portátil (KVM, 4 vCPU) a 640×480. **No es el rendimiento de un teléfono.**
+
+**FPS medidos en el Galaxy A56** (CPU, 480×640; sección 14): 29,7 FPS en la 1.2. En la 1.3, 29,4 FPS con la trasera y 23,8 con la frontal.
 
 **Configuración:**
 - se conserva al pausar y reanudar (prueba `pausaYReanudacionConservanLaConfiguracion`) y al girar, porque la actividad no se recrea;
@@ -184,14 +197,17 @@ No se simula aceleración por GPU.
 **Comparación medida:**
 - En el escritorio con la RTX 3060: de 6,7× a 14,0× (informe, §9.2).
 - En la app, el botón «Benchmark CPU vs OpenCL» mide sobre los últimos fotogramas de la cámara.
-- La comparación en un teléfono con OpenCL está **pendiente**.
+- En el Galaxy A56, OpenCV no encontró OpenCL. La app y su benchmark midieron solo la CPU (sección 14).
+- La comparación CPU/OpenCL en un móvil sigue sin hacerse: hace falta un teléfono con OpenCL utilizable.
 
 ## 9. Resultados de las pruebas (24 de noviembre de 2026)
 
 | Conjunto | Resultado |
 |---|---|
 | Escritorio, compilación limpia (OpenCV 4.14) | **45/45**, 0 avisos de compilación |
-| Android, instrumentadas en el emulador Android 16 x86_64, sobre los APK finales | **22/22**: ProcesadorTest 9, CicloDeVidaTest 2, InterfazTest 10 y EfectoEnMovimientoTest 1. XML en `resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16.xml` |
+| Android, instrumentadas en el emulador Android 16 x86_64, sobre los APK finales | **22/22** al cierre de la 1.2 (tras **17/17** en su primera versión): ProcesadorTest 9, CicloDeVidaTest 2, InterfazTest 10 y EfectoEnMovimientoTest 1. XML en `resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16.xml` |
+| Android 1.3, emulador con cámara trasera y frontal | **27/27** con el cambio de cámara: las 22 anteriores y CambioDeCamaraTest 5 (sección 13). Escritorio repetido: 45/45 |
+| Android 1.3 final, con las correcciones de la sección 15 | **31/31** en el emulador con dos cámaras: CambioDeCamaraTest 8, InterfazTest 11, ProcesadorTest 9, CicloDeVidaTest 2 y EfectoEnMovimientoTest 1. Escritorio repetido: 45/45. XML en `resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml`.<br>**Primera corrida: 30/31.** Falló `atrasCierraInformePanelYAyudaAntesDeSalir`, una prueba que ya existía. La tecla Atrás llegó mientras se cerraba la ventana de la ayuda, sin ninguna ventana con el foco, y Android la descartó (`no window has focus` en el logcat). Ahora la prueba espera a que la actividad recupere el foco. |
 | Permiso negado en el sistema real | Verificado con `adb` (figura A2) |
 
 **Qué comprueban las pruebas de la interfaz y del movimiento:**
@@ -207,6 +223,9 @@ No se simula aceleración por GPU.
 | Permiso | Está declarado; concedido, no hay aviso; negado, el aviso explica cómo recuperarlo y abre los ajustes |
 | Ayuda | Se abre y cubre los pasos |
 | Pausa, reanudación, giro y recreación | Conservan la configuración y lo que muestra la interfaz; el panel se reacomoda en vertical y en horizontal |
+| Barra superior y botones | Con el texto más largo del indicador y EN DIRECTO encendido, ayuda, ajustes, cámara y ↺ quedan enteros y responden, en vertical y en horizontal |
+| Cambio de cámara | Parámetros conservados, procesador nuevo, doble toque, 10 cambios, pausa y recreación (sección 13) |
+| Recuperación | Sin imagen: un solo intento con la otra cámara y después el aviso fijo; la pausa lo cancela; sin permiso no es avería (sección 15) |
 | Movimiento | Estelas de 0, 117 y 245 px con 1, 5 y 9 capas; lo quieto no cambia |
 
 **Defectos que encontraron las pruebas y se corrigieron en la 1.2:**
@@ -217,15 +236,15 @@ No se simula aceleración por GPU.
 
 | Archivo | Tamaño | Librerías |
 |---|---|---|
-| `app-arm64-v8a-debug.apk` | 27 715 753 bytes | solo `lib/arm64-v8a` |
-| `app-x86_64-debug.apk` | 63 534 624 bytes | solo `lib/x86_64` |
+| `app-arm64-v8a-debug.apk` | 27 716 802 bytes | solo `lib/arm64-v8a` |
+| `app-x86_64-debug.apk` | 63 535 673 bytes | solo `lib/x86_64` |
 
-Los dos tienen la etiqueta «Eco Boceto», la versión `1.2-eco-boceto` y ninguna ruta personal en `libestelas.so`.
+Los dos tienen la etiqueta «Eco Boceto» y la versión `1.3-eco-boceto`. El SHA-256 del APK arm64 final es `78abac0d…12f0fc6d`.
 
 ## 10. Instalación del APK
 
 **Qué APK usar:**
-- `ENTREGA_PARTE_I/apk/app-arm64-v8a-debug.apk` es para un teléfono Android 7.0 o superior. Está compilado, pero **no se ha probado en un teléfono**.
+- `ENTREGA_PARTE_I/apk/app-arm64-v8a-debug.apk` es para un teléfono Android 7.0 o superior. Se probó en un Samsung Galaxy A56 (sección 14).
 - `ENTREGA_PARTE_I/apk/app-x86_64-debug.apk` es **solo para el emulador**.
 
 **Con adb:**
@@ -242,16 +261,26 @@ adb install -r ENTREGA_PARTE_I/apk/app-x86_64-debug.apk        # emulador x86_64
 
 ## 11. Limitaciones pendientes
 
-**Del teléfono físico:**
-- el APK arm64 nunca se instaló en un dispositivo;
-- no hay FPS, OpenCL, temperatura ni batería medidos en un teléfono;
-- no hay grabación con una cámara real.
+**Del teléfono físico** (Galaxy A56; sección 14):
+- solo se probó un modelo;
+- OpenCL no está disponible en él (`haveOpenCL()=0`), así que no hay comparación CPU/OpenCL en un móvil;
+- la frontal entrega menos FPS que la trasera (23,8 frente a 29,4), y la causa no está medida;
+- el espejo, las estelas y el giro los verificó el estudiante a simple vista, sin grabación: no hay archivo que los respalde.
+
+**Recuperación de la cámara:**
+- El fallo real de una cámara no se pudo provocar en el teléfono sin otras apps. Se probó en el emulador simulando la avería (sección 15).
+- En el A56 solo se comprobó que la recuperación no salta en los cambios normales.
+- Una cámara que tarde más de 8 s en arrancar se tomaría como averiada.
+
+**Barra superior:**
+- En pantallas angostas y en vertical, el indicador se ve recortado (por ejemplo, «29 FPS…»).
+- Con el APK final, la vertical se comprobó en el emulador, con la prueba `botonesEnterosEnVerticalYHorizontal`. En el A56 solo se comprobó la horizontal, porque el teléfono estaba apoyado así.
 
 **De la evidencia de movimiento:** viene de la cámara virtual del emulador (movimiento leve de una escena simulada) y de una secuencia sintética. El modo `videofile` del emulador no expone cámara en este equipo.
 
 **FPS del emulador:** usan la CPU del portátil y no representan a un teléfono.
 
-**Sin cámara detectada:** si el dispositivo no tiene cámara o ninguna entrega imagen, la app queda en negro con EN DIRECTO apagado. No muestra un aviso propio para ese caso.
+**Sin cámara:** si ninguna cámara entrega imagen, la app muestra un aviso fijo (sección 15). No se probó un dispositivo sin ninguna cámara.
 
 **Interfaz:** solo en español. Los íconos son los de la plataforma Android.
 
@@ -259,12 +288,135 @@ adb install -r ENTREGA_PARTE_I/apk/app-x86_64-debug.apk        # emulador x86_64
 
 | Requisito | Dónde está en la app | Estado |
 |---|---|---|
-| App móvil en C++ nativo con JNI | `Procesador` → `native-lib.cpp` → `ProcesadorAndroid` → `EcoBoceto.cpp` | EMULADOR; TELÉFONO pendiente |
-| Original, efecto final y pasos intermedios en el móvil | Selector Original / Eco Boceto; vistas «Original \| Estelas» y «Etapas del boceto» en el panel | EMULADOR |
-| Efecto temporal en tiempo real | Estelas en directo con la cámara virtual del emulador y en la secuencia sintética (sección 6) | EMULADOR |
+| App móvil en C++ nativo con JNI | `Procesador` → `native-lib.cpp` → `ProcesadorAndroid` → `EcoBoceto.cpp` | EMULADOR; TELÉFONO (Galaxy A56, CPU) |
+| Original, efecto final y pasos intermedios en el móvil | Selector Original / Eco Boceto; vistas «Original \| Estelas» y «Etapas del boceto» en el panel | EMULADOR; TELÉFONO (Original / Eco Boceto con las dos cámaras) |
+| Efecto temporal en tiempo real | Estelas en directo con la cámara virtual del emulador y en la secuencia sintética (sección 6) | EMULADOR; TELÉFONO, verificado a simple vista por el estudiante |
 | Kernel propio con tamaño y peso controlables | Panel: «Kernel DoG k» y «Peso del kernel DoG» | EMULADOR |
 | Cuatro filtros de clase | Panel: CLAHE, mediana, bilateral y dilatación | EMULADOR |
 | Saturar la carga en tiempo real | Panel: kernel DoG k (3–31) y bilateral d (0–25) | EMULADOR |
-| Comparación de ms entre CPU y OpenCL | Interruptor OpenCL, «Benchmark CPU vs OpenCL» e indicador del backend real | EMULADOR (solo CPU); OpenCL móvil pendiente |
-| ms, RAM y recursos del sistema | Panel → Rendimiento, más el registro CSV por segundo | EMULADOR |
-| Demostración en vivo | Abre directamente en Eco Boceto con la cámara | EMULADOR; en vivo, pendiente del teléfono |
+| Comparación de ms entre CPU y OpenCL | Interruptor OpenCL, «Benchmark CPU vs OpenCL» e indicador del backend real | EMULADOR y TELÉFONO: solo CPU, porque ninguno tiene OpenCL utilizable. La comparación con GPU es la del escritorio |
+| ms, RAM y recursos del sistema | Panel → Rendimiento, más el registro CSV por segundo | EMULADOR; TELÉFONO (registros de la 1.2 y la 1.3) |
+| Demostración en vivo | Abre directamente en Eco Boceto con la cámara | Lista en el Galaxy A56; la fecha la fija el docente |
+
+## 13. Eco Boceto 1.3: cambio de cámara
+
+**Qué hace:**
+- **Dónde está:** un botón con un ícono propio (una cámara con dos flechas), junto a ↺.
+- **Cuándo aparece:** solo si Camera2 encuentra una cámara trasera y una frontal.
+- **Qué cambia:** alterna entre las dos sin cambiar ningún parámetro del efecto.
+
+**Secuencia del cambio** (`MainActivity.cambiarCamara`), con las funciones de ciclo de vida que ya existían:
+1. Desactiva el botón y apaga EN DIRECTO: este vuelve solo con fotogramas de la cámara nueva.
+2. `camara.disableView()` detiene la captura y espera el fotograma en curso.
+3. Con el hilo de la cámara detenido, se crea un `Procesador` nativo nuevo y se libera el anterior. El historial del eco empieza vacío y no mezcla estelas de las dos cámaras. Los parámetros siguen en Java.
+4. `camara.setCameraIndex(CAMERA_ID_FRONT o CAMERA_ID_BACK)`.
+5. `camara.enableView()`.
+6. El botón vuelve a estar activo al segundo.
+
+**Protecciones:**
+- No se cambia de cámara durante un benchmark, y una segunda pulsación durante el cambio se ignora.
+- La cámara elegida se guarda con el estado de la actividad, así que sobrevive a la pausa, el giro y la recreación.
+
+**Espejo:**
+- OpenCV rota la imagen de la frontal (`CameraBridgeViewBase.getFrameRotation`) pero no la invierte. La app aplica `Core.flip(rgba, rgba, 1)` una sola vez, antes de procesar: no hay doble inversión.
+- Las etiquetas de la vista «Etapas» se dibujan después, así que se leen bien.
+- Las ecuaciones del efecto no cambian.
+
+**Registro:** el CSV por segundo agrega la columna `camara` (`trasera` o `frontal`).
+
+**Referencias del docente usadas** (archivos exactos):
+- **Tutorial:** `VISION-MATERIAL/MATERIAL DE CLASE/Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf` (título interno «Visión por computador en Android con OpenCV y OpenCL», versión 1.1). Su sección Android usa `org.opencv.android.JavaCameraView` en el layout y una actividad con `CameraBridgeViewBase.CvCameraViewListener2`, `setCvCameraViewListener`, `enableView`, `onCameraFrame` y `getCameraViewList`. Es el patrón de Eco Boceto, pero **no incluye cambio de cámara**.
+- **Ejemplos de clase en Descargas:** `Ejemplo-2-Conformación-Imágenes-Escala-Grises-Video-OpenCV`, `Ejemplo-3-Espacio-Color-HSV-Binarización-por-Umbral-de-Color-OpenCV` y `Ejemplo-8-Operador-Canny-OpenCV`, y los `.zip` de los ejemplos 4 a 7. Son C++ de escritorio y se revisaron, pero no tienen Android ni cámara.
+- **Carpeta completa del docente:** no estaba en Descargas cuando se hizo este cambio.
+
+**Interfaz de OpenCV 4.14 usada** (biblioteca local, sin modificar), en `OpenCV-android-sdk/sdk/java/src/org/opencv/android/`:
+- `CameraBridgeViewBase.java`: `setCameraIndex`, `CAMERA_ID_BACK = 99`, `CAMERA_ID_FRONT = 98` y la rotación de la frontal.
+- `JavaCamera2View.java`: elige la cámara por `LENS_FACING`, no por un número, así que no supone identificadores fijos.
+
+**Aporte propio asistido por IA:**
+- el botón y su ícono;
+- `cambiarCamara()`;
+- el espejo;
+- la consulta de cámaras con `CameraManager`;
+- la cámara en el estado guardado;
+- la columna `camara`;
+- la recuperación ante fallos y la corrección de la barra superior (sección 15);
+- las 5 pruebas de `CambioDeCamaraTest` del cambio de cámara:
+  - el botón solo aparece con dos cámaras;
+  - el cambio conserva los parámetros, renueva el procesador y apaga y vuelve a encender EN DIRECTO;
+  - un doble toque cambia una sola vez;
+  - 10 cambios sin cierres ni acumulación de memoria (menos de 60 MB);
+  - la pausa y la recreación conservan la cámara.
+
+## 14. Teléfono físico: Samsung Galaxy A56
+
+**Equipo:** Android 17, Exynos 1580, GPU Xclipse 540.
+
+**Cómo se probó:** con `adb` y solo Eco Boceto. Los resultados de cada versión están en carpetas separadas:
+
+| Versión | Resultados | Carpeta |
+|---|---|---|
+| 1.2 | 13,4 min en CPU: 29,7 FPS, 21,0 ms nativo, 32,7 ms de extremo a extremo, 271 MB de RAM y estado térmico máximo «leve». Benchmark de la app a 640×480: 18,45 ms | `resultados/app_eco_boceto/telefono_fisico/` |
+| 1.3 | Trasera: 29,4 FPS, 20,1 ms nativo y 29,9 ms de extremo a extremo. Frontal: 23,8 FPS, 22,8 ms y 33,0 ms. 10 cambios de cámara: 10 de 10 con EN DIRECTO, memoria sin acumularse (PSS de 210,4 a 202,5 MB) y 0 cierres | `resultados/app_eco_boceto/telefono_fisico_1.3/` |
+
+**OpenCL:** el fabricante publica `libOpenCL.so` y la app la declara. Aun así, OpenCV 4.14 no encontró un runtime utilizable: **no hay aceleración GPU en este teléfono**, y la app lo indica.
+
+**Comprobaciones visuales del estudiante** (24/11/2026):
+- **Cómo:** a simple vista, sin grabación ni capturas de su imagen, con la 1.3 anterior a las correcciones de la sección 15.
+- **Resultado:**
+  - el espejo de la frontal es correcto;
+  - las estelas siguen el movimiento de sus brazos con las dos cámaras;
+  - vertical y horizontal se ven bien con las dos cámaras;
+  - el ícono de ajustes se ve y responde.
+
+**1.3 final en el teléfono** (APK `78abac0d…12f0fc6d`, 24/11/2026):
+- **Instalación:** solo Eco Boceto, para el usuario principal. El permiso de cámara se conservó.
+- **Cómo se comprobó:** sin imágenes, con la estructura de la interfaz de la app (`uiautomator`) y su registro CSV.
+- **Barra superior, en horizontal:** ayuda, ajustes, indicador, cámara y ↺, enteros dentro de los 2340 px de ancho.
+- **4 cambios de cámara:**
+  - EN DIRECTO volvió a los 2,4 s cada vez y seguía encendido 10 s después, sin el aviso de cámara;
+  - el registro muestra solo esos cuatro cambios (trasera 33 s → frontal 37 → trasera 20 → frontal 21 → trasera 44), así que la recuperación no se disparó en un cambio normal.
+- **Rendimiento de esta comprobación breve** (155 s en horizontal, 640×480): trasera 24,1 FPS, 22,2 ms nativo, 31,6 ms de extremo a extremo y 231 MB de RAM; frontal 23,8 FPS, 24,7 ms nativo, 34,4 ms de extremo a extremo y 240 MB de RAM. Estado térmico «ninguno». Escena, luz y orientación son distintas de las de la sesión anterior, así que no se compara con ella. Registro: `telefono_fisico_1.3/registro_20261124_195314.csv`.
+- **Pendiente:** que el estudiante mire en vertical, con el APK final, que el ícono de ajustes quede entero.
+
+## 15. Correcciones finales de la 1.3
+
+### Recuperación ante fallos de cámara
+
+`MainActivity.vigilarCamara` corre cada 0,5 s desde el latido de EN DIRECTO.
+
+- **Qué vigila:** que la cámara entregue fotogramas, aunque la capa nativa falle al procesarlos. Así un error de procesamiento no se confunde con una cámara averiada.
+- **Cuándo actúa:** pasan 8 s sin ningún fotograma con el permiso concedido, la cámara pedida y ningún benchmark en curso.
+  - El plazo es el doble de lo que tarda un cambio en el Galaxy A56, unos 4 s.
+  - Cuenta desde que se pide la cámara (`encenderCamara`).
+- **Qué hace:**
+  1. Avisa, por ejemplo «La cámara frontal no envía imágenes. Cámara trasera.», y prueba una sola vez la otra cámara (tras un cambio, la anterior). Usa el mismo `cambiarCamara` del botón: procesador nuevo y los mismos parámetros.
+  2. Si tampoco llegan fotogramas, deja de intentar y muestra un aviso fijo en lugar de la pantalla negra: «La cámara no envía imágenes. Cierra otras apps que puedan estar usándola y vuelve a abrir Eco Boceto.»
+  3. Cuando vuelven los fotogramas, el aviso desaparece solo.
+- **Sin bucles:** tras ese intento no hay más cambios automáticos. Solo se reintenta si la persona vuelve a abrir la app o cambia de cámara con el botón.
+- **Pausa:** la vigilancia va en el latido, que se cancela en `onPause`. No quedan intentos pendientes.
+- **Permiso:** sin permiso no es una avería. Solo se ve el aviso del permiso (sección 4).
+
+### Barra superior
+
+- **Defecto:** en vertical en el Galaxy A56, el botón de ajustes quedaba medio fuera del borde derecho, aunque seguía respondiendo al toque.
+  - La pantalla mide unos 384 dp de ancho y el contenido de la barra sumaba unos 407 dp.
+  - Se ve en las capturas de la 1.2, en `resultados/app_eco_boceto/telefono_fisico/`.
+- **Causa:** los márgenes de las barras del sistema y del recorte de la cámara ya se aplicaban con `WindowInsets`. El problema era el ancho del contenido.
+- **Corrección:** el indicador «FPS · backend» ocupa el espacio que sobra y, si no alcanza, se recorta con «…». Ayuda y ajustes conservan sus 44 dp. No cambió nada más de la interfaz.
+- **Lo que se ve:** en vertical, con EN DIRECTO encendido, el indicador puede mostrarse como «29 FPS…». El detalle completo sigue en el panel (Rendimiento) y en horizontal.
+
+### Pruebas nuevas
+
+Las cuatro corren en el emulador con dos cámaras:
+
+| Prueba | Qué comprueba |
+|---|---|
+| `sinImagenPruebaUnaVezLaOtraCamaraYLuegoAvisa` | Sin imagen, la app pasa a la otra cámara con los mismos parámetros; si sigue sin imagen, aparece el aviso fijo; durante una espera completa más no hay otro cambio; al volver los fotogramas, el aviso desaparece |
+| `pausarCancelaLaRecuperacionPendiente` | Si la app se pausa antes de cumplirse la espera, no cambia de cámara ni avisa; al volver, sigue con la misma cámara |
+| `sinPermisoNoSeConfundeConUnFalloDeCamara` | La misma espera sin imagen no hace nada sin permiso y sí activa la recuperación con permiso |
+| `botonesEnterosEnVerticalYHorizontal` | Ayuda, ajustes, cámara y ↺ quedan enteros y responden en las dos orientaciones, con el peor caso del indicador |
+
+**Cómo se simula la avería:** se oculta la vista de la cámara. OpenCV solo la enciende si es visible, así que la app la pide y no recibe imagen. No hace falta código de prueba dentro de la app.
+
+**Aporte propio asistido por IA:** la vigilancia, la recuperación, el aviso, la corrección de la barra y estas cuatro pruebas. No se añadieron dependencias ni código externo.

@@ -1,6 +1,6 @@
 # Índice de evidencias y procedencia
 
-Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etapas 1–5. No se trata de resultados medidos en un teléfono físico.
+Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etapas 1–5. Los resultados del teléfono físico (Samsung Galaxy A56) están en el informe, sección 9.6, y en evidencias/resultados/app_eco_boceto/.
 
 | Archivo del paquete | Origen en el proyecto | Uso |
 |---|---|---|
@@ -60,6 +60,15 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | video/evidencias/vista3d_prisma_demo_fuera_de_pantalla.mp4 | resultados/etapa3/vista3d_prisma_demo_fuera_de_pantalla.mp4 | Registro o video original |
 | video/evidencias/camara_virtual_emulador_estelas.mp4 | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4 | **EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono) |
 | video/evidencias/secuencia_sintetica_estelas.mp4 | resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4 | SECUENCIA SINTÉTICA de prueba, procesada por la capa nativa de la app en el emulador (no es una cámara) |
+| evidencias/resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16.xml | resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16.xml | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| evidencias/resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml | resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico/README.md | resultados/app_eco_boceto/telefono_fisico/README.md | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.2, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico/registro_20261124_185633.csv | resultados/app_eco_boceto/telefono_fisico/registro_20261124_185633.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.2, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.csv | resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.2, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.md | resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.md | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.2, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/README.md | resultados/app_eco_boceto/telefono_fisico_1.3/README.md | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_191811.csv | resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_191811.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_195314.csv | resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_195314.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
 
 Pruebas: codigo/tests/Pruebas.cpp; resultados sintéticos y CTest documentados en evidencias/docs/PRUEBAS.md.
-Resultados Android: únicamente emulador Android 16 x86_64; teléfono físico pendiente.
+Resultados Android: emulador Android 16 x86_64 (sin OpenCL) y teléfono Samsung Galaxy A56 (solo CPU); ver INFORME_PARTE_I.md, sección 9.6.

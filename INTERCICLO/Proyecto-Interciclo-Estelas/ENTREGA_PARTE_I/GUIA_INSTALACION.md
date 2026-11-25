@@ -30,4 +30,4 @@ En teléfono ARM64: instalar apk/app-arm64-v8a-debug.apk; aceptar permisos de c�
 ## Evidencia y límites
 El video de archivo y las pruebas sintéticas son alternativas para demostrar sin webcam, no sustituyen validación física.
 El emulador Android 16 no expone OpenCL; no atribuirle aceleración GPU.
-No hay datos medidos de teléfono físico en este paquete.
+Los datos de teléfono físico son de un Samsung Galaxy A56 (Android 17), solo en CPU: OpenCV no encontró allí un runtime OpenCL utilizable (INFORME_PARTE_I.md, sección 9.6).

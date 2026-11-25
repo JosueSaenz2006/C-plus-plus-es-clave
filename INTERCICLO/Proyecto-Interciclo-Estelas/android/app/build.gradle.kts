@@ -14,8 +14,8 @@ android {
         applicationId = "ups.giiata.estelas"
         minSdk = 24
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2-eco-boceto"
+        versionCode = 4
+        versionName = "1.3-eco-boceto"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {

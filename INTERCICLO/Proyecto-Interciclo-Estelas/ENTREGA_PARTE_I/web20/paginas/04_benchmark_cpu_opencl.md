@@ -69,7 +69,7 @@ FPS de procesamiento = 1000 / media del tiempo total (solo el pipeline). El spee
 1. **La CPU de referencia importa.** El bilateral de IPP usa un solo hilo hasta 720p: la CPU «por defecto» es más lenta que sin IPP. Comparar contra ella inflaría el speedup (hasta 86×). Por eso se reporta contra la más rápida.
 2. **Las transferencias limitan el speedup.** A 720p, subir y bajar cuesta 1,07 de 2,99 ms. Con un razonamiento tipo Amdahl (las transferencias no se aceleran), contra la CPU sin IPP el speedup no podría pasar de ~24× aunque el núcleo fuera instantáneo.
 3. **La GPU necesita carga sostenida.** Con 30 FPS, entre fotogramas la GPU se queda ociosa y baja de energía: OpenCL ≈ CPU. Con fotogramas seguidos se mantiene en P0. La demostración debe hacerse con la NVIDIA dibujando (PRIME).
-4. **Fallbacks:** la mediana > 5 no tiene versión OpenCL en OpenCV 4.14 y vuelve a la CPU (1,3×). En móviles, `filter2D` con kernels grandes podría caer a la CPU según el tamaño de grupo de trabajo de la GPU. El perfil por etapa del benchmark de la app lo revelará en el teléfono.
+4. **Fallbacks:** la mediana > 5 no tiene versión OpenCL en OpenCV 4.14 y vuelve a la CPU (1,3×). En móviles, `filter2D` con kernels grandes podría caer a la CPU según el tamaño de grupo de trabajo de la GPU. El perfil por etapa del benchmark de la app lo revelaría en un teléfono con OpenCL; en el Galaxy A56 no se pudo comprobar, porque OpenCV no encontró OpenCL.
 5. **Escritorio frente a móvil** (características generales de cada plataforma, no mediciones):
 
    *Tabla 10. Escritorio frente a móvil.*
@@ -80,5 +80,5 @@ FPS de procesamiento = 1000 / media del tiempo total (solo el pipeline). El spee
    | Runtime OpenCL | Presente en este equipo (driver NVIDIA) | Opcional, depende del fabricante; desde Android 12 hay que declararlo |
    | Calor | Ventiladores | Estrangulamiento térmico sin ventilador |
 
-   Por eso la app mide la temperatura y no supone que hay OpenCL.
+   Por eso la app mide la temperatura y no supone que hay OpenCL. El Galaxy A56 mostró justo ese caso: el fabricante publica `libOpenCL.so`, pero OpenCV no encontró un runtime utilizable y la app procesó en la CPU.
 

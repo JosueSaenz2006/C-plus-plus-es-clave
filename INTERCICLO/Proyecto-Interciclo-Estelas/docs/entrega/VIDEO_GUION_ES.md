@@ -80,13 +80,18 @@ Un hallazgo práctico: en este portátil la ventana de VTK la dibuja por defecto
 
 ## 6. Aplicación Android
 
-También construimos una app Android nativa, llamada Eco Boceto. Abre directamente en el efecto: la cámara ocupa la pantalla, un selector compara el original con las estelas, una barra fija cuántas estelas aparecen y un botón restablece el preset validado. Un distintivo rojo que dice «EN DIRECTO» aparece solo mientras de verdad se procesan fotogramas.
+También construimos una app Android nativa: Eco Boceto. Abre directamente en el efecto: un selector compara el original con las estelas, una barra fija cuántas estelas aparecen y un botón cambia entre la cámara trasera y la frontal. Un distintivo rojo, «EN DIRECTO», aparece solo mientras se procesan fotogramas.
 
-Cada fotograma va por JNI al mismo código C++ del escritorio; no reescribimos el algoritmo en Java. Un panel avanzado guarda todas las opciones técnicas: las cuatro vistas, todos los controles de filtros y del kernel, el interruptor OpenCL, el benchmark y las métricas completas. La app activa OpenCL solo si OpenCV encuentra un dispositivo, y el indicador muestra el backend que de verdad procesó.
+Cada fotograma va por JNI al mismo código C++ del escritorio; no reescribimos el algoritmo en Java. Un panel avanzado guarda todas las opciones técnicas.
 
-[Si todavía no hay teléfono:] Lo que se ve viene del emulador de Android, que no tiene OpenCL, y de una secuencia sintética de prueba procesada por el código nativo de la app: no son resultados de un teléfono.
+En un teléfono Samsung Galaxy A56, OpenCV no encontró un OpenCL utilizable, así que la app corrió en la CPU: unos 30 fotogramas por segundo con la cámara trasera y 21 milisegundos de procesamiento por fotograma. Estas imágenes son del emulador y de una secuencia sintética de prueba.
 
-[Después de validar en el teléfono, reemplazar por:] En nuestro teléfono, con OpenCL [resultado], el pipeline tarda [valor medido]. [No inventar estos valores.]
+**Para entenderlo:**
+- «Unos 30 fotogramas por segundo» es la mediana de FPS en pantalla (29,7) del registro de 13,4 min de la 1.2, y «21 milisegundos», la del procesamiento nativo (21,0 ms). Con la 1.3 y la cámara trasera: 29,4 FPS y 20,1 ms.
+- La frontal da 23,8 FPS; la causa no está medida.
+- En el teléfono no hubo comparación CPU/OpenCL: la de la GPU es la del escritorio.
+- La app activa OpenCL solo si OpenCV encuentra un dispositivo, y el indicador muestra el backend que de verdad procesó.
+- Si se graba la pantalla del teléfono (opcional y sin rostros), hay que cambiar la última frase.
 
 ## 7. Resultados, limitaciones y conclusiones
 
@@ -94,7 +99,7 @@ En resumen: nuestro efecto combina un kernel DoG propio con cuatro filtros clás
 
 También aprendimos que los speedups dependen de las condiciones. Las transferencias, los estados de energía de la GPU y la elección de la CPU de referencia pueden cambiar el resultado de 1 a 14 veces.
 
-Cada número que mostramos viene de pruebas automáticas o de mediciones guardadas: 45 pruebas de escritorio y 11 de Android. Nuestra principal limitación es que todavía no validamos la app en un teléfono físico con OpenCL móvil.
+Cada número que mostramos viene de pruebas automáticas o de mediciones guardadas: 45/45 pruebas de escritorio y 31/31 de Android. Nuestra principal limitación: en nuestro único teléfono, OpenCV no encontró un OpenCL utilizable, así que no tenemos una comparación con la GPU en el móvil.
 
 Por último, usamos un asistente de programación con IA, Claude Code, durante el desarrollo. Lo declaramos en nuestro informe, verificamos todo con pruebas y somos responsables de explicar cada línea. ¡Gracias por vernos!
 

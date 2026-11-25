@@ -123,7 +123,7 @@ JNIEXPORT jdoubleArray JNICALL Java_ups_giiata_estelas_Procesador_procesar(JNIEn
 - **Errores:** las excepciones de C++ vuelven a Java como excepciones (`protegido`), sin cerrar la app.
 - **Costo:** la mediana JNI menos la nativa da menos de 0,1 ms (28,04 frente a 28,00 ms en el emulador).
 
-## 10. ¿Cómo decide la app Android si usa OpenCL? ¿Qué pasa en el emulador?
+## 10. ¿Cómo decide la app Android si usa OpenCL? ¿Qué pasa en el emulador y en el teléfono?
 
 `ProcesadorAndroid.cpp:141` y `:156`:
 ```cpp
@@ -133,7 +133,9 @@ tiempos.openCL = ocl::useOpenCL();       // false: no hay dispositivo y la T-API
 - **Detección:** se consultan `haveOpenCL()` y el dispositivo, y el interruptor solo se habilita si existe.
 - **Manifiesto:** declara `libOpenCL.so` como librería nativa opcional (Android 12 o superior).
 - **En el emulador:** `haveOpenCL()=0`, el interruptor queda apagado y la salida por la CPU es idéntica (diferencia 0).
-- **En un teléfono:** no está probado. La respuesta honesta es «el APK arm64 está compilado; no tengo mediciones en un teléfono».
+- **En el teléfono** (Samsung Galaxy A56, 24 de noviembre de 2026): el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`, porque no encontró un runtime OpenCL utilizable. La app corre en la CPU y lo indica: 29,7 FPS en pantalla y 21,0 ms nativos (medianas de 13,4 min).
+- **Respuesta honesta:** «en el móvil no pude comparar CPU y OpenCL; la comparación con la GPU es la del escritorio».
+- **Trampa probable:** «si el teléfono trae `libOpenCL.so`, ¿por qué no usa la GPU?». Que la librería exista y esté declarada no basta: OpenCV tiene que encontrar un runtime utilizable, y en el A56 no lo encontró. Por eso la app no afirma aceleración por GPU.
 
 ## 11. ¿Qué parte del trabajo hiciste tú y qué hizo la IA?
 
@@ -144,4 +146,62 @@ tiempos.openCL = ocl::useOpenCL();       // false: no hay dispositivo y la T-API
 
 ---
 
-**Criterio para darse por preparado:** responder las 11 preguntas sin leer, señalar el archivo de cada respuesta y nombrar al menos una limitación real (sin teléfono, sin webcam, emulador sin OpenCL).
+## 12. Preguntas adicionales por nivel de dificultad (Eco Boceto 1.3 congelada)
+
+### Nivel Básico (fundamentos y funcionamiento general)
+- **B1.** ¿Qué hace cada uno de los 4 filtros clásicos del boceto y qué pasa si los apagas en vivo? → *CLAHE iguala contraste local; mediana quita ruido impulsivo; bilateral suaviza texturas respetando contornos; dilatación engrosa el trazo.* (`EcoBoceto.cpp:106-143`)
+- **B2.** ¿Qué espacios de color usa el proyecto y por qué no usa HSV? → *BGR (escritorio), RGBA (cámara Android) y gris (filtrado). No usa HSV porque no segmenta por color de prenda.* (`EcoBoceto.cpp:100`, `ProcesadorAndroid.cpp:128,181`)
+- **B3.** ¿Por qué la cámara frontal se invierte con `Core.flip(rgba, rgba, 1)` y dónde ocurre? → *OpenCV rota la frontal pero no la espeja; se invierte una sola vez antes del procesador para que las etiquetas de «Etapas» se lean derechas.* (`MainActivity.java:316-318`)
+
+### Nivel Intermedio (arquitectura, memoria y control en tiempo real)
+- **I1.** ¿Cómo garantiza Eco Boceto 1.3 que cambiar de cámara no mezcle estelas de la trasera y la frontal? → *Detiene Camera2 (`disableView`), crea un `Procesador` nativo nuevo (búfer vacío), libera el anterior y conserva `parametros` en Java.* (`MainActivity.java:531-547`)
+- **I2.** ¿Por qué el watchdog espera 8 segundos y solo intenta una vez la otra cámara? → *En el Galaxy A56 un cambio normal tarda ~4 s (8 s evita falsos positivos); tras un intento muestra aviso fijo sin entrar en bucles, y se cancela en `onPause`.* (`MainActivity.java:106,562-579`)
+- **I3.** ¿Por qué `activity_main.xml` pone `saveEnabled="false"` en `SeekBar` y `RadioButton`? → *Para que la restauración automática de vistas de Android después de `onCreate` no dispare listeners que pisen los parámetros restaurados de `onSaveInstanceState`.* (`activity_main.xml:2-3`)
+
+### Nivel Avanzado (C++17, OpenCL, VTK y JNI)
+- **A1.** ¿Por qué `Vista3D` define `~Vista3D() = default` en el `.cpp` y usa un cubo invisible de opacidad `0.0`? → *PIMPL con `unique_ptr<Impl>` exige tipo completo al destruir; el cubo fija la caja envolvente de `resetCamera()` para que los planos *near/far* no corten el plano al girar.* (`Vista3D.hpp:58-60`, `Vista3D.cpp:142,188-202`)
+- **A2.** ¿Cómo evita `Principal.cpp` que consultar `nvidia-smi` (~50 ms) desplome los FPS? → *Lanza `consultarGPU` con `std::async` cada 1 s y comprueba `wait_for(0)` sin bloquear el bucle.* (`Principal.cpp:554-560`, `Rendimiento.cpp:221-241`)
+- **A3.** ¿Qué evita `protegido<R, F>` en `native-lib.cpp` y cómo se libera la copia de fotogramas del benchmark? → *Impide que excepciones C++ crucen JNI y maten el proceso; el puntero `jlong` de `copiarRecientes` se toma en un `unique_ptr<vector<Mat>>` al entrar a `benchmark()`.* (`native-lib.cpp:24-41,118-146`)
+
+---
+
+## 13. Ejercicios matemáticos manuales de examen oral
+
+1. **Almacenamiento del búfer temporal (`Unidad-1.pdf`, §1.4):**
+   *Enunciado:* Calcula la memoria del búfer máximo de Eco Boceto ($N=9, \Delta=10$) a $640\times 480$ en BGR de 8 bits.
+   *Resolución:* $B = (9-1)\cdot 10 + 1 = 81$ fotogramas; $1\text{ fotograma} = 640 \times 480 \times 3 = 921\,600\text{ B}$; total $= 81 \times 921\,600 = 74\,649\,600\text{ B} \approx 71{,}2\text{ MiB}$.
+2. **Proyección Pinhole (`Vista3D.cpp:89-92`):**
+   *Enunciado:* Ventana $1280\times 720$, $\text{FOV}_y = 30^\circ$, punto en coordenadas de cámara $P_c = (1{,}0,\ -0{,}5,\ 5{,}0)$. Halla $f$ y $(u, v)$.
+   *Resolución:* $f = 360 / \tan 15^\circ \approx 1343{,}5\text{ px}$; $u = 1343{,}5(1{,}0/5{,}0) + 640 = 908{,}7\text{ px}$; $v = 1343{,}5(-0{,}5/5{,}0) + 360 = 225{,}7\text{ px}$.
+3. **Rampa del trazo con peso $g$ (`EcoBoceto.cpp:130-137`):**
+   *Enunciado:* Si la respuesta base ($g=1$) es $E = -2{,}0$ y $\tau = 1$, calcula la oscuridad $D$ y el papel $P$ para $g = 1$ y $g = 2$.
+   *Resolución:* $D = \min(255, 50\max(0, -gE-\tau))$. Para $g=1$: $D = 50(2-1) = 50 \Rightarrow P = 205$. Para $g=2$: $D = 50(4-1) = 150 \Rightarrow P = 105$. (Satura a negro en $-E \ge (5{,}1+\tau)/g$: $-6{,}1$ con $g=1$; $-3{,}05$ con $g=2$.)
+4. **Cota de Amdahl por transferencias PCIe (`Rendimiento.cpp`):**
+   *Enunciado:* A 720p, la mejor CPU tarda $25{,}73\text{ ms}$ y las transferencias OpenCL (subida + bajada) suman $1{,}07\text{ ms}$. ¿Cuál es el speedup máximo teórico aunque el núcleo GPU tardara $0\text{ ms}$?
+   *Resolución:* $S_{\max} = 25{,}73 / 1{,}07 \approx 24{,}0\times$ (el medido real es $8{,}6\times$).
+
+---
+
+## 14. Interpretación rigurosa de resultados CPU vs. GPU
+
+- **Por qué medimos CPU con IPP y sin IPP:** el bilateral de IPP usa 1 hilo hasta 720p ($392{,}8\text{ ms}$ en carga máxima frente a $62{,}5\text{ ms}$ sin IPP). Usar CPU por defecto inflaría el speedup a $86\times$; reportamos el speedup honesto contra la CPU más rápida ($6{,}7\times$ a $14{,}0\times$).
+- **Por qué a 30 FPS OpenCL da $1{,}0\times$ ($8{,}83$ vs. $8{,}98\text{ ms}$):** entre fotogramas la GPU queda ociosa ~30 ms y el driver baja a P8 ($210\text{ MHz}$, PCIe gen1). Con carga sostenida o PRIME permanece en P0.
+- **Por qué el Galaxy A56 solo corre en CPU aunque exista `libOpenCL.so`:** el archivo está publicado y declarado en `AndroidManifest.xml`, pero OpenCV 4.14 devuelve `haveOpenCL()=0` (sin runtime OpenCL utilizable). No afirmamos aceleración GPU móvil.
+- **Por qué no se comparan directamente las sesiones 1.2, 1.3 inicial y 1.3 final en el A56:** cambian la orientación (`480×640` vertical vs. `640×480` horizontal), la iluminación y la escena (por ejemplo, $29{,}4$ frente a $24{,}1\text{ FPS}$ en trasera).
+
+---
+
+## 15. Preguntas capciosas sobre autoría y comprensión (Factor Individual 0,0–1,0)
+
+1. *«Si la IA escribió la mayor parte del código, ¿por qué merece factor 1,0?»*
+   **Clave:** citar la política de la guía (se permite usar LLMs si se cita con transparencia y se comprende toda la lógica), explicar tu dirección del diseño (eco tipo Fernanfloo, restricciones de honestidad, pruebas físicas) y demostrarlo explicando cualquier bloque en vivo sin leer.
+2. *«¿Qué función del código NO salió de los ejemplos de clase y cómo funciona?»*
+   **Clave:** señalar explícitamente el kernel DoG propio (`EcoBoceto.cpp:80-94`), el eco temporal en `deque` (`EcoBoceto.cpp:173-195`), la plantilla `EcoBocetoT<M>`, el volumen invisible VTK (`Vista3D.cpp:188-195`) o el watchdog de 8 s (`MainActivity.java:562-579`), y explicar uno con su fórmula o diagrama.
+3. *«Si cambio `pesoDoG` de 10 a 30, ¿la suma del kernel deja de ser cero?»*
+   **Clave:** **no**; multiplicar $h_1$ por $g=3$ da $\sum (3h_1) = 3\sum h_1 = 0$. Una pared lisa sigue dando respuesta 0; solo cambia el umbral efectivo ($\tau/3$) y la pendiente ($150$).
+4. *«¿Puedes asegurar que tu app Android aceleró con OpenCL en el teléfono?»*
+   **Clave:** **no, y lo declaramos explícitamente**; en el Galaxy A56 `haveOpenCL()=0`, así que la app corrió en CPU ($29{,}7\text{ FPS}$ en 1.2) y la comparación con GPU demostrada es la del escritorio (RTX 3060) más la prueba T42 sobre `ProcesadorAndroid`.
+
+---
+
+**Criterio para darse por preparado:** responder las 11 preguntas nucleares y los 4 ejercicios manuales sin leer, señalar el archivo de cada respuesta en la 1.3 congelada, defender los 6 bloques de `docs/entrega/CODIGO_AVANZADO_EXPLICADO.md` y nombrar con honestidad las limitaciones reales (un solo teléfono sin OpenCL móvil, sin webcam en el portátil).

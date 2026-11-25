@@ -6,7 +6,7 @@
 - **tres tomas de escritorio**, que graba el usuario;
 - **la narración de las 7 secciones**, con su voz.
 
-**Qué no se graba ni se inventa:** ninguna toma de webcam ni de teléfono. El equipo no tiene webcam y no hay teléfono. La entrada de la app es el video de muestra de OpenCV `vtest.avi`.
+**Qué no se inventa:** ninguna toma de webcam ni grabación ficticia del teléfono. El portátil no tiene webcam; el teléfono físico (Samsung Galaxy A56) está medido en CPU, pero su pantalla no se grabó (grabarla es opcional y sin rostros). La entrada de las tomas de escritorio es el video de muestra de OpenCV `vtest.avi`.
 
 ## 0. Preparación (una vez)
 

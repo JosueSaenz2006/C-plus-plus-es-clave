@@ -2,6 +2,8 @@
 
 > Fuentes: [README.md](README.md) · Informe: [INFORME_PARTE_I.md](INFORME_PARTE_I.md) · Simulacro: [SIMULACRO_SUSTENTACION.md](SIMULACRO_SUSTENTACION.md)
 
+> **Nota del 24 de noviembre de 2026:** después de esta revisión, la app Eco Boceto 1.2 y 1.3 se probó en un teléfono físico, un Samsung Galaxy A56, solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable. Resultados en el informe (sección 9.6), en [APP_ECO_BOCETO.md](evidencias/docs/APP_ECO_BOCETO.md) (sección 14) y en [`telefono_fisico/README.md`](evidencias/resultados/app_eco_boceto/telefono_fisico/README.md) y [`telefono_fisico_1.3/README.md`](evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/README.md). Este documento conserva el estado del 21 de noviembre; la matriz vigente es [MATRIZ_CUMPLIMIENTO_PARTE_I.md](MATRIZ_CUMPLIMIENTO_PARTE_I.md).
+
 **Estado general.**
 - Paquete listo para la revisión del estudiante.
 - **No publicado, no subido a AVAC y sin commit de la Etapa 6** (rama `feat/integrador-etapa6-cierre-parte1`; la Etapa 5 es el commit `e846040`).

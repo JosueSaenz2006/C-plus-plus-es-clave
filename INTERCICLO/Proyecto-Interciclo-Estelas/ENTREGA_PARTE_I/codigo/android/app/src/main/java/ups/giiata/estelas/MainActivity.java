@@ -8,6 +8,9 @@ import android.content.pm.PackageManager;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.Insets;
+import android.hardware.camera2.CameraAccessException;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.net.Uri;
 import android.os.BatteryManager;
 import android.os.Build;
@@ -35,6 +38,7 @@ import android.window.OnBackInvokedDispatcher;
 
 import org.opencv.android.CameraActivity;
 import org.opencv.android.CameraBridgeViewBase;
+import org.opencv.core.Core;
 import org.opencv.core.CvType;
 import org.opencv.core.Mat;
 
@@ -75,10 +79,11 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             + "estelas.\n"
             + "El efecto no reconoce personas: dibuja los bordes de todo lo que cambia entre fotogramas.\n"
             + "↺ vuelve al preset validado: 4 estelas (5 capas), separación de 2 fotogramas, 20 % de peso para el "
-            + "fotograma actual y kernel DoG con peso 1,0.";
+            + "fotograma actual y kernel DoG con peso 1,0.\n"
+            + "El botón de cámara, junto a ↺, alterna la trasera y la frontal; la frontal se ve en espejo, como un selfie.";
 
     VistaCamara camara; // visible en el paquete: las pruebas detienen la cámara con la actividad abierta
-    private Procesador procesador;
+    volatile Procesador procesador; // visible en el paquete: las pruebas comprueban que el cambio de cámara lo renueva
     volatile int[] parametros; // la interfaz reemplaza el arreglo en cada cambio; la cámara lee el último
     volatile Mat salida; // parametros y salida son visibles en el paquete para las pruebas de ciclo de vida
     int[] preset; // Eco Boceto validado: lo que se ve al abrir y lo que restablece el botón ↺
@@ -94,6 +99,14 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     volatile int procesados; // fotogramas procesados sin error (lo leen las pruebas de ciclo de vida)
     private volatile long ultimoFotograma; // nanoTime del último fotograma procesado: enciende «EN DIRECTO»
     private Object atras; // OnBackInvokedCallback (Android 13+), registrado solo mientras hay una capa abierta
+    volatile boolean frontal; // cámara elegida (false = trasera); se guarda al recrear la actividad
+    private boolean cambiando; // evita dobles pulsaciones mientras la cámara se reinicia
+    private View botonCamara, avisoCamara;
+    // Vigilancia de la cámara (hilo principal). Sin fotogramas en ESPERA_CAMARA_NS se prueba una vez la otra cámara.
+    static final long ESPERA_CAMARA_NS = 8_000_000_000L; // un cambio tarda ~4 s en el Galaxy A56
+    volatile long ultimaLlegada; // nanoTime del último fotograma que entregó la cámara, se procese bien o no
+    long camaraDesde; // nanoTime en que se pidió la cámara; 0 = sin vigilancia. Ambos visibles para las pruebas
+    private boolean recuperando; // ya se probó la otra cámara y todavía no llega imagen: no se reintenta
 
     // Ventana de ~1 s: sus medianas se muestran y se agregan a registro_*.csv (evolución bajo carga prolongada).
     private final ArrayList<double[]> ventana = new ArrayList<>();
@@ -112,7 +125,9 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             long ultimo = ultimoFotograma;
             boolean vivo = visible && ultimo != 0 && System.nanoTime() - ultimo < 1_500_000_000L;
             enDirecto.setVisibility(vivo ? View.VISIBLE : View.GONE);
-            mostrarEstadoPermiso(checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED);
+            boolean permiso = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+            mostrarEstadoPermiso(permiso);
+            vigilarCamara(permiso);
             enDirecto.postDelayed(this, 500);
         }
     };
@@ -139,6 +154,14 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         camara = findViewById(R.id.camara);
         camara.setCvCameraViewListener(this);
         camara.setMaxFrameSize(640, 480); // resolución de referencia del benchmark del escritorio
+        // OpenCV elige la cámara por su orientación (LENS_FACING), no por un número: sirve en cualquier teléfono.
+        boolean[] camaras = camarasDisponibles();
+        frontal = estado != null && estado.getBoolean("camaraFrontal") && camaras[1] || !camaras[0] && camaras[1];
+        camara.setCameraIndex(frontal ? CameraBridgeViewBase.CAMERA_ID_FRONT : CameraBridgeViewBase.CAMERA_ID_BACK);
+        botonCamara = findViewById(R.id.botonCamara);
+        botonCamara.setVisibility(camaras[0] && camaras[1] ? View.VISIBLE : View.GONE); // con una sola cámara no hay qué alternar
+        botonCamara.setOnClickListener(v -> cambiarCamara());
+        avisoCamara = findViewById(R.id.avisoCamara);
         metricas = findViewById(R.id.metricas);
         informe = findViewById(R.id.informe);
         panelInforme = findViewById(R.id.panelInforme);
@@ -215,16 +238,23 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         visible = true;
         enDirecto.removeCallbacks(latido);
         enDirecto.post(latido);
+        recuperando = false; // al volver a primer plano la cámara tiene otra oportunidad
+        avisoCamara.setVisibility(View.GONE);
         if (!enBenchmark) {
-            camara.enableView();
+            encenderCamara();
         }
+    }
+
+    private void encenderCamara() {
+        camaraDesde = System.nanoTime(); // la espera de la vigilancia cuenta desde aquí
+        camara.enableView();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         visible = false;
-        enDirecto.removeCallbacks(latido);
+        enDirecto.removeCallbacks(latido); // la vigilancia va en el latido: se cancela cualquier recuperación pendiente
         enDirecto.setVisibility(View.GONE);
         camara.disableView(); // detiene la cámara y espera a que termine el fotograma en curso
     }
@@ -240,6 +270,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
     protected void onSaveInstanceState(Bundle estado) {
         super.onSaveInstanceState(estado);
         estado.putIntArray("parametros", parametros);
+        estado.putBoolean("camaraFrontal", frontal);
     }
 
     @Override
@@ -257,7 +288,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
             if (nuevo) {
                 r.println("t_s,pipeline,modo,vista,ancho,alto,fps_pantalla,entrada_ms,subida_ms,nucleo_ms,bajada_ms,"
                         + "vista_ms,nativo_ms,jni_ms,extremo_a_extremo_ms,ram_mb,ram_pico_mb,estado_termico,"
-                        + "margen_termico,bateria_c,cpu_nucleo_pct,cpu_total_pct,nucleos");
+                        + "margen_termico,bateria_c,cpu_nucleo_pct,cpu_total_pct,nucleos,camara");
             }
             registro = r;
         } catch (IOException e) {
@@ -280,7 +311,11 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
 
     @Override
     public Mat onCameraFrame(CameraBridgeViewBase.CvCameraViewFrame fotograma) {
+        ultimaLlegada = System.nanoTime(); // la cámara funciona aunque la capa nativa falle con este fotograma
         Mat rgba = fotograma.rgba();
+        if (frontal) {
+            Core.flip(rgba, rgba, 1); // espejo de la frontal, como un selfie: OpenCV solo la rota, no la invierte
+        }
         Mat destino = salida;
         if (destino == null) {
             return rgba;
@@ -356,19 +391,19 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         PrintWriter r = registro;
         if (r != null) {
             r.println(String.format(Locale.US, "%.1f,%s,%d,%d,%d,%d,%.2f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,"
-                            + "%.1f,%.1f,%d,%.3f,%.1f,%.1f,%.1f,%d", (ahora - inicioSesion) / 1e9, pipeline,
+                            + "%.1f,%.1f,%d,%.3f,%.1f,%.1f,%.1f,%d,%s", (ahora - inicioSesion) / 1e9, pipeline,
                     p[Procesador.MODO], p[Procesador.VISTA], ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6],
-                    m[7], ram, pico, termico, margen, bateria, uso[0], uso[1], NUCLEOS));
+                    m[7], ram, pico, termico, margen, bateria, uso[0], uso[1], NUCLEOS, frontal ? "frontal" : "trasera"));
             r.flush();
         }
         String texto = String.format(Locale.getDefault(),
-                "%s | %dx%d | %.1f FPS en pantalla\n"
+                "%s | cámara %s | %dx%d | %.1f FPS en pantalla\n"
                         + "nativo: entrada %.1f + subida %.1f + núcleo %.1f + bajada %.1f + vista %.1f = %.1f ms\n"
                         + "JNI %.1f ms | extremo a extremo %.1f ms\n"
                         + "CPU del proceso: %.0f %% de un núcleo = %.0f %% de los %d núcleos\n"
                         + "RAM %.0f MB (pico %.0f) | térmico: %s%s | batería %.1f °C\n"
                         + "OpenCL: %s",
-                pipeline, ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], uso[0], uso[1], NUCLEOS,
+                pipeline, frontal ? "frontal" : "trasera", ancho, alto, fps, m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], uso[0], uso[1], NUCLEOS,
                 ram, pico, termico >= 0 && termico < TERMICO.length ? TERMICO[termico] : "no disponible",
                 Float.isNaN(margen) ? "" : String.format(Locale.getDefault(), " (margen %.2f)", margen), bateria,
                 dispositivoOpenCL);
@@ -468,6 +503,79 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
         parametros = p;
         refrescar();
         Toast.makeText(this, "Preset Eco Boceto restablecido", Toast.LENGTH_SHORT).show();
+    }
+
+    /** {hay trasera, hay frontal}, según Camera2. Si no se puede consultar, se asume solo la trasera. */
+    private boolean[] camarasDisponibles() {
+        boolean[] hay = new boolean[2];
+        try {
+            CameraManager gestor = getSystemService(CameraManager.class);
+            for (String id : gestor.getCameraIdList()) {
+                Integer lado = gestor.getCameraCharacteristics(id).get(CameraCharacteristics.LENS_FACING);
+                hay[0] |= lado != null && lado == CameraCharacteristics.LENS_FACING_BACK;
+                hay[1] |= lado != null && lado == CameraCharacteristics.LENS_FACING_FRONT;
+            }
+        } catch (CameraAccessException | RuntimeException e) {
+            Log.e(TAG, "No se pudo consultar las cámaras", e);
+            hay[0] = true;
+        }
+        return hay;
+    }
+
+    // Con la cámara detenida (sin fotograma en curso) se renueva el procesador nativo: el historial del eco empieza
+    // vacío y no mezcla estelas de las dos cámaras. Los parámetros siguen en Java y no cambian.
+    void cambiarCamara() {
+        cambiarCamara(false);
+    }
+
+    private void cambiarCamara(boolean porFallo) {
+        if (cambiando || enBenchmark) {
+            return;
+        }
+        cambiando = true;
+        botonCamara.setEnabled(false);
+        enDirecto.setVisibility(View.GONE);
+        camara.disableView(); // espera a que el hilo de la cámara termine el fotograma en curso
+        ultimoFotograma = 0; // ya sin hilo de cámara: «EN DIRECTO» vuelve solo con fotogramas de la cámara nueva
+        Procesador viejo = procesador;
+        procesador = new Procesador();
+        viejo.close();
+        frontal = !frontal;
+        camara.setCameraIndex(frontal ? CameraBridgeViewBase.CAMERA_ID_FRONT : CameraBridgeViewBase.CAMERA_ID_BACK);
+        if (visible) {
+            encenderCamara();
+        }
+        String texto = frontal ? "Cámara frontal (en espejo)" : "Cámara trasera";
+        if (porFallo) {
+            texto = "La cámara " + (frontal ? "trasera" : "frontal") + " no envía imágenes. " + texto + ".";
+        }
+        Toast.makeText(this, texto, porFallo ? Toast.LENGTH_LONG : Toast.LENGTH_SHORT).show();
+        botonCamara.postDelayed(() -> {
+            cambiando = false;
+            botonCamara.setEnabled(true);
+        }, 1000);
+    }
+
+    // Cada 0,5 s desde el latido, que solo corre en primer plano. Con permiso y la cámara pedida, si no llega ningún
+    // fotograma en ESPERA_CAMARA_NS se prueba una sola vez la otra cámara (tras un cambio, la anterior); si tampoco
+    // responde, un aviso fijo reemplaza la pantalla negra. Sin permiso no es una avería: lo explica su propio aviso.
+    void vigilarCamara(boolean permiso) {
+        long ahora = System.nanoTime(), llegada = ultimaLlegada;
+        if (llegada != 0 && ahora - llegada < 1_500_000_000L) { // llegan fotogramas: la cámara funciona
+            recuperando = false;
+            avisoCamara.setVisibility(View.GONE);
+            return;
+        }
+        if (!permiso || camaraDesde == 0 || enBenchmark || ahora - Math.max(camaraDesde, llegada) < ESPERA_CAMARA_NS) {
+            return;
+        }
+        if (botonCamara.getVisibility() == View.VISIBLE && !recuperando) { // hay otra cámara y no se ha probado
+            recuperando = true;
+            cambiarCamara(true);
+        } else {
+            camaraDesde = 0; // sin más intentos hasta volver a primer plano o cambiar de cámara a mano
+            avisoCamara.setVisibility(View.VISIBLE);
+        }
     }
 
     private void mostrarAyuda() {
@@ -616,7 +724,7 @@ public class MainActivity extends CameraActivity implements CameraBridgeViewBase
                 boton.setEnabled(true);
                 mostrarInforme(resultado);
                 if (visible) {
-                    camara.enableView();
+                    encenderCamara();
                 }
             });
         }, "benchmark").start();

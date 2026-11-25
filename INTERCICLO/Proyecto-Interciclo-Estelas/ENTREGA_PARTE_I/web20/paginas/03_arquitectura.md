@@ -15,7 +15,7 @@
 | Vista 3D | `Vista3D.hpp/.cpp` | Geometría (caras, poses, pinhole, texturas) y ventana `cv::viz` |
 | App de escritorio | `Principal.cpp` | Captura, barritas, teclas, métricas en pantalla, exportación |
 | App Android | `android/app/src/main/cpp/` (`ProcesadorAndroid`, `native-lib.cpp`) y `android/app/src/main/java/...` (`MainActivity`, `Procesador`, `VistaCamara`) | Puente JNI, cámara, interfaz y métricas |
-| Pruebas | `tests/Pruebas.cpp` (45) y `android/app/src/androidTest/` (11) | Verificación automática |
+| Pruebas | `tests/Pruebas.cpp` (45/45) y `android/app/src/androidTest/` (31/31) | Verificación automática |
 
 ## 6. Metodología
 
@@ -32,7 +32,7 @@ Cada etapa dejó pruebas automáticas y un documento técnico (`docs/ETAPA*.md`)
 **Entorno de medición:**
 - **Equipo:** Intel i7-11370H (4 núcleos y 8 hilos); NVIDIA RTX 3060 Laptop de 6 GB con driver 620.70.06, OpenCL 3.0 y enlace PCIe 4.0 ×4; Intel Iris Xe; pantalla de 1920×1080 a 144 Hz.
 - **Software:** CachyOS; OpenCV 4.14 compilado con OpenCL, IPP, TBB y VTK 9.7.1. También se probó con OpenCV 5.0.
-- **Android:** NDK 30, AGP 9.5.2 y OpenCV Android SDK 4.14. Emulador de Android 16 x86_64.
+- **Android:** NDK 30, AGP 9.5.2 y OpenCV Android SDK 4.14. Emulador de Android 16 x86_64, sin OpenCL. Teléfono Samsung Galaxy A56 (SM-A566E): Android 17 (SDK 37), arm64-v8a, Exynos 1580 con GPU Xclipse 540, conectado por depuración USB el 24 de noviembre de 2026.
 
 **Protocolo de benchmark:**
 - **Mismas entradas:** los tres pipelines (CPU con IPP, CPU sin IPP y OpenCL) reciben los mismos fotogramas, cargados antes en RAM, y los mismos parámetros.
@@ -46,7 +46,7 @@ Cada etapa dejó pruebas automáticas y un documento técnico (`docs/ETAPA*.md`)
 - pruebas con fotogramas sintéticos y resultados esperados conocidos;
 - ASan + UBSan;
 - compilación con dos versiones de OpenCV;
-- mediciones en la pantalla real y pruebas instrumentadas en Android.
+- mediciones en la pantalla real, pruebas instrumentadas en Android (emulador) y mediciones de la app en un teléfono físico.
 
 ## 8. Implementación
 

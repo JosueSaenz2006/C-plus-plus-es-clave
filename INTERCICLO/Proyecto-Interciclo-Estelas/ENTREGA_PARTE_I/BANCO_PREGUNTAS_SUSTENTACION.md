@@ -9,7 +9,7 @@ La nota del sistema se multiplica por un factor de sustentación de 0,0 a 1,0. E
 2. Abrir el enlace al código y seguir las líneas.
 3. Cuando haya una prueba citada, ejecutarla (`cd build && ./pruebas.bin ./vision.bin T21`) y relacionar su resultado con la respuesta.
 
-No hay que memorizar frases: si una respuesta no se entiende con el código delante, hay que preguntar antes de la defensa. Las líneas citadas corresponden a la rama `feat/integrador-etapa5-entrega-parte1`.
+No hay que memorizar frases: si una respuesta no se entiende con el código delante, hay que preguntar antes de la defensa. Las líneas citadas están validadas contra la versión **Eco Boceto 1.3 congelada** (rama `feat/eco-boceto-camera-switch`).
 
 ---
 
@@ -215,7 +215,7 @@ Código: [Rendimiento.cpp:110–113](codigo/Rendimiento.cpp#L110-L113).
 
 **D9. ¿Qué funciones de su pipeline no tienen versión OpenCL?**
 - En OpenCV 4.14, la mediana con ventana mayor que 5.
-- `filter2D` puede caer a la CPU en algunos dispositivos si su grupo de trabajo no cubre el kernel. No pasa en la RTX, y en el teléfono lo revelará el perfil por etapa.
+- `filter2D` puede caer a la CPU en algunos dispositivos si su grupo de trabajo no cubre el kernel. No pasa en la RTX. En el Galaxy A56 no se pudo ver, porque OpenCV no encontró OpenCL; en un teléfono con OpenCL lo revelaría el perfil por etapa.
 - OpenCV no informa en tiempo de ejecución qué llamada cayó a la CPU. Se detecta con el aviso de la mediana y con el perfil por etapa.
 
 **D10. ¿Qué es la ley de Amdahl en su caso?**
@@ -237,10 +237,10 @@ Código: [Rendimiento.cpp:245](codigo/Rendimiento.cpp#L245) (RAM) y [Rendimiento
 
 **E3. ¿Cómo miden el uso de CPU, y qué significa un 120 %?**
 - **Escritorio:** tiempo de CPU del proceso (`clock()`, todos los hilos) dividido por el tiempo real y por los 8 hilos lógicos: es un % **del total**.
-- **Android:** `Process.getElapsedCpuTime()` sobre el tiempo real de cada ventana de 1 s. Se muestra como % **de un núcleo** (120 % = 1,2 núcleos ocupados en promedio) y como % del total (120 / 4 = 30 % en el emulador de 4 vCPU).
+- **Android:** `Process.getElapsedCpuTime()` sobre el tiempo real de cada ventana de 1 s. Se muestra como % **de un núcleo** (120 % = 1,2 núcleos ocupados en promedio) y como % del total (120 / 4 = 30 % en el emulador de 4 vCPU). En el Galaxy A56, de 8 núcleos, la mediana fue de 264 % de un núcleo (registro de 13,4 min de la 1.2).
 - En un SoC big.LITTLE los núcleos no son iguales, así que el % del total es aproximado.
 
-Código: [Principal.cpp:550](codigo/Principal.cpp#L550); [MainActivity.java:259](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L259) y [MainActivity.java:313](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L313) (`porcentajeCPU`).
+Código: [Principal.cpp:550](codigo/Principal.cpp#L550); [MainActivity.java:365–366](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L365-L366) y [MainActivity.java:426–429](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L426-L429) (`porcentajeCPU`).
 
 **E4. ¿Qué diferencia hay entre los FPS de proceso y los FPS reales?**
 - **FPS de proceso:** 1000 / ms del pipeline, lo que podría procesar la GPU (261 FPS con OpenCL sin ventanas).
@@ -310,23 +310,25 @@ Código: [native-lib.cpp:54](codigo/android/app/src/main/cpp/native-lib.cpp#L54)
 
 **G3. ¿En qué hilo se procesa? ¿Se bloquea la interfaz?**
 - En el hilo de la cámara (`onCameraFrame`), nunca en el principal.
-- La interfaz solo publica un arreglo nuevo de parámetros cuando el usuario mueve un control.
+- La interfaz solo publica un arreglo nuevo de parámetros (`volatile int[]` clonado en `fijar`) cuando el usuario mueve un control.
 - Los métodos de `Procesador` son `synchronized`, así que liberar el objeto nunca coincide con un fotograma en curso.
 
-Código: [MainActivity.java:215–224](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L215-L224) y [Procesador.java:51](codigo/android/app/src/main/java/ups/giiata/estelas/Procesador.java#L51).
+Código: [MainActivity.java:313–349](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L313-L349), [MainActivity.java:612–616](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L612-L616) y [Procesador.java:51](codigo/android/app/src/main/java/ups/giiata/estelas/Procesador.java#L51).
 
 **G4. ¿Cómo saben si el teléfono tiene OpenCL? ¿No lo suponen?**
 - No se supone. Al iniciar, `describirOpenCL()` consulta `haveOpenCL()`, `useOpenCL()` y el dispositivo, y lo escribe en logcat.
 - En cada fotograma se llama a `setUseOpenCL` **en el hilo de la cámara**, porque el indicador es de cada hilo.
 - La etiqueta «OpenCL (UMat)» solo aparece si `useOpenCL()` fue verdadero.
 - El manifiesto declara `libOpenCL.so` como opcional: desde Android 12 una app solo puede cargar las librerías del fabricante que declara.
+- **En el Galaxy A56:** el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`: no encontró un runtime utilizable. La app usa la CPU y lo indica.
 
-Código: [native-lib.cpp:98–101](codigo/android/app/src/main/cpp/native-lib.cpp#L98-L101), [ProcesadorAndroid.cpp:141](codigo/android/app/src/main/cpp/ProcesadorAndroid.cpp#L141), [ProcesadorAndroid.cpp:156](codigo/android/app/src/main/cpp/ProcesadorAndroid.cpp#L156) y [AndroidManifest.xml:15–16](codigo/android/app/src/main/AndroidManifest.xml#L15-L16).
+Código: [native-lib.cpp:98–101](codigo/android/app/src/main/cpp/native-lib.cpp#L98-L101), [ProcesadorAndroid.cpp:141](codigo/android/app/src/main/cpp/ProcesadorAndroid.cpp#L141), [ProcesadorAndroid.cpp:156](codigo/android/app/src/main/cpp/ProcesadorAndroid.cpp#L156) y [AndroidManifest.xml:16–17](codigo/android/app/src/main/AndroidManifest.xml#L16-L17).
 
 **G5. ¿Qué pasa en un teléfono sin OpenCL?**
 - El interruptor queda deshabilitado y la pantalla lo explica.
 - Si se pide OpenCL igual, la T-API ejecuta la versión de CPU y la etiqueta dice «UMat sin OpenCL (CPU)».
 - La prueba instrumentada en el emulador, que no tiene OpenCL, da una salida idéntica a la CPU (diferencia 0).
+- Es el caso real del Galaxy A56: corrió en la CPU con 29,7 FPS en pantalla y 21,0 ms nativos (medianas de 13,4 min, app 1.2). En el móvil no hay comparación CPU/OpenCL; la de la GPU es la del escritorio.
 
 **G6. ¿Qué pasa si C++ lanza una excepción?**
 - `protegido` la atrapa y la convierte en una excepción de Java (`ThrowNew`).
@@ -341,18 +343,38 @@ Código: [native-lib.cpp:25–39](codigo/android/app/src/main/cpp/native-lib.cpp
 Código: [CMakeLists.txt:11](codigo/android/app/src/main/cpp/CMakeLists.txt#L11).
 
 **G8. ¿Cómo manejan la pausa, el giro y el cierre?**
-- **Pausa y reanudación:** pausar detiene la cámara, `disableView` espera al fotograma en curso, y reanudar la vuelve a abrir.
-- **Giro:** con `configChanges` la actividad no se recrea, la cámara se reinicia girada y el núcleo vacía el eco por el cambio de tamaño.
-- **Recreación:** si Android recrea la actividad, los parámetros se guardan en `onSaveInstanceState`.
+- **Pausa y reanudación:** pausar detiene la cámara, `disableView` espera al fotograma en curso y cancela la vigilancia; reanudar la vuelve a abrir.
+- **Giro:** con `configChanges` la actividad no se recrea, la cámara se reinicia girada, el panel se reacomoda en `onConfigurationChanged` y el núcleo vacía el eco por el cambio de tamaño.
+- **Recreación:** si Android recrea la actividad, los parámetros y la cámara elegida se guardan en `onSaveInstanceState` (`saveEnabled="false"` evita que los widgets pisen los parámetros).
 - **Cierre:** libera la memoria nativa.
 
-Código: [AndroidManifest.xml:22](codigo/android/app/src/main/AndroidManifest.xml#L22), [MainActivity.java:162](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L162), [MainActivity.java:169–173](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L169-L173); prueba `CicloDeVidaTest`.
+Código: [AndroidManifest.xml:23](codigo/android/app/src/main/AndroidManifest.xml#L23), [MainActivity.java:230–274](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L230-L274); prueba `CicloDeVidaTest`.
 
 **G9. ¿Por qué hay un APK por ABI?**
 - El teléfono es ARM64 y el emulador x86_64. El APK solo arm64 pesa 27,7 MB, contra 90 MB del universal.
 - Se excluyen armeabi-v7a y x86 del SDK de OpenCV porque para ellas no se compila la librería propia.
 
 Código: [build.gradle.kts:30–42](codigo/android/app/build.gradle.kts#L30-L42).
+
+**G10. (Eco Boceto 1.3) ¿Cómo cambia entre la cámara trasera y la frontal sin mezclar estelas?**
+- Solo muestra el botón si `CameraManager` detecta trasera y frontal (`LENS_FACING_BACK` y `LENS_FACING_FRONT`).
+- `cambiarCamara()` detiene la vista (`disableView`), crea un `Procesador` nativo nuevo (historial vacío) y cierra el anterior, conserva `parametros` en Java, cambia `CAMERA_ID_FRONT`/`CAMERA_ID_BACK` y reabre la cámara.
+- En cámara frontal se aplica `Core.flip(rgba, rgba, 1)` una sola vez antes de procesar (para que el texto de «Etapas» no salga invertido).
+
+Código: [MainActivity.java:316–318](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L316-L318), [MainActivity.java:509–557](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L509-L557); prueba `CambioDeCamaraTest`.
+
+**G11. (Eco Boceto 1.3) ¿Cómo funciona la recuperación automática si una cámara no envía imágenes?**
+- `vigilarCamara()` corre cada 0,5 s dentro del latido de EN DIRECTO.
+- Si hay permiso concedido, la cámara fue pedida y pasan 8 s (`ESPERA_CAMARA_NS`) sin ningún fotograma (`ultimaLlegada`), prueba una única vez la otra cámara; si tampoco responde, fija `camaraDesde = 0` y muestra `avisoCamara` (sin bucles infinitos).
+- Se cancela en `onPause` y nunca confunde falta de permiso con fallo de cámara.
+
+Código: [MainActivity.java:106–133](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L106-L133) y [MainActivity.java:562–579](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L562-L579).
+
+**G12. (Eco Boceto 1.3) ¿Cómo evitan que se corte el ícono de ajustes y cómo manejan Atrás en Android 16/17?**
+- El chip `rendimiento` vive en un `FrameLayout` con `layout_weight="1"` y `ellipsize="end"` (`maxLines="1"`), de modo que los botones de ayuda y ajustes conservan siempre sus 44 dp.
+- Para el botón Atrás en Android 13+, `capa()` registra `OnBackInvokedCallback` solo mientras el panel o el informe están visibles, y lo desregistra al cerrarlos (en Android ≤ 12 usa `onBackPressed`).
+
+Código: [activity_main.xml:58–98](codigo/android/app/src/main/res/layout/activity_main.xml#L58-L98) y [MainActivity.java:749–782](codigo/android/app/src/main/java/ups/giiata/estelas/MainActivity.java#L749-L782).
 
 ## H. Decisiones, pruebas y uso de IA
 
@@ -362,14 +384,15 @@ Código: [build.gradle.kts:30–42](codigo/android/app/build.gradle.kts#L30-L42)
 **H2. ¿Cómo saben que todo funciona?**
 - 45 pruebas de escritorio con OpenCV 4.14 y 5.0.
 - ASan + UBSan.
-- 11 pruebas instrumentadas en Android.
+- Pruebas instrumentadas en Android, en el emulador: 11/11 hasta la Etapa 6, 17/17 y 22/22 en la 1.2, 27/27 en la 1.3 inicial y 31/31 en la 1.3 final, con cámara trasera y frontal.
 - Dos corridas del benchmark: la mayor diferencia fue de 4,7 % en OpenCL.
 - Mediciones en la pantalla real.
+- La app en un teléfono físico (Galaxy A56): registros por segundo y benchmark de la propia app. El espejo de la frontal, las estelas y la orientación los verificó el estudiante a simple vista, sin grabación.
 
 Las pruebas usan fotogramas sintéticos con resultados esperados conocidos.
 
 **H3. ¿Qué limitaciones tiene?**
-- Falta validar en un teléfono físico con OpenCL.
+- Un solo modelo de teléfono (Galaxy A56) y sin OpenCL en el móvil: no hay comparación CPU/OpenCL en un teléfono.
 - El portátil no tiene cámara hoy.
 - La latencia de Android no incluye el sensor ni la pantalla.
 - En Android no se puede medir la memoria de la GPU por proceso.

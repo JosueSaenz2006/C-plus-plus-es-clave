@@ -7,7 +7,7 @@
 **Visual markers.**
 - **[EXISTING]** footage already exists and can be used as is.
 - **[RECORD]** footage must be recorded live with OBS or `adb shell screenrecord`.
-- **[PENDING: PHONE]** can only be recorded with a physical phone. Do not replace it with emulator footage unless the shot is labeled "Android emulator".
+- **[OPTIONAL: PHONE]** a screen recording of the physical phone (Samsung Galaxy A56). The phone has been measured, but its screen has not been recorded; recording it is optional, with no faces on screen. Emulator footage stands in for it only with the label "Android emulator".
 
 ---
 
@@ -92,17 +92,15 @@ One practical finding: on this laptop the VTK window is drawn by the Intel GPU b
 **Visuals:**
 - [EXISTING] `resultados/app_eco_boceto/emulador/01_principal_vertical.png` and `03_panel_avanzado_vertical.png`: the Eco Boceto interface on the Android emulator. Keep the label "Android emulator · no OpenCL".
 - [EXISTING] `resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4`: trails with 1, 5 and 9 layers on a synthetic test sequence processed by the app's native layer. Keep the label "Synthetic test sequence · not a camera".
-- [PENDING: PHONE] the same shots on a physical phone. Do not replace them with emulator footage unless the shot is labeled "Android emulator".
+- [OPTIONAL: PHONE] a screen recording of Eco Boceto on the Samsung Galaxy A56, with no faces on screen. Until it exists, the shots above stay with their emulator labels. If phone footage is used, change the last sentence of the narration.
 
 **Narration:**
 
-We also built a native Android app, called Eco Boceto. It opens straight into the effect: the camera fills the screen, one switch compares the original with the trails, a slider sets how many trails appear, and a reset button restores the validated preset. A red badge that reads "EN DIRECTO", live, appears only while frames are really being processed.
+We also built a native Android app: Eco Boceto. It opens into the effect: one switch compares the original with the trails, a slider sets how many trails appear, and a button swaps the rear and front cameras. A red badge, "EN DIRECTO" or live, appears only while frames are processed.
 
-Each frame goes through JNI to the same C++ code as the desktop; we did not rewrite the algorithm in Java. An advanced panel keeps every technical option: the four views, all filter and kernel controls, the OpenCL switch, the benchmark and the full metrics. The app enables OpenCL only if OpenCV finds a device, and the badge shows the backend that really ran.
+Each frame goes through JNI to the same C++ code as the desktop; we did not rewrite the algorithm in Java. An advanced panel keeps every technical option.
 
-[If the phone is not yet available:] What you see comes from the Android emulator, which has no OpenCL, and from a synthetic test sequence processed by the app's native code, so these are not phone results.
-
-[After phone validation, replace with:] On our phone, with OpenCL [result], the pipeline takes [measured value]. [Do not invent these values.]
+On a Samsung Galaxy A56 phone, OpenCV found no usable OpenCL, so the app ran on the CPU: about 30 frames per second with the rear camera, and 21 milliseconds of processing per frame. This footage is from the emulator and a synthetic test sequence.
 
 ## 7. Results, limitations and conclusions
 
@@ -116,7 +114,7 @@ To sum up: our effect combines our own DoG kernel with four classic filters and 
 
 We also learned that speed-ups depend on conditions. Transfers, GPU power states and the choice of CPU baseline can change the result from 1 to 14 times.
 
-Every number we showed comes from automated tests or saved measurements: 45 desktop tests and 11 Android tests. Our main limitation is that we have not yet validated the app on a physical phone with mobile OpenCL.
+Every number we showed comes from automated tests or saved measurements: 45/45 desktop tests and 31/31 Android tests. Our main limitation: on our only phone, OpenCV found no usable OpenCL, so we have no mobile GPU comparison.
 
 Finally, we used an AI coding assistant, Claude Code, during development. We declare it in our report, we verified everything with tests, and we are responsible for explaining every line. Thank you for watching!
 
@@ -129,5 +127,5 @@ Finally, we used an AI coding assistant, Claude Code, during development. We dec
 | Filters on and off, desktop | `vision.bin` with a webcam or video file + OBS | [RECORD] (needs a webcam for a live scene; a video file works otherwise) |
 | CPU versus OpenCL, saturation, key `b`, `nvidia-smi` | `vision.bin --opencl` with PRIME + a second terminal | [RECORD] |
 | VTK prism rotating | `vision.bin --objeto prisma --giro 30` with PRIME | [EXISTING] `vista3d_prisma_pantalla.mp4`; better re-record live |
-| Android on a phone | `adb shell screenrecord /sdcard/demo.mp4` | [PENDING: PHONE] |
+| Android on the phone (Samsung Galaxy A56) | `adb shell screenrecord /sdcard/demo.mp4` | [OPTIONAL: PHONE]: measured, not recorded; no faces |
 | Graphs and tables | `resultados/etapa2/*.png`, `resultados/etapa3/*.png` | [EXISTING] |

@@ -299,6 +299,9 @@ public class InterfazTest {
             instrumentacion.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); // la ayuda se cierra con Atrás
             e.onActivity(a -> assertFalse(a.ayuda.isShowing()));
             assertEquals(Lifecycle.State.RESUMED, e.getState());
+            // Mientras se retira la ventana de la ayuda ninguna tiene el foco y Android descarta la tecla
+            // («no window has focus»): se espera a que la actividad lo recupere.
+            esperar(e, a -> a.hasWindowFocus(), "la actividad recupera el foco al cerrarse la ayuda");
 
             instrumentacion.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); // sin nada abierto: sale de la app
             long limite = System.currentTimeMillis() + 10000;
@@ -358,6 +361,43 @@ public class InterfazTest {
                 assertEquals(7, estelas(a));
                 assertEquals(R.id.opcionOriginal, opcionMarcada(a));
             });
+        }
+    }
+
+    // En vertical, en el Galaxy A56, el botón de ajustes quedaba cortado en el borde derecho de la barra superior.
+    @Test
+    public void botonesEnterosEnVerticalYHorizontal() throws InterruptedException {
+        try (ActivityScenario<MainActivity> e = ActivityScenario.launch(MainActivity.class)) {
+            for (int orientacion : new int[]{ActivityInfo.SCREEN_ORIENTATION_PORTRAIT,
+                    ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE}) {
+                e.onActivity(a -> a.setRequestedOrientation(orientacion));
+                Thread.sleep(2000);
+                e.onActivity(a -> {
+                    // Peor caso, medido aquí mismo para que el indicador no cambie entre medio: EN DIRECTO encendido
+                    // y el texto más largo que puede mostrar el indicador.
+                    a.findViewById(R.id.enDirecto).setVisibility(View.VISIBLE);
+                    ((TextView) a.findViewById(R.id.rendimiento)).setText("30 FPS · CPU (OpenCL pedido, no disponible)");
+                    View barra = a.findViewById(R.id.barraSuperior);
+                    barra.measure(View.MeasureSpec.makeMeasureSpec(barra.getWidth(), View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
+                    barra.layout(barra.getLeft(), barra.getTop(), barra.getRight(),
+                            barra.getTop() + barra.getMeasuredHeight());
+                    for (int id : new int[]{R.id.botonAyuda, R.id.botonAjustes, R.id.botonCamara, R.id.botonRestablecer}) {
+                        View b = a.findViewById(id);
+                        if (b.getVisibility() != View.VISIBLE) {
+                            continue; // el de cámara solo aparece con dos cámaras
+                        }
+                        View fila = (View) b.getParent();
+                        String que = b.getContentDescription() + (orientacion == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                                ? " (vertical)" : " (horizontal)");
+                        assertTrue(que + " entero dentro de su barra: " + b.getLeft() + "–" + b.getRight() + " de "
+                                + fila.getWidth(), b.getLeft() >= 0 && b.getRight() <= fila.getWidth() - fila.getPaddingRight());
+                        assertTrue(que + " con su tamaño completo", b.getWidth() > 0 && b.getHeight() > 0);
+                        assertTrue(que + " responde al toque", b.isEnabled() && b.hasOnClickListeners());
+                    }
+                });
+            }
+            e.onActivity(a -> a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED));
         }
     }
 }

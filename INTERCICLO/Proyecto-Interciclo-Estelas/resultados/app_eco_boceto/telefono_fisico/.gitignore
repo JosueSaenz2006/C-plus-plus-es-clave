@@ -1,0 +1,6 @@
+# Capturas y grabaciones personales del teléfono físico (incluyendo 02_vista_original.png): solo locales.
+# Se conservan en Git los CSV, el benchmark y README.md.
+*.png
+*.jpg
+*.jpeg
+*.mp4

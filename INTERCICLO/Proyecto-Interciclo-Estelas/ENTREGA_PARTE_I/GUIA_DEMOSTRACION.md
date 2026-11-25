@@ -5,7 +5,8 @@
 Protocolo para la demostración de la Parte I.
 
 - **Qué está verificado:** el escritorio está verificado con la RTX 3060.
-- **Qué falta:** la parte del teléfono **todavía no se ha ejecutado** en un dispositivo físico, y el portátil **no tiene cámara hoy** (no existe `/dev/video*`). Esta guía queda lista para cuando haya una webcam y un teléfono.
+- **Qué está probado en el teléfono:** la app Eco Boceto 1.2 y 1.3 funciona en un Samsung Galaxy A56 (24 de noviembre de 2026), solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable.
+- **Qué falta:** el portátil **no tiene cámara hoy** (no existe `/dev/video*`): el escritorio necesita una webcam o el video de respaldo. Con ese teléfono no se puede mostrar la comparación CPU/OpenCL en el móvil.
 - **Fecha:** la de la demostración no está confirmada.
 - **Rutas:** todos los comandos se ejecutan desde la carpeta del proyecto.
 
@@ -89,10 +90,21 @@ $ADB logcat -s Estelas:I     # línea "cv::ocl::haveOpenCL()=… useOpenCL()=…
 2. **Panel avanzado (ícono de ajustes):** vistas «Original | Estelas» y «Etapas del boceto», y los mismos controles del escritorio, incluido el peso del kernel DoG.
 3. **Interruptor OpenCL:**
    - **Si está habilitado,** alternar CPU y OpenCL y comparar los ms.
-   - **Si no,** mostrar el texto «OpenCL no disponible… se usa la CPU» y la línea de logcat. Explicar que no se afirma aceleración por GPU sin un dispositivo.
+   - **Si no** (es el caso del Galaxy A56: `haveOpenCL()=0`), mostrar el texto «OpenCL no disponible… se usa la CPU» y la línea de logcat. Explicar que no se afirma aceleración por GPU sin un dispositivo.
 4. **Métricas** (tocar el indicador compacto: sección «Rendimiento» del panel): ms por parte, JNI, extremo a extremo, FPS, CPU del proceso (% de un núcleo y del total), RAM y estado térmico.
 5. **Botón «Benchmark CPU vs OpenCL»:** tarda 1–3 minutos y muestra la tabla.
 6. **Girar el teléfono:** la app no se reinicia y el eco empieza de nuevo con el fotograma girado.
+7. **Botón de cámara (1.3),** junto a ↺: cambiar entre la trasera y la frontal. EN DIRECTO se apaga y vuelve cuando llegan los fotogramas de la cámara nueva; las estelas empiezan de cero y los parámetros se conservan. La frontal se ve en espejo.
+
+Cifras de referencia **medidas** en el Galaxy A56 (CPU, en vertical, 480×640; en vivo varían con la escena y la orientación):
+
+| Registro | FPS en pantalla | Nativo |
+|---|---|---|
+| 1.2, cámara trasera, 13,4 min | 29,7 | 21,0 ms |
+| 1.3 inicial, cámara trasera | 29,4 | 20,1 ms |
+| 1.3 inicial, cámara frontal | 23,8 | 22,8 ms |
+
+En la comprobación en horizontal (640×480, 155 s, otra escena e iluminación, no comparable directamente con las filas anteriores) del APK 1.3 final: trasera 24,1 FPS (22,2 ms nativo) y frontal 23,8 FPS (24,7 ms nativo).
 
 ### 1.5 Android en el emulador (solo si no hay teléfono, **rotulado como emulador**)
 
@@ -112,8 +124,8 @@ Aclarar en voz alta:
 | Video de la pantalla del teléfono | `$ADB shell screenrecord --time-limit 180 /sdcard/demo.mp4` y luego `$ADB pull /sdcard/demo.mp4 resultados/etapa5/telefono/` |
 | Registros, benchmark y CSV de la app | `$ADB pull /sdcard/Android/data/ups.giiata.estelas/files resultados/etapa5/telefono/` |
 | Memoria según Android | `$ADB shell dumpsys meminfo ups.giiata.estelas > resultados/etapa5/telefono/meminfo.txt` |
-| Pruebas instrumentadas en arm64 | `cd android && JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest` (11 pruebas) |
-| Gráfica de carga prolongada | 10 minutos con CPU y 10 con OpenCL, con el teléfono quieto; luego `python docs/graficas_etapa4.py registro.csv grafica.png "Teléfono <modelo>"` |
+| Pruebas instrumentadas en arm64 | `cd android && JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest` (31/31 pruebas en el emulador; no se ejecutaron en el A56, donde solo se instaló Eco Boceto) |
+| Gráfica de carga prolongada | 10 minutos con CPU y 10 con OpenCL (en el A56, solo CPU), con el teléfono quieto; luego `python docs/graficas_etapa4.py registro.csv grafica.png "Teléfono <modelo>"` |
 | Escritorio | Grabar con OBS la pantalla y la terminal de `nvidia-smi` |
 
 ### 2.4 Plan B
@@ -122,7 +134,7 @@ Aclarar en voz alta:
 |---|---|
 | No hay cámara en el escritorio | `./build/vision.bin VIDEO --opencl` con un video real grabado antes. Decir que es un archivo |
 | VTK va lento | Comprobar que se lanzó con PRIME |
-| El teléfono no tiene OpenCL | Mostrar el fallback y la línea de logcat. La comparación CPU/GPU se muestra en el escritorio |
+| El teléfono no tiene OpenCL (caso del Galaxy A56) | Mostrar el fallback y la línea de logcat. La comparación CPU/GPU se muestra en el escritorio |
 | `adb` no ve el teléfono | Cable de datos, depuración USB y huella RSA. `no permissions` → reglas udev (con autorización) |
 | El primer fotograma OpenCL es lento | Es la compilación de los kernels: mostrar los ms después de unos segundos |
 | El teléfono se calienta | Medir primero y mantenerlo sin funda; registrar el estado térmico que muestra la app |

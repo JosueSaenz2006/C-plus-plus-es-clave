@@ -159,6 +159,15 @@ extras=[
  'resultados/etapa3/vista3d_prisma_demo_fuera_de_pantalla.mp4',
  'resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4',
  'resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4',
+ 'resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16.xml',
+ 'resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml',
+ 'resultados/app_eco_boceto/telefono_fisico/README.md',
+ 'resultados/app_eco_boceto/telefono_fisico/registro_20261124_185633.csv',
+ 'resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.csv',
+ 'resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/benchmark_android.md',
+ 'resultados/app_eco_boceto/telefono_fisico_1.3/README.md',
+ 'resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_191811.csv',
+ 'resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_195314.csv',
 ]
 for name in extras:
     src=P/name
@@ -171,11 +180,12 @@ for name in ('app-arm64-v8a-debug.apk','app-x86_64-debug.apk'):
 (O/'.gitignore').write_text('apk/*.apk\n*.zip\n*.tar.gz\n',encoding='utf-8')
 (O/'apk/README.md').write_text(
     '# Aplicaciones Android (compilaciones de depuración)\n\n'
-    '- app-arm64-v8a-debug.apk: instalar en teléfono Android ARM64 con depuración USB activada.\n'
-    '- app-x86_64-debug.apk: instalar en el emulador x86_64, como estelas_api36.\n'
+    '- Paquete: `ups.giiata.estelas` · Versión: `1.3-eco-boceto` (`versionCode` 4) · Permiso único: `CAMERA` · Firma de depuración válida.\n'
+    '- app-arm64-v8a-debug.apk (27 716 802 bytes): instalar en teléfono Android ARM64 con depuración USB activada (probado en Samsung Galaxy A56, solo CPU).\n'
+    '- app-x86_64-debug.apk (63 535 673 bytes): instalar únicamente en el emulador x86_64, como estelas_api36.\n'
     '- No son aplicaciones release firmadas para una tienda.\n'
     '- Desde esta carpeta, en un equipo con adb: adb install -r app-arm64-v8a-debug.apk\n'
-    '- Si la GPU del teléfono no expone OpenCL, se usa CPU; una prueba en emulador no valida el teléfono.\n',
+    '- Si la GPU del teléfono no expone OpenCL utilizable a OpenCV, se usa CPU; una prueba en emulador no valida el teléfono.\n',
     encoding='utf-8')
 with open(O/'apk/README.md','a',encoding='utf-8') as f:
     f.write('\nSHA-256:\n\n'+''.join('    %s  %s\n'%(hashlib.sha256(p.read_bytes()).hexdigest(),p.name) for p in sorted((O/'apk').glob('*.apk'))))
@@ -199,7 +209,7 @@ La plataforma debe ser confirmada con el profesor antes de publicar.
 3. Arquitectura: diagrama de escritorio y Android, Mat/UMat/JNI/VTK.
 4. Experimentos: dos corridas de benchmark, condiciones y gráficos con pies.
 5. Visualización 3D: modelo pinhole, interacción y comparación Intel/PRIME.
-6. Android: pantalla y resultados del emulador, con etiqueta explícita.
+6. Android: resultados del emulador y del teléfono físico (Galaxy A56, solo CPU), cada uno con su etiqueta explícita.
 7. Video-blog en inglés: incorporar solamente cuando esté grabado.
 8. Referencias, uso de IA y archivos descargables.
 
@@ -238,12 +248,12 @@ En teléfono ARM64: instalar apk/app-arm64-v8a-debug.apk; aceptar permisos de c�
 ## Evidencia y límites
 El video de archivo y las pruebas sintéticas son alternativas para demostrar sin webcam, no sustituyen validación física.
 El emulador Android 16 no expone OpenCL; no atribuirle aceleración GPU.
-No hay datos medidos de teléfono físico en este paquete.
+Los datos de teléfono físico son de un Samsung Galaxy A56 (Android 17), solo en CPU: OpenCV no encontró allí un runtime OpenCL utilizable (INFORME_PARTE_I.md, sección 9.6).
 ''',encoding='utf-8')
 # indice de evidencias, con origen transparente
 lines=['# Índice de evidencias y procedencia','',
        'Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etapas 1–5. '
-       'No se trata de resultados medidos en un teléfono físico.','',
+       'Los resultados del teléfono físico (Samsung Galaxy A56) están en el informe, sección 9.6, y en evidencias/resultados/app_eco_boceto/.','',
        '| Archivo del paquete | Origen en el proyecto | Uso |','|---|---|---|']
 def etiqueta(origen, defecto='Escritorio, prueba automática o diagrama'):
     # Cada evidencia dice de dónde viene: nada del emulador o sintético pasa por una prueba en un teléfono.
@@ -253,6 +263,10 @@ def etiqueta(origen, defecto='Escritorio, prueba automática o diagrama'):
         return '**EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono)'
     if 'emulador' in origen:
         return '**EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono)'
+    if 'telefono_fisico_1.3' in origen:
+        return '**TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL)'
+    if 'telefono_fisico' in origen:
+        return '**TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.2, solo CPU, sin OpenCL)'
     return defecto
 for src,dest in images.items():
     if src==dest: origin='Diagrama generado durante Etapa 6'
@@ -265,15 +279,15 @@ for name in extras:
         tar=to_target(src)
         if tar is not None: lines.append('| '+str(tar.relative_to(O))+' | '+name+' | '+etiqueta(name, 'Registro o video original')+' |')
 lines += ['', 'Pruebas: codigo/tests/Pruebas.cpp; resultados sintéticos y CTest documentados en evidencias/docs/PRUEBAS.md.',
-          'Resultados Android: únicamente emulador Android 16 x86_64; teléfono físico pendiente.']
+          'Resultados Android: emulador Android 16 x86_64 (sin OpenCL) y teléfono Samsung Galaxy A56 (solo CPU); ver INFORME_PARTE_I.md, sección 9.6.']
 (O/'INDICE_EVIDENCIAS.md').write_text('\n'.join(lines)+'\n',encoding='utf-8')
 (O/'README.md').write_text('''# Proyecto Integrador, Parte I — paquete de revisión (no entregado)
 
 Filtro de estelas temporal con boceto DoG (C++17 / OpenCV), CPU/OpenCL, renderizado VTK y aplicación Android con JNI.
 
 **ESTADO:** software y documentación preparados para revisión; **NO PUBLICADO NI ENTREGADO**.
-No hay resultados con teléfono físico; la webcam y los controles manuales de la versión final siguen pendientes.
-Hay marcadores [COMPLETAR], [POR CONFIRMAR] y [PENDIENTE: teléfono] que deben conservarse hasta tener datos ciertos.
+Los resultados del teléfono físico (Samsung Galaxy A56, solo CPU: OpenCV no encontró allí un runtime OpenCL utilizable) van separados de los del emulador; la webcam y los controles manuales de la versión final siguen pendientes.
+Hay marcadores [COMPLETAR] y [POR CONFIRMAR] que deben conservarse hasta tener datos ciertos.
 
 ## Abrir en este orden
 1. INFORME_PARTE_I.md — informe académico editable, ecuaciones, resultados y declaración IA.
@@ -285,7 +299,7 @@ Hay marcadores [COMPLETAR], [POR CONFIRMAR] y [PENDIENTE: teléfono] que deben c
 7. bibliografia/REFERENCIAS.md, bibliografia/VERIFICACION_REFERENCIAS.md, bibliografia/referencias.bib y DECLARACION_USO_IA.md.
 8. REVISION_FINAL_PARTE_I.md, PENDIENTES.md y MATRIZ_CUMPLIMIENTO_PARTE_I.md.
 
-Las APK son de depuración y se guardan en apk/: app-arm64-v8a-debug.apk para un teléfono (compilada, **sin validar en un dispositivo real**) y app-x86_64-debug.apk **solo para el emulador**. Ese directorio está ignorado para no versionar binarios grandes.
+Las APK son de depuración y se guardan en apk/: app-arm64-v8a-debug.apk para un teléfono (Eco Boceto 1.2 y 1.3 se probaron en un Samsung Galaxy A56; INFORME_PARTE_I.md, sección 9.6) y app-x86_64-debug.apk **solo para el emulador**. Ese directorio está ignorado para no versionar binarios grandes.
 No se incluyen los SDK, el entorno Python, el video original de terceros, ni datos privados del estudiante.
 ''',encoding='utf-8')
 # Suprimir el nombre del usuario en registros/copias de evidencia que procedían del equipo original.

@@ -15,7 +15,7 @@ Vídeo de la demostración (original | referencia | boceto): [`resultados/etapa1
 
 ![Vista 3D: el efecto como textura del prisma, en la ventana VTK real](resultados/etapa3/captura_pantalla_prisma_intel.png)
 
-La **app Android** (Etapa 4) procesa la cámara con el mismo `EcoBoceto` en C++, por JNI. Funciona en el emulador de Android 16; la validación en un teléfono físico está pendiente (sección [App Android](#app-android-etapa-4)).
+La **app Android** (Eco Boceto, Etapa 4 y versión 1.3) procesa la cámara con el mismo `EcoBoceto` en C++, por JNI. Está validada en el emulador de Android 16 (31/31 pruebas instrumentadas, sin OpenCL) y en un teléfono físico Samsung Galaxy A56, donde corre en la CPU porque OpenCV no encontró un runtime OpenCL utilizable (sección [App Android](#app-android-etapa-4)).
 
 ## Requisitos
 
@@ -129,26 +129,26 @@ Es la versión del interciclo, sin cambios. Al arrancar con la cámara hay 3 seg
 
 ## App Android (Etapa 4)
 
-La carpeta `android/` es una app nativa:
-- **Interfaz Eco Boceto (Java):** la cámara procesada ocupa la pantalla. Abajo están Original / Eco Boceto, la cantidad de estelas y ↺ (preset validado); arriba, EN DIRECTO, FPS con el backend real, ayuda y ajustes. Las 4 vistas, el modo siluetas, todos los controles del escritorio (incluido el peso del kernel DoG), el interruptor OpenCL, el benchmark y las métricas completas están en el panel avanzado. Detalle, capturas y pruebas: [docs/APP_ECO_BOCETO.md](docs/APP_ECO_BOCETO.md).
+La carpeta `android/` es una app nativa (`1.3-eco-boceto`, `versionCode` 4, paquete `ups.giiata.estelas`):
+- **Interfaz Eco Boceto (Java):** la cámara procesada ocupa la pantalla. Abajo están Original / Eco Boceto, la cantidad de estelas, el botón de cambio entre cámara trasera y frontal (con espejo en la frontal y recuperación ante fallos de cámara) y ↺ (preset validado); arriba, EN DIRECTO, FPS con el backend real (ajustable al ancho disponible), ayuda y ajustes. Las 4 vistas, el modo siluetas, todos los controles del escritorio (incluido el peso del kernel DoG), el interruptor OpenCL, el benchmark y las métricas completas están en el panel avanzado. Detalle, capturas y pruebas: [docs/APP_ECO_BOCETO.md](docs/APP_ECO_BOCETO.md).
 - **Procesamiento:** ocurre en C++ por JNI. `EcoBoceto.cpp`, `Rendimiento.cpp` y `Utilidades.cpp` se compilan desde esta carpeta, sin copias.
-- **OpenCL:** la app no lo supone. Si el teléfono no tiene un dispositivo OpenCL, usa la CPU y lo dice.
+- **OpenCL:** la app no lo supone. Si el teléfono no tiene un dispositivo OpenCL utilizable, usa la CPU y lo dice.
 
 ```bash
 cd android
 JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew assembleDebug             # un APK por ABI en app/build/outputs/apk/debug/
 ~/Android/Sdk/platform-tools/adb install -r -g app/build/outputs/apk/debug/app-arm64-v8a-debug.apk   # teléfono ARM64
 #   emulador: app-x86_64-debug.apk; con las dos ABI: app-universal-debug.apk
-JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest # 11 pruebas instrumentadas (JNI, métricas y ciclo de vida)
+JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest # 31/31 pruebas instrumentadas en el emulador
 ```
 
 Antes hace falta `android/local.properties` con `sdk.dir` y `opencv.dir` (la carpeta `sdk` del OpenCV Android SDK 4.14). También hay que hacer en ese SDK el cambio a `proguard-android-optimize.txt` que indica el tutorial.
 
 Estado actual:
-- **Emulador** (Android 16, x86_64, sin OpenCL): validado.
-- **Teléfono físico:** pendiente, porque no hubo ninguno conectado.
+- **Emulador** (Android 16, x86_64, sin OpenCL): validado (**31/31** pruebas instrumentadas).
+- **Teléfono físico** (Samsung Galaxy A56, ARM64, solo CPU porque OpenCV 4.14 informa `haveOpenCL()=0`): validado con Eco Boceto 1.2 y 1.3 ([docs/APP_ECO_BOCETO.md](docs/APP_ECO_BOCETO.md), sección 14). La comparación CPU/OpenCL en un móvil sigue sin poderse medir en este dispositivo.
 
-Versiones, arquitectura, métricas, capturas, diferencias con el escritorio y cumplimiento de la guía: [docs/ETAPA4_ANDROID.md](docs/ETAPA4_ANDROID.md).
+Versiones, arquitectura, métricas, capturas, diferencias con el escritorio y cumplimiento de la guía: [docs/ETAPA4_ANDROID.md](docs/ETAPA4_ANDROID.md) y [docs/APP_ECO_BOCETO.md](docs/APP_ECO_BOCETO.md).
 
 ![App Android en el emulador: vista de etapas del boceto](resultados/etapa4/emulador/03_etapas.png)
 
@@ -160,7 +160,7 @@ ctest --output-on-failure        # 45 pruebas, no necesitan cámara, monitor ni 
 ./pruebas.bin ./vision.bin       # tabla con esperado, observado y evidencia → pruebas_salida/reporte.md
 ```
 
-T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. T40–T44 prueban la capa nativa de la app Android (`ProcesadorAndroid`, compilada en el escritorio): misma salida que el núcleo, parámetros, historial, OpenCL con y sin dispositivo, errores, giro, crear y liberar sin fugas, y el benchmark de la app. T45 prueba el peso del kernel DoG. Resultado de la última ejecución: **45 de 45 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan. Además pasan las **11 pruebas instrumentadas en Android** (emulador). El detalle está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
+T01–T16 prueban el modo siluetas, T17–T25 el modo eco y T26–T31 el pipeline dual: equivalencia CPU/OpenCL, distintos tamaños, cambios de parámetros en marcha, comportamiento sin OpenCL, memoria estable y la aplicación con `--opencl`. Sin OpenCL, T26 y T31 quedan omitidas y las demás prueban la ruta `cv::UMat` en CPU. T32–T39 prueban la vista 3D dibujando de verdad con VTK fuera de pantalla (EGL): render, textura, orden de los fotogramas, CPU/OpenCL, memoria, poses y proyección pinhole, cierre y vídeo de archivo. T40–T44 prueban la capa nativa de la app Android (`ProcesadorAndroid`, compilada en el escritorio): misma salida que el núcleo, parámetros, historial, OpenCL con y sin dispositivo, errores, giro, crear y liberar sin fugas, y el benchmark de la app. T45 prueba el peso del kernel DoG. Resultado de la última ejecución: **45 de 45 pasan** con OpenCV 4.14 y con 5.0, sin errores de ASan + UBSan. Además pasan las **31/31 pruebas instrumentadas en Android** en el emulador (11/11 en las Etapas 5–6, 17/17 y 22/22 en Eco Boceto 1.2, 27/27 y 31/31 en Eco Boceto 1.3). El detalle está en [docs/PRUEBAS.md](docs/PRUEBAS.md).
 
 Con ASan, el driver de NVIDIA necesita `ASAN_OPTIONS=protect_shadow_gap=0` para que OpenCL arranque, y deja 183 bytes sin liberar al iniciarse, que se suprimen solo para su biblioteca: `echo leak:libnvidia-opencl.so > /tmp/lsan.supp` y luego `LSAN_OPTIONS=suppressions=/tmp/lsan.supp ctest`.
 

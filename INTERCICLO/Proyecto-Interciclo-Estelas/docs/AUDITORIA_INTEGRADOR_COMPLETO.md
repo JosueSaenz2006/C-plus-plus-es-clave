@@ -17,6 +17,8 @@ Visión Artificial · UPS Cuenca · Docente: Vladimir Robles Bykbaev · Período
 >   - pendientes.
 > - Siguen pendientes el teléfono, la webcam y las confirmaciones del profesor ([PENDIENTES.md](entrega/PENDIENTES.md)). La matriz vigente es [MATRIZ_CUMPLIMIENTO_PARTE_I.md](entrega/MATRIZ_CUMPLIMIENTO_PARTE_I.md); el resto de este documento conserva el estado previo como registro.
 
+> **Nota del 24 de noviembre de 2026:** el teléfono ya no está pendiente. La app Eco Boceto 1.2 y 1.3 se probó en un Samsung Galaxy A56, solo en la CPU, porque OpenCV no encontró allí un runtime OpenCL utilizable; OpenCL en el móvil sigue sin verificarse. Resultados en [APP_ECO_BOCETO.md](APP_ECO_BOCETO.md), sección 14; la matriz vigente es [MATRIZ_CUMPLIMIENTO_PARTE_I.md](entrega/MATRIZ_CUMPLIMIENTO_PARTE_I.md).
+
 Este documento revisa el proyecto **contra la guía oficial**, no contra lo que ya se hizo. No suma puntos ni predice notas. Para cada requisito dice qué está hecho, dónde está la evidencia y qué falta.
 
 ## 0. Categorías usadas

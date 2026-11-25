@@ -8,8 +8,8 @@
 - **Estado de cada material:**
   - **EXISTE:** el archivo ya está en el repositorio.
   - **GRABAR:** lo graba el usuario en su equipo.
-  - **TELÉFONO:** solo se puede grabar con un teléfono físico.
-- **Grabaciones que no existen y no se pueden inventar:** ninguna toma con webcam ni con teléfono físico. El escritorio se graba con un **video de archivo** como entrada, y lo que sea del emulador debe llevar el rótulo «Android emulator».
+  - **TELÉFONO (opcional):** grabación de la pantalla del teléfono físico, un Samsung Galaxy A56. El teléfono está medido, pero su pantalla no se ha grabado; grabarla es opcional y sin mostrar rostros.
+- **Grabaciones que no existen y no se pueden inventar:** ninguna toma con webcam ni de la pantalla del teléfono físico (sus mediciones sí existen: informe, sección 9.6). El escritorio se graba con un **video de archivo** como entrada, y lo que sea del emulador debe llevar el rótulo «Android emulator».
 
 ## Tomas
 
@@ -20,7 +20,7 @@
 | 3 | 1:28–3:02 | §3 *The math of our kernel and the trail* (203) | `resultados/etapa1_kernel_dog_k11.png`, las fórmulas de la sección 7 del informe en pantalla y `resultados/etapa5/T45_trazo_peso_0.5_1.0_2.0.png` | EXISTE |
 | 4 | 3:02–4:32 | §4 *CPU versus OpenCL* (196) | App de escritorio con video de archivo: barrita OpenCL, Kernel DoG a 31, Bilateral alto, tecla `b` y `nvidia-smi` al lado. Después `resultados/etapa2/grafica_fps_por_resolucion.png` y `grafica_carga_kernel_bilateral.png` | App: GRABAR. Gráficas: EXISTE |
 | 5 | 4:32–5:44 | §5 *3D view with VTK* (156) | `resultados/etapa3/vista3d_prisma_pantalla.mp4` (15 s, pantalla real) y el prisma girado con el ratón, lanzado con PRIME | Clip: EXISTE. Ratón: GRABAR |
-| 6 | 5:44–6:41 | §6 *Android app* (124) | App Eco Boceto: `resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4` (cámara virtual del emulador, estelas cambiadas en directo), `resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4` (secuencia sintética de prueba) y `resultados/app_eco_boceto/emulador/03_panel_avanzado_vertical.png`. Rótulos «ANDROID EMULATOR · NO OpenCL» y «SYNTHETIC TEST SEQUENCE · not a camera». En un teléfono: las mismas tomas | Emulador y secuencia sintética: EXISTE; teléfono: TELÉFONO |
+| 6 | 5:44–6:41 | §6 *Android app* (124) | App Eco Boceto: `resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas.mp4` (cámara virtual del emulador, estelas cambiadas en directo), `resultados/app_eco_boceto/movimiento/secuencia_sintetica_estelas.mp4` (secuencia sintética de prueba) y `resultados/app_eco_boceto/emulador/03_panel_avanzado_vertical.png`. Rótulos «ANDROID EMULATOR · NO OpenCL» y «SYNTHETIC TEST SEQUENCE · not a camera». Opcional: la pantalla del Galaxy A56 grabada con `adb shell screenrecord`, sin rostros; si se usa, cambia la última frase de §6 | Emulador y secuencia sintética: EXISTE; teléfono: medido, sin grabación (TELÉFONO, opcional) |
 | 7 | 6:41–7:49 | §7 *Results, limitations and conclusions* (147) | `resultados/etapa2/grafica_memoria_por_modo.png`, `resultados/etapa3/grafica_latencia_con_y_sin_vtk.png` y la lista de limitaciones (sección 11 del informe) | EXISTE |
 
 **Clips de video que ya existen:**
@@ -37,7 +37,7 @@ Las duraciones se midieron con `ffprobe`.
 
 1. **OBS Studio:** en Wayland, usar la fuente «Captura de pantalla (PipeWire)». Lienzo de 1920×1080 a 30 FPS y micrófono a 48 kHz. Graba antes 20 s de prueba para revisar la voz y que se lean los números de FPS y ms.
 2. **Escritorio sin webcam:** `./build/vision.bin <video> --opencl`. Para la toma 5, anteponer `__NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia`. Para la toma 4, abrir al lado una terminal con `nvidia-smi pmon -s um`.
-3. **Android:** `adb shell screenrecord --time-limit 60 /sdcard/estelas.mp4` y luego `adb pull /sdcard/estelas.mp4`. En el emulador, el rótulo es obligatorio.
+3. **Android:** `adb shell screenrecord --time-limit 60 /sdcard/estelas.mp4` y luego `adb pull /sdcard/estelas.mp4`. En el emulador, el rótulo es obligatorio. En el teléfono, que no aparezcan rostros.
 4. **Privacidad:** antes de grabar, cierra el correo y cualquier ventana con datos personales.
 
 ## Exportación legible

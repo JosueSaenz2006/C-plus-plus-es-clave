@@ -19,7 +19,7 @@
 | §3 The math of our kernel and the trail | 1:34 | Figura 2, tres láminas con las fórmulas de §7 del informe y figura 5 (T45) | Narración |
 | §4 CPU versus OpenCL | 1:30 | Figuras 7 y 8 (40 s) | **Grabación S4** (50 s) y narración |
 | §5 3D view with VTK | 1:12 | Clip real de pantalla de la Etapa 3 (30 s) | **Grabación S5** (42 s) y narración |
-| §6 Android app | 55 s | Dos capturas del emulador, rotuladas «ANDROID EMULATOR · NO OpenCL · not a physical phone» | Narración. No hay tomas de teléfono, y no se inventan |
+| §6 Android app | 57 s | Clips de cámara virtual del emulador y secuencia sintética, más captura del panel avanzado, rotulados («ANDROID EMULATOR · NO OpenCL» y «SYNTHETIC TEST SEQUENCE · not a camera») | Narración. El teléfono (Galaxy A56, CPU) está medido; grabar su pantalla es opcional y sin rostros |
 | §7 Results, limitations and conclusions | 1:08 | Figuras 9 y 11 y la lámina de limitaciones (§11 del informe) | Narración |
 | Cierre | 6 s | Lámina generada | — |
 

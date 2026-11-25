@@ -43,14 +43,14 @@
       {"tipo": "imagen", "archivo": "resultados/etapa2/grafica_memoria_por_modo.png", "duracion": 22, "rotulo": "Peak RAM and process VRAM per mode, in MB (vtest.avi, 795 frames)"},
       {"tipo": "imagen", "archivo": "resultados/etapa3/grafica_latencia_con_y_sin_vtk.png", "duracion": 22, "rotulo": "Full-loop latency with and without VTK on the real screen (vtest.avi, 768×576)"},
       {"tipo": "tarjeta", "duracion": 24, "titulo": "Limitations: what is not validated yet", "lineas": [
-        "• No physical phone yet: Android ran only on an x86_64 emulator, without OpenCL.",
+        "• One phone only: a Samsung Galaxy A56 ran the app on its CPU (no usable OpenCL).",
         "• No webcam on this laptop: the desktop demos use the OpenCV sample video vtest.avi.",
-        "• Mobile OpenCL, heat and battery use have not been measured.",
+        "• Not measured: mobile CPU vs OpenCL speed-up, and battery use.",
         "• All GPU numbers come from one laptop: RTX 3060 Laptop GPU and Intel i7-11370H."]}]},
     {"id": "FIN", "titulo": "Closing", "tomas": [
       {"tipo": "tarjeta", "duracion": 6, "titulo": "Thank you", "lineas": [
         "Full report, references and AI-use statement: see our Web 2.0 report.",
-        "Input video: OpenCV sample vtest.avi · Android footage: emulator only (no OpenCL).",
+        "Input video: OpenCV sample vtest.avi · Android footage: emulator & synthetic sequence (no OpenCL).",
         "Built with OpenCV 4.14, VTK 9.7.1, OpenCL (RTX 3060 Laptop) and Android NDK 30."]}]}
   ]
 }

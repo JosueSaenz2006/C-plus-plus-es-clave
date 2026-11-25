@@ -53,24 +53,30 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
-        <Space
+        <!-- El indicador usa el espacio que sobra y, si no alcanza, se recorta con «…»: ayuda y ajustes conservan su
+             tamaño (en vertical, en el Galaxy A56, el botón de ajustes quedaba cortado en el borde derecho). -->
+        <FrameLayout
             android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:layout_weight="1" />
-
-        <TextView
-            android:id="@+id/rendimiento"
-            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/fondo_chip"
-            android:contentDescription="Rendimiento: toca para ver el detalle"
-            android:paddingStart="10dp"
-            android:paddingTop="4dp"
-            android:paddingEnd="10dp"
-            android:paddingBottom="4dp"
-            android:text="Iniciando…"
-            android:textColor="#FFFFFF"
-            android:textSize="12sp" />
+            android:layout_weight="1">
+
+            <TextView
+                android:id="@+id/rendimiento"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end|center_vertical"
+                android:background="@drawable/fondo_chip"
+                android:contentDescription="Rendimiento: toca para ver el detalle"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingStart="10dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp"
+                android:text="Iniciando…"
+                android:textColor="#FFFFFF"
+                android:textSize="12sp" />
+        </FrameLayout>
 
         <ImageButton
             android:id="@+id/botonAyuda"
@@ -101,6 +107,22 @@
         android:gravity="center"
         android:padding="16dp"
         android:text="Para ver las estelas, Eco Boceto necesita la cámara.\n\nToca aquí y elige Permisos → Cámara → Permitir.\nLuego vuelve a la app."
+        android:textColor="#FFFFFF"
+        android:textSize="15sp"
+        android:visibility="gone" />
+
+    <!-- Lo muestra MainActivity.vigilarCamara si ninguna cámara envía imágenes (en lugar de una pantalla negra). -->
+    <TextView
+        android:id="@+id/avisoCamara"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_margin="32dp"
+        android:accessibilityLiveRegion="polite"
+        android:background="@drawable/fondo_chip"
+        android:gravity="center"
+        android:padding="16dp"
+        android:text="La cámara no envía imágenes.\n\nCierra otras apps que puedan estar usándola y vuelve a abrir Eco Boceto."
         android:textColor="#FFFFFF"
         android:textSize="15sp"
         android:visibility="gone" />
@@ -166,6 +188,16 @@
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/botonCamara"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="4dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cambiar entre la cámara trasera y la frontal"
+                android:src="@drawable/cambiar_camara"
+                android:visibility="gone" />
 
             <ImageButton
                 android:id="@+id/botonRestablecer"

@@ -1,0 +1,13 @@
+# Paquete académico local para ChatGPT (carpeta y ZIP)
+CONTEXTO_ESTUDIO_CHATGPT/
+CONTEXTO_ESTUDIO_CHATGPT.zip
+
+# Capturas y grabaciones personales del teléfono físico (se conservan CSV, benchmark y README)
+resultados/app_eco_boceto/telefono_fisico/*.png
+resultados/app_eco_boceto/telefono_fisico/*.jpg
+resultados/app_eco_boceto/telefono_fisico/*.jpeg
+resultados/app_eco_boceto/telefono_fisico/*.mp4
+resultados/app_eco_boceto/telefono_fisico_1.3/*.png
+resultados/app_eco_boceto/telefono_fisico_1.3/*.jpg
+resultados/app_eco_boceto/telefono_fisico_1.3/*.jpeg
+resultados/app_eco_boceto/telefono_fisico_1.3/*.mp4
