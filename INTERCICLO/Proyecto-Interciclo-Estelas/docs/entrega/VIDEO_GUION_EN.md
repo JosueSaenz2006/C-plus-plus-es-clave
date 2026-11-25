@@ -100,7 +100,7 @@ We also built a native Android app: Eco Boceto. It opens into the effect: one sw
 
 Each frame goes through JNI to the same C++ code as the desktop; we did not rewrite the algorithm in Java. An advanced panel keeps every technical option.
 
-On a Samsung Galaxy A56 phone, OpenCV found no usable OpenCL, so the app ran on the CPU: about 30 frames per second with the rear camera, and 21 milliseconds of processing per frame. This footage is from the emulator and a synthetic test sequence.
+On the Galaxy A56, the stable APK ran on the CPU and reached about 30 displayed frames per second. Its OpenCV build omitted OpenCL. We rebuilt OpenCV with OpenCL and verified all 256 kernel results on the Xclipse 540. The clips are from the emulator and a synthetic sequence.
 
 ## 7. Results, limitations and conclusions
 
@@ -114,7 +114,7 @@ To sum up: our effect combines our own DoG kernel with four classic filters and 
 
 We also learned that speed-ups depend on conditions. Transfers, GPU power states and the choice of CPU baseline can change the result from 1 to 14 times.
 
-Every number we showed comes from automated tests or saved measurements: 45/45 desktop tests and 31/31 Android tests. Our main limitation: on our only phone, OpenCV found no usable OpenCL, so we have no mobile GPU comparison.
+The stable version passed 45 desktop tests and 31 Android emulator tests. The initial experimental run covered 13 tests on the phone. In eight controlled phone comparisons, OpenCL sped up the heavy bilateral workload by up to 2.36 times at 720p. The CPU was faster in six cases and stays the default.
 
 Finally, we used an AI coding assistant, Claude Code, during development. We declare it in our report, we verified everything with tests, and we are responsible for explaining every line. Thank you for watching!
 

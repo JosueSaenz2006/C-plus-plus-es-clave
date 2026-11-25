@@ -1,0 +1,10 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="ups.giiata.estelas.openclprobe">
+    <application android:label="Eco Boceto OpenCL Probe" android:hasCode="false"
+        android:extractNativeLibs="true">
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <activity android:name="android.app.NativeActivity" android:exported="true">
+            <meta-data android:name="android.app.lib_name" android:value="opencl_probe" />
+        </activity>
+    </application>
+</manifest>

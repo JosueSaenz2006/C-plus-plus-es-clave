@@ -1,0 +1,26 @@
+OpenCV fuente: 0654a42e19215ef25b1d367d822f3c630447e7c7
+#define HAVE_OPENCL
+#define HAVE_TBB
+  Class:                             ELF64
+  Machine:                           AArch64
+ 0x0000000000000001 (NEEDED)             Shared library: [libdl.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [liblog.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libjnigraphics.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libz.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libandroid.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libmediandk.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libcamera2ndk.so]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc++_shared.so]
+ 0x000000000000000e (SONAME)             Library soname: [libopencv_java4.so]
+0000000000414a44 T Java_org_opencv_core_Core_getBuildInformation_10
+  Parallel framework:            TBB (ver 2022.1 interface 12150)
+    Custom HAL:                  YES (carotene (ver 0.0.1) KleidiCV (ver 26.03))
+  OpenCL:                        YES (no extra features)
+clGetPlatformIDs(cnt, &platforms[0], 0)
+clGetPlatformIDs(0, NULL, &numPlatforms)
+clGetPlatformIDs(0, 0, &cnt)
+clGetPlatformIDs(numPlatforms, &platforms[0], &numPlatforms)
+clGetPlatformIDs
+SHA-256 libopencv_java4.so: 8505b0c0b4d4e0ea898613cd32a4752bd86a753677e65b832fa745c6f5b982fd

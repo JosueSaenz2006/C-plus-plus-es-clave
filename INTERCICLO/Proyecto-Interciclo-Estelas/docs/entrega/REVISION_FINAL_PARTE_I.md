@@ -2,7 +2,7 @@
 
 > Fuentes: [README.md](README.md) · Informe: [INFORME_PARTE_I.md](INFORME_PARTE_I.md) · Simulacro: [SIMULACRO_SUSTENTACION.md](SIMULACRO_SUSTENTACION.md)
 
-> **Nota del 24 de noviembre de 2026:** después de esta revisión, la app Eco Boceto 1.2 y 1.3 se probó en un teléfono físico, un Samsung Galaxy A56, solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable. Resultados en el informe (sección 9.6), en [APP_ECO_BOCETO.md](../APP_ECO_BOCETO.md) (sección 14) y en [`telefono_fisico/README.md`](../../resultados/app_eco_boceto/telefono_fisico/README.md) y [`telefono_fisico_1.3/README.md`](../../resultados/app_eco_boceto/telefono_fisico_1.3/README.md). Este documento conserva el estado del 21 de noviembre; la matriz vigente es [MATRIZ_CUMPLIMIENTO_PARTE_I.md](MATRIZ_CUMPLIMIENTO_PARTE_I.md).
+> **Actualización del 24 de noviembre de 2026:** esta revisión histórica conserva las sesiones en CPU de Eco Boceto 1.2 y 1.3. La variante separada comprobó OpenCL móvil, con resultados en [INFORME_PARTE_I.md](INFORME_PARTE_I.md) (§9.8).
 
 **Estado general.**
 - Paquete listo para la revisión del estudiante.
@@ -168,7 +168,7 @@ GUIA_DEMOSTRACION.md, BANCO_PREGUNTAS_SUSTENTACION.md, SIMULACRO_SUSTENTACION.md
 
 **Plan de contingencia.** Cada alternativa se presenta con su etiqueta; ninguna equivale a una prueba física:
 1. **Sin webcam:** la app de escritorio con un video de archivo como entrada, junto con `nvidia-smi` en vivo. Ese sí es un hardware real: la RTX 3060.
-2. **Sin teléfono:** el emulador «Android 16 x86_64, sin OpenCL» y las 11 pruebas instrumentadas. Se dice que no hay mediciones móviles.
+2. **Sin teléfono en la sustentación:** usar los clips del emulador rotulados y mostrar la evidencia textual de OpenCL móvil del §9.8.
 3. **Si falla la app en vivo:** los clips existentes (`vista3d_prisma_pantalla.mp4`, `etapa1_demo_eco.mp4`) y las gráficas del benchmark, identificados como grabaciones previas.
 
 ## 8. Recomendación

@@ -8,7 +8,9 @@
 #include <android/log.h>
 #include <jni.h>
 
+#include <iomanip>
 #include <memory>    // unique_ptr
+#include <sstream>
 #include <stdexcept>
 
 #include <opencv2/core/ocl.hpp>
@@ -146,3 +148,90 @@ JNIEXPORT jstring JNICALL Java_ups_giiata_estelas_Procesador_benchmark(JNIEnv *e
 }
 
 } // extern "C"
+
+// Entradas del experimento instrumentado, fuera del recorrido normal de cámara.
+extern "C" JNIEXPORT jstring JNICALL Java_ups_giiata_estelas_Procesador_validarGPU(JNIEnv *env, jclass){
+    return protegido<jstring>(env, nullptr, [&]{
+        const string dispositivo = describirOpenCL();
+        const int hay = ocl::haveOpenCL(), activo = ocl::useOpenCL();
+        REGISTRAR("experimento haveOpenCL=%d useOpenCL=%d | %s", hay, activo, dispositivo.c_str());
+        CV_Assert(hay && activo && (ocl::Device::getDefault().type() & ocl::Device::TYPE_GPU));
+
+        constexpr int n = 256;
+        Mat izquierda(1, n, CV_32SC1), derecha(1, n, CV_32SC1), salida;
+        for(int i = 0; i < n; ++i){
+            izquierda.at<int>(0, i) = 3 * i;
+            derecha.at<int>(0, i) = 500 - 2 * i;
+        }
+        UMat a, b, c(1, n, CV_32SC1);
+        izquierda.copyTo(a);
+        derecha.copyTo(b);
+        const char *codigo = "__kernel void suma(__global const int* a, __global const int* b, "
+                             "__global int* c) { int i=get_global_id(0); if(i < 256) c[i]=a[i]+b[i]; }";
+        string error;
+        ocl::Kernel kernel("suma", ocl::ProgramSource("eco_boceto", "suma", codigo, ""), "", &error);
+        if(kernel.empty()){
+            throw runtime_error("Compilación del kernel OpenCV: " + error);
+        }
+        kernel.args(ocl::KernelArg::PtrReadOnly(a), ocl::KernelArg::PtrReadOnly(b), ocl::KernelArg::PtrWriteOnly(c));
+        size_t global[] = {n};
+        CV_Assert(kernel.run(1, global, nullptr, true));
+        ocl::finish();
+        c.copyTo(salida);
+        for(int i = 0; i < n; ++i){
+            CV_Assert(salida.at<int>(0, i) == izquierda.at<int>(0, i) + derecha.at<int>(0, i));
+        }
+        REGISTRAR("experimento kernel OpenCV PASS exact=%d/%d GPU=%s", n, n, dispositivo.c_str());
+        return env->NewStringUTF(dispositivo.c_str());
+    });
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_ups_giiata_estelas_Procesador_medirOpenCLExperimental(
+        JNIEnv *env, jclass, jint ancho, jint alto, jint configuracion, jboolean gpuPrimero){
+    return protegido<jstring>(env, nullptr, [&]{
+        CV_Assert((ancho == 640 && alto == 480) || (ancho == 1280 && alto == 720));
+        CV_Assert(configuracion >= 0 && configuracion < 4);
+        ocl::setUseOpenCL(true);
+        CV_Assert(ocl::useOpenCL());
+
+        ParametrosEco parametros;
+        parametros.capas = 5;
+        parametros.separacion = 2;
+        parametros.pesoActual = 20;
+        parametros.pesoDoG = 10;
+        if(configuracion == 1) parametros.kernelPropio = 31;
+        if(configuracion == 2) parametros.bilateral = 25;
+        if(configuracion == 3) parametros.mediana = 7;
+
+        RNG semilla(42);
+        Mat fondo(alto, ancho, CV_8UC3);
+        semilla.fill(fondo, RNG::UNIFORM, Scalar(125, 135, 145), Scalar(161, 171, 181));
+        vector<Mat> fotogramas;
+        for(int i = 0; i < 30; ++i){
+            Mat imagen = fondo.clone();
+            rectangle(imagen, Rect(ancho / 8, alto / 6, ancho / 4, alto / 3), Scalar(198, 214, 240), FILLED);
+            circle(imagen, Point(ancho * (i + 5) / 40, alto * 2 / 3), alto / 12, Scalar(30, 40, 70), FILLED);
+            fotogramas.push_back(imagen);
+        }
+
+        constexpr int muestras = 60;
+        Medicion mediciones[2];
+        for(int paso = 0; paso < 2; ++paso){
+            const bool gpu = gpuPrimero ? paso == 0 : paso == 1;
+            ocl::setUseOpenCL(gpu);
+            mediciones[gpu] = medirPipeline(gpu, fotogramas, parametros, muestras);
+        }
+        ocl::setUseOpenCL(true);
+        const Equivalencia equivalencia = compararPipelines(fotogramas, parametros, 30);
+        ostringstream csv;
+        csv << fixed << setprecision(6);
+        const char *nombres[] = {"preset", "dog31", "bilateral25", "mediana7"};
+        for(const Medicion &m : mediciones){
+            csv << nombres[configuracion] << ',' << ancho << ',' << alto << ',' << (m.openCL ? "OpenCL" : "CPU")
+                << ',' << muestras << ',' << m.subida.mediana << ',' << m.nucleo.mediana << ',' << m.bajada.mediana
+                << ',' << m.total.mediana << ',' << m.total.p95 << ',' << m.fps << ',' << m.nucleosCPU << ',' << m.ramMB
+                << ',' << equivalencia.mae << ',' << equivalencia.psnr << '\n';
+        }
+        return env->NewStringUTF(csv.str().c_str());
+    });
+}

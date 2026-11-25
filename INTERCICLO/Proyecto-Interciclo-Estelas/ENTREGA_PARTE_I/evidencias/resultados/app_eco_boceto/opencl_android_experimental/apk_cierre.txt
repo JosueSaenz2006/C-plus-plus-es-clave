@@ -1,0 +1,2 @@
+APK experimental de cierre SHA-256: 7472ba1c5969f0f9a4951dd6b5e3aa52996ec1557b41dccc5be8a4a1fb427fee
+Bibliotecas nativas comparadas byte a byte con la validación OpenCL inicial: libestelas.so y libopencv_java4.so.

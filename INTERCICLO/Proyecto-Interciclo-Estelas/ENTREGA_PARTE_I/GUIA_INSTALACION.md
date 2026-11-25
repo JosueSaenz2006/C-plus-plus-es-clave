@@ -18,16 +18,13 @@ Para forzar NVIDIA PRIME cuando su equipo lo permita:
 
 ## Android
 Requisitos: JDK 17 o superior (se usó el JBR de Android Studio), Android SDK con NDK 30.0.16248370 y CMake 3.22.1, y el OpenCV Android SDK 4.14, descargado aparte.
-Con AGP 9, el build.gradle de ese SDK debe usar proguard-android-optimize.txt (ver evidencias/docs/ETAPA4_ANDROID.md).
-Crear codigo/android/local.properties (no se versiona porque depende del equipo) con dos líneas:
-    sdk.dir=/ruta/al/Android/Sdk
-    opencv.dir=/ruta/al/OpenCV-android-sdk/sdk
-Desde codigo/android: ./gradlew assembleDebug; luego adb install -r con el APK de la ABI correcta.
-Pruebas instrumentadas, con un emulador o un teléfono conectado: ./gradlew connectedDebugAndroidTest
-En emulador x86_64: instalar apk/app-x86_64-debug.apk.
-En teléfono ARM64: instalar apk/app-arm64-v8a-debug.apk; aceptar permisos de cámara.
+La [reproducción Android con OpenCL](evidencias/docs/DIAGNOSTICO_OPENCL_GALAXY_A56.md)
+explica cómo generar un SDK independiente y aplicar la corrección Camera2 solo a esa copia.
+Crear codigo/android/local.properties con sdk.dir apuntando al Android SDK y opencv.dir
+al directorio sdk del OpenCV experimental. Usar Gradle 9.6.0 desde codigo/android.
+El identificador de depuración de la variante es ups.giiata.estelas.opencl y se instala por separado.
 
 ## Evidencia y límites
 El video de archivo y las pruebas sintéticas son alternativas para demostrar sin webcam, no sustituyen validación física.
 El emulador Android 16 no expone OpenCL; no atribuirle aceleración GPU.
-Los datos de teléfono físico son de un Samsung Galaxy A56 (Android 17), solo en CPU: OpenCV no encontró allí un runtime OpenCL utilizable (INFORME_PARTE_I.md, sección 9.6).
+El Galaxy A56 se midió en CPU con la versión estable (§9.6) y con ambos backends en la variante experimental (§9.8).

@@ -1,7 +1,7 @@
 # Manual de Estudio Integral — Eco Boceto 1.3 (Proyecto Integrador, Parte I)
 
 > **Propósito:** guía autosuficiente para dominar, reproducir desde cero y sustentar ante el Ing. Vladimir Robles Bykbaev toda la matemática, los algoritmos y el código congelado de **Eco Boceto 1.3** (Parte I: Unidades 1 y 2).
-> **Documentos complementarios:** [CODIGO_AVANZADO_EXPLICADO.md](CODIGO_AVANZADO_EXPLICADO.md) · [BANCO_PREGUNTAS_SUSTENTACION.md](BANCO_PREGUNTAS_SUSTENTACION.md) · [SIMULACRO_SUSTENTACION.md](SIMULACRO_SUSTENTACION.md) · [CHECKLIST_ENTREGA_30_NOVIEMBRE.md](CHECKLIST_ENTREGA_30_NOVIEMBRE.md)
+> **Documentos complementarios:** [CODIGO_AVANZADO_EXPLICADO.md](CODIGO_AVANZADO_EXPLICADO.md) · [BANCO_PREGUNTAS_SUSTENTACION.md](BANCO_PREGUNTAS_SUSTENTACION.md) · [SIMULACRO_SUSTENTACION.md](SIMULACRO_SUSTENTACION.md) · [Diagnóstico OpenCL móvil](../DIAGNOSTICO_OPENCL_GALAXY_A56.md)
 > **Alcance:** exclusivamente Parte I (código congelado en `feat/eco-boceto-camera-switch`, base `c1fec53`). No incluye la Parte II (ASL).
 
 ---
@@ -497,7 +497,7 @@ auto t3 = Reloj::now();
 
 #### 5. Preguntas de sustentación
 - **P:** En el Samsung Galaxy A56 existe `libOpenCL.so` y la declaramos en el manifiesto; ¿por qué corrió en CPU?
-  **R:** Porque declarar la librería solo permite abrir el archivo, pero OpenCV 4.14 igualmente consulta `clGetPlatformIDs` y devolvió `haveOpenCL()=0` (no encontró un runtime OpenCL utilizable). La app no miente: desactiva el interruptor y muestra «CPU».
+  **R:** El OpenCV Android del APK estable se compiló sin OpenCL. Con `WITH_OPENCL=ON`, la variante experimental sí accede al runtime de Samsung. La Xclipse 540 (OpenCL 3.0) devolvió 256/256 sumas correctas. CPU es el inicio y OpenCL se selecciona manualmente.
 
 ---
 
@@ -639,6 +639,7 @@ El diseño separa estrictamente el **núcleo algorítmico puro** (sin ventanas, 
 - **Escritorio:** 45/45 pruebas (T01–T16 siluetas, T17–T25 eco/DoG, T26–T31 dual CPU/OpenCL, T32–T39 VTK/pinhole, T40–T44 `ProcesadorAndroid` en escritorio, T45 peso DoG `g`).
 - **Android (emulador):** 31/31 pruebas (`ProcesadorTest` 9, `CicloDeVidaTest` 2, `InterfazTest` 11, `EfectoEnMovimientoTest` 1, `CambioDeCamaraTest` 8).
 - **Teléfono físico (Galaxy A56, CPU):** 1.2 ($29{,}7\text{ FPS}$, $21{,}0\text{ ms}$, $13{,}4\text{ min}$, térmico máx. «leve»); 1.3 inicial ($29{,}4/23{,}8\text{ FPS}$, 10 cambios sin fuga PSS); 1.3 final horizontal ($24{,}1/23{,}8\text{ FPS}$, 4 cambios manuales sin recuperación falsa).
+- **Teléfono físico, variante experimental:** OpenCL ganó los dos casos de bilateral 25 (hasta 2,36× a 1280×720) y CPU los otros seis. La mediana 7 vuelve a CPU. MAE 0,000728–0,001282, PSNR 75,01–77,73 dB. Los 4096 MB de memoria global de la API corresponden a una GPU integrada con memoria compartida. §9.8 distingue FPS de procesamiento y presentación. [Datos y reproducción](../DIAGNOSTICO_OPENCL_GALAXY_A56.md).
 
 #### 4. Fragmento real del proyecto
 [`android/app/src/main/cpp/CMakeLists.txt:14-21`](../../android/app/src/main/cpp/CMakeLists.txt#L14-L21):

@@ -110,7 +110,8 @@ static Medicion medir(const vector<Mat> &fotogramas, const ParametrosEco &p, int
     calentamiento = max(calentamiento, eco.capacidadBuffer());
     auto inicioCalentamiento = Reloj::now();
     int calentados = 0;
-    for(; calentados < calentamiento || ms(inicioCalentamiento, Reloj::now()) < CALENTAMIENTO_SEGUNDOS * 1000; calentados++){
+    for(; calentados < calentamiento || ms(inicioCalentamiento, Reloj::now()) < CALENTAMIENTO_SEGUNDOS * 1000 ||
+          calentados % fotogramas.size() != 0; calentados++){
         auto t = procesarUno(fotogramas[calentados % fotogramas.size()]);
         if(calentados == 0){
             m.primerFotograma = t[0] + t[1] + t[2];

@@ -8,7 +8,7 @@
 
     <application
         android:icon="@drawable/icono_app"
-        android:label="Eco Boceto"
+        android:label="${appLabel}"
         android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
         <!-- OpenCL del fabricante. Desde Android 12 una app solo puede cargar estas librerías del sistema si las declara;

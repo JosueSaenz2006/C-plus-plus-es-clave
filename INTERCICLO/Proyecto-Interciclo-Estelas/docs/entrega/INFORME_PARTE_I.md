@@ -23,7 +23,7 @@ El mismo código C++ se compila dos veces, una con `cv::Mat` (CPU) y otra con `c
 
 En el escritorio, el video procesado se muestra como **textura dinámica de un plano o de un prisma que gira** en `cv::viz` (VTK), con la proyección pinhole verificada a menos de 2,5 px. Con la NVIDIA dibujando por PRIME, la vista llega a 72 FPS de presentación (bucle completo, con vsync).
 
-Una **aplicación Android nativa**, Eco Boceto, usa el mismo núcleo C++ por JNI. Está validada en un emulador de Android 16 (31/31 pruebas instrumentadas, métricas de tiempo, CPU y memoria, y fallback sin OpenCL) y en un teléfono Samsung Galaxy A56. En ese teléfono corre en la CPU, porque OpenCV no encontró un runtime OpenCL utilizable: en un registro de 13,4 min, la mediana fue de 29,7 FPS en pantalla y 21,0 ms de procesamiento nativo por fotograma.
+Una **aplicación Android nativa**, Eco Boceto, reutiliza el núcleo C++ por JNI. La versión estable obtuvo 31/31 pruebas instrumentadas en el emulador Android 16 y se probó en CPU en el Galaxy A56. Una compilación experimental habilitó OpenCL 3.0 en la Xclipse 540 y verificó 256/256 resultados de un kernel en la app. En ocho comparaciones pareadas, OpenCL aceleró el bilateral de diámetro 25 en ambas resoluciones, con un máximo de 2,36× a 1280×720. La CPU fue más rápida en los otros seis casos.
 
 ## Abstract
 
@@ -35,7 +35,7 @@ The same C++ code is compiled for the CPU (`cv::Mat`) and for OpenCL through Ope
 
 On the desktop, the processed video is mapped as a dynamic texture onto a plane or a rotating prism in `cv::viz` (VTK), with the pinhole projection verified within 2.5 px; with NVIDIA PRIME rendering, the full display loop reaches 72 FPS (vsync on).
 
-A native Android app, Eco Boceto, reuses the same C++ core through JNI. It is validated on an Android 16 emulator (31/31 instrumented tests, timing, CPU and memory metrics, CPU fallback without OpenCL) and on a Samsung Galaxy A56 phone. The phone runs it on the CPU, because OpenCV found no usable OpenCL runtime: over a 13.4-minute log, the medians were 29.7 displayed FPS and 21.0 ms of native processing per frame.
+A native Android app, Eco Boceto, reuses the C++ core through JNI. The stable build passed 31/31 instrumented emulator tests and ran on the CPU on a Samsung Galaxy A56. An experimental build enabled OpenCL 3.0 on its Xclipse 540 GPU and verified all 256 results of an in-app kernel. In eight paired comparisons, OpenCL sped up the diameter-25 bilateral workload at both resolutions, reaching 2.36× at 1280×720. The CPU was faster in the other six cases.
 
 ---
 
@@ -447,7 +447,7 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
 **Teléfono físico: Samsung Galaxy A56.**
 - **Equipo:** SM-A566E con Android 17 (SDK 37), arm64-v8a, Exynos 1580 y GPU Xclipse 540.
 - **Cómo se probó:** el 24 de noviembre de 2026, por depuración USB, instalando solo Eco Boceto. El permiso de cámara lo dio el estudiante. Se registraron tres sesiones distintas (Eco Boceto 1.2 en vertical, Eco Boceto 1.3 inicial en vertical y Eco Boceto 1.3 final en horizontal), detalladas en [`telefono_fisico/README.md`](../../resultados/app_eco_boceto/telefono_fisico/README.md) y [`telefono_fisico_1.3/README.md`](../../resultados/app_eco_boceto/telefono_fisico_1.3/README.md).
-- **OpenCL:** el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`: no hay un runtime OpenCL utilizable. La app procesa en la CPU y lo indica. **En el teléfono no hubo comparación CPU/OpenCL**; la comparación con GPU es la del escritorio (sección 9.2).
+- **OpenCL en los APK históricos 1.2 y 1.3:** Samsung publica la biblioteca y la app la declara. La biblioteca OpenCV del APK estable se compiló sin OpenCL. Estas sesiones se hicieron en CPU. La comparación posterior está en §9.8.
 
 *Tabla 8b. Resultados en el **TELÉFONO** Samsung Galaxy A56, solo en la CPU (sesiones con orientación, iluminación y escena distintas; no comparables directamente entre sí).*
 
@@ -482,13 +482,41 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
 | Android, emulador (Etapas 5–6) | **11/11** instrumentadas: JNI, parámetros, historial, errores, fallback sin OpenCL, peso del kernel, % de CPU y ciclo de vida (pausa, giro, recreación y cierre) |
 | Android, emulador, interfaz Eco Boceto 1.2 (24 nov 2026) | **22/22** al cierre de calidad (tras **17/17** en la primera versión): las 11 anteriores, 10 de la interfaz (preset, selector, estelas, ↺, panel avanzado, Atrás, EN DIRECTO, backend real sin OpenCL, ayuda, permiso, pausa, giro y recreación) y 1 de movimiento con una secuencia sintética (estela de 0, 117 y 245 px con 1, 5 y 9 capas) |
 | Android, emulador con cámara trasera y frontal, Eco Boceto 1.3 (24 nov 2026) | **31/31** en la versión final (`ProcesadorTest` 9, `CicloDeVidaTest` 2, `InterfazTest` 11, `EfectoEnMovimientoTest` 1 y `CambioDeCamaraTest` 8; evidencia en `resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml`), tras **27/27** en la 1.3 inicial. En la primera ejecución de la 1.3 final se obtuvo **30/31** por una condición de carrera de la prueba del botón Atrás mientras se cerraba la ayuda; tras esperar a que la actividad recupere el foco, la segunda ejecución obtuvo **31/31** |
+| Escritorio, regresión separada del cierre experimental (OpenCV 4.14) | **45/45** en una compilación nueva del proyecto experimental. [CTest](../../resultados/app_eco_boceto/opencl_android_experimental/regresion_escritorio_experimental.txt) |
+| Galaxy A56, variante experimental inicial | **13/13** físicas: JNI y movimiento (10), kernel/benchmark, fallback y cámaras. [Diagnóstico y evidencia](../DIAGNOSTICO_OPENCL_GALAXY_A56.md) |
+| Galaxy A56, variante experimental de cierre | **22/22** físicas: 21 regresiones pendientes de interfaz, ciclo de vida y cambio de cámara, más la repetición de la prueba experimental con ambas cámaras. [Instrumentación](../../resultados/app_eco_boceto/opencl_android_experimental/regresion_android_cierre.txt) |
+
+Los conteos de la versión estable y de la variante experimental corresponden a compilaciones y entornos distintos. La prueba experimental de cámaras se repitió en el cierre.
+
+### 9.8 OpenCL móvil en el Galaxy A56, variante experimental
+
+El APK estable lleva una biblioteca OpenCV 4.14 compilada sin OpenCL. La variante experimental, instalada con un identificador distinto y compilada con `WITH_OPENCL=ON`, carga la biblioteca pública de Samsung. `haveOpenCL()` y `useOpenCL()` devolvieron verdadero. Un kernel explícito en la **Samsung Xclipse 540, OpenCL 3.0** devolvió **256/256** valores exactos desde la app. La sonda independiente corroboró el runtime. La CPU permanece como opción inicial y el panel permite seleccionar OpenCL manualmente.
+
+*Tabla 9b. Comparaciones pareadas en el Galaxy A56. 60 fotogramas medidos por ruta con la misma secuencia sintética, tras calentamiento y con `cv::ocl::finish()` entre fases. El cociente usa las medianas totales CPU/OpenCL.*
+
+| Resolución | Ajuste | CPU mediana ms | OpenCL mediana ms | CPU p95 ms | OpenCL p95 ms | CPU FPS | OpenCL FPS | CPU/OpenCL mediana |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 640×480 | Preset | 18,32 | 72,70 | 21,54 | 82,38 | 53,16 | 14,82 | 0,25× |
+| 640×480 | DoG 31 | 19,58 | 94,47 | 21,40 | 97,87 | 50,59 | 10,77 | 0,21× |
+| 640×480 | Bilateral 25 | 63,09 | 58,26 | 69,47 | 62,34 | 15,99 | 17,49 | 1,08× |
+| 640×480 | Mediana 7 | 17,92 | 50,54 | 19,71 | 74,92 | 55,47 | 18,53 | 0,35× |
+| 1280×720 | Preset | 47,40 | 87,96 | 49,57 | 123,44 | 21,08 | 10,99 | 0,54× |
+| 1280×720 | DoG 31 | 51,55 | 91,87 | 53,07 | 103,66 | 19,35 | 11,04 | 0,56× |
+| 1280×720 | Bilateral 25 | 128,03 | 54,33 | 147,54 | 73,56 | 7,60 | 17,89 | 2,36× |
+| 1280×720 | Mediana 7 | 49,33 | 109,66 | 53,44 | 138,48 | 20,06 | 9,09 | 0,45× |
+
+El bilateral 25 dio **1,08×** a 640×480 y **2,36×** a 1280×720. La CPU obtuvo menor latencia en los otros seis casos. El **MAE fue de 0,000728 a 0,001282 niveles** y el **PSNR de 75,01 a 77,73 dB**. El CSV incluye subida, núcleo, bajada, p95, RAM y núcleos de CPU equivalentes. El estado térmico de Android fue 0 antes y después de los pares.
+
+Los **FPS de procesamiento** se calculan como 1000 dividido por el tiempo medio por fotograma sintético en ms. Los **FPS de presentación** se registran en la vista previa e incluyen la cámara, el procesamiento y el dibujo. Con la trasera y el preset se registraron **29,5/14,3 FPS** CPU/OpenCL a 480×640 y **17,5/13,7 FPS** a 1280×720, en muestras en vivo independientes. La mediana 7 cae a CPU dentro de la ruta UMat. Los **4096 MB** son memoria global informada por la API de la GPU integrada con memoria compartida y no prueban VRAM dedicada.
+
+[Diagnóstico y reproducción](../DIAGNOSTICO_OPENCL_GALAXY_A56.md) · [Kernel OpenCL](../../resultados/app_eco_boceto/opencl_android_experimental/prueba_kernel_opencv.txt) · [CSV con los ocho pares](../../resultados/app_eco_boceto/opencl_android_experimental/benchmark_sintetico.csv) · [FPS de cámara](../../resultados/app_eco_boceto/opencl_android_experimental/camaras_directo.txt)
 
 ## 10. Discusión
 
 1. **La CPU de referencia importa.** El bilateral de IPP usa un solo hilo hasta 720p: la CPU «por defecto» es más lenta que sin IPP. Comparar contra ella inflaría el speedup (hasta 86×). Por eso se reporta contra la más rápida.
 2. **Las transferencias limitan el speedup.** A 720p, subir y bajar cuesta 1,07 de 2,99 ms. Con un razonamiento tipo Amdahl (las transferencias no se aceleran), contra la CPU sin IPP el speedup no podría pasar de ~24× aunque el núcleo fuera instantáneo.
 3. **La GPU necesita carga sostenida.** Con 30 FPS, entre fotogramas la GPU se queda ociosa y baja de energía: OpenCL ≈ CPU. Con fotogramas seguidos se mantiene en P0. La demostración debe hacerse con la NVIDIA dibujando (PRIME).
-4. **Fallbacks:** la mediana > 5 no tiene versión OpenCL en OpenCV 4.14 y vuelve a la CPU (1,3×). En móviles, `filter2D` con kernels grandes podría caer a la CPU según el tamaño de grupo de trabajo de la GPU. El perfil por etapa del benchmark de la app lo revelaría en un teléfono con OpenCL; en el Galaxy A56 no se pudo comprobar, porque OpenCV no encontró OpenCL.
+4. **Fallbacks:** la mediana con ventana 7 cae a CPU en OpenCV 4.14 incluso cuando UMat tiene OpenCL activo. CLAHE, bilateral, DoG y morfología tienen condiciones de despacho. La comparación móvil mide la ruta de procesamiento completa, incluidas transferencias y fallbacks. El kernel explícito confirma una ejecución en GPU.
 5. **Escritorio frente a móvil** (características generales de cada plataforma, no mediciones):
 
    *Tabla 10. Escritorio frente a móvil.*
@@ -499,17 +527,17 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
    | Runtime OpenCL | Presente en este equipo (driver NVIDIA) | Opcional, depende del fabricante; desde Android 12 hay que declararlo |
    | Calor | Ventiladores | Estrangulamiento térmico sin ventilador |
 
-   Por eso la app mide la temperatura y no supone que hay OpenCL. El Galaxy A56 mostró justo ese caso: el fabricante publica `libOpenCL.so`, pero OpenCV no encontró un runtime utilizable y la app procesó en la CPU.
+   La Xclipse 540 informó 4096 MB de memoria global por OpenCL. En la GPU integrada con memoria compartida, esa cifra no demuestra VRAM dedicada ni consumo por proceso.
 
 ## 11. Limitaciones
 
-- **Un solo teléfono, y sin OpenCL móvil.**
-  - Se probó un único modelo, el Samsung Galaxy A56, siempre en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable. No hay mediciones de OpenCL móvil ni comparación CPU/OpenCL en un teléfono; la comparación con GPU es la del escritorio.
-  - El calor solo se registró con el estado térmico de Android (máximo «leve» en los 13,4 min de la 1.2; «ninguno» en la 1.3 inicial y final) y, en la 1.2, con la temperatura de la batería. Con OpenCL no se pudo medir.
-  - En el teléfono no se ejecutaron pruebas instrumentadas: solo se instaló Eco Boceto. Las pruebas automáticas de Android corren en el emulador, que valida la app y el fallback sin OpenCL.
+- **Un solo teléfono.**
+  - La validación móvil se limita al Galaxy A56. En la variante experimental, CPU es la opción inicial y OpenCL se selecciona manualmente.
+  - Android informó estado térmico máximo «leve» en la sesión 1.2, «ninguno» en las sesiones 1.3 inicial y final y «ninguno» antes y después de los ocho pares del experimento. Falta caracterizar sesiones prolongadas con OpenCL.
+  - Las 31 pruebas históricas de la 1.3 corresponden al emulador. La variante experimental tiene instrumentación propia en el Galaxy A56 (§9.7).
   - La cámara frontal da menos FPS que la trasera en la sesión vertical (23,8 frente a 29,4); la causa no está medida, y las sesiones del teléfono con distinta orientación, iluminación o escena no se comparan entre sí como equivalentes.
   - El espejo de la frontal, las estelas con las dos cámaras, las dos orientaciones y el ícono de ajustes los verificó el estudiante a simple vista en la 1.3 previa a las últimas correcciones, sin grabación ni capturas de su imagen; en el APK 1.3 final se verificó la barra horizontal en el teléfono y ambas orientaciones en el emulador, quedando pendiente su inspección visual vertical en el A56.
-  - La recuperación ante fallos de cámara se probó en el emulador, simulando la avería; en el teléfono no se provocó un fallo real, solo se comprobó que no salta falsamente en los cambios manuales.
+  - La validación histórica de recuperación simuló una avería en el emulador. Los cambios manuales de la 1.3 estable en el teléfono no provocaron recuperaciones falsas.
   - El camino con OpenCL de la capa nativa está validado en el escritorio (T42).
 - **Hoy el portátil no tiene cámara** (`/dev/video*` no existe). La demostración en vivo del escritorio necesita una webcam; mientras tanto se usan videos de archivo.
 - **Medición de memoria en la GPU:** la VRAM por proceso se mide con `nvidia-smi` en el escritorio; en Android no hay medida por proceso sin root.
@@ -522,11 +550,11 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
 2. **La T-API permite una sola implementación** para CPU y GPU con salida equivalente. Con OpenCL en la RTX 3060, el pipeline completo es 6,7× a 14,0× más rápido que la mejor CPU, transferencias incluidas, y la ventaja crece con la carga.
 3. **Los speedups dependen de las condiciones.** Las transferencias, los estados de energía de la GPU y la elección de la CPU de referencia cambian el speedup de 1,0× a 14×. Medir bien exige `ocl::finish()`, calentamiento y reportar las condiciones.
 4. **La visualización 3D cumple el modelo geométrico.** VTK texturiza el video en tiempo real sobre un plano y un prisma, y la proyección pinhole coincide con el render a menos de 2,5 px. En este portátil con Optimus, dibujar con la NVIDIA (PRIME) fue decisivo: de 25 a 72 FPS de presentación.
-5. **El mismo núcleo C++ corre en Android por JNI.** Se verificó en un emulador y en un Samsung Galaxy A56 físico, donde la CPU mantiene unos 30 FPS en pantalla con la cámara trasera (21 ms nativos por fotograma). Ese teléfono no ofrece a OpenCV un runtime OpenCL utilizable, así que la aceleración por GPU en un móvil sigue sin medirse.
+5. **El mismo núcleo C++ corre en Android por JNI.** La variante experimental verificó OpenCL y aceleró el bilateral 25 a 640×480 y 1280×720. El preset fue más rápido en CPU en ambas resoluciones. CPU sigue como opción inicial.
 
 ## 13. Trabajo futuro
 
-- Medir en otro teléfono que sí exponga OpenCL a las apps: la comparación CPU/OpenCL, el perfil por etapa y el comportamiento térmico con OpenCL.
+- Replicar el benchmark en otros dispositivos Android y caracterizar sesiones prolongadas.
 - La Parte II del integrador (reconocimiento de ASL con firmas de forma y FFT) reutilizará la arquitectura Android/JNI.
 
 ## 14. Declaración de uso de inteligencia artificial
@@ -547,19 +575,20 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
   | Producción del video y Web 2.0 | `649b0bb` |
   | App Eco Boceto 1.2 | `710e451` y `6891b12` |
   | Actualización documental de hashes e IA | `c1fec53` |
-  | App Eco Boceto 1.3 (cambio de cámara) | Pendiente de commit (rama `feat/eco-boceto-camera-switch`, base `c1fec53`) |
+  | App Eco Boceto 1.3 (cambio de cámara) | `9287bc4` (`feat/eco-boceto-camera-switch`) |
 - **Eco Boceto 1.3 (24 de noviembre de 2026): aportación propia asistida por IA.**
   - **Qué es:** el botón de cambio entre la cámara trasera y la frontal, con su ícono y el espejo de la frontal; la recuperación ante fallos de cámara; el ajuste de la barra superior para que el ícono de ajustes no quede cortado; y sus pruebas instrumentadas.
   - **En qué se apoya:** en el patrón del tutorial del docente [19] (`VISION-MATERIAL/MATERIAL DE CLASE/Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf`, título interno «Visión por computador en Android con OpenCV y OpenCL»: `JavaCameraView` con `CvCameraViewListener2`), que no incluye cambio de cámara, y en la interfaz de OpenCV 4.14 (`setCameraIndex`, `CAMERA_ID_FRONT` y `CAMERA_ID_BACK`). La carpeta completa de código del docente no estaba disponible.
   - No se añadieron dependencias ni código externo.
   - Los metadatos de los commits muestran solo al estudiante; aun así, esta asistencia de IA queda declarada aquí.
+- **Cierre experimental:** Codex asistió en el diagnóstico, la compilación Android con OpenCL, la instrumentación y la documentación. El estudiante verificó y aprobó los resultados antes del cierre.
 - **Qué se validó con pruebas:**
   - 45/45 pruebas de escritorio con OpenCV 4.14 y 5.0;
   - ASan + UBSan;
   - pruebas instrumentadas en Android, en el emulador: 11/11 hasta la Etapa 6, 17/17 y 22/22 en la 1.2, 27/27 en la 1.3 inicial y 31/31 en la 1.3 final, con cámara trasera y frontal;
   - dos corridas del benchmark;
   - mediciones en la pantalla real;
-  - mediciones de la app en un Samsung Galaxy A56 físico (1.2, 1.3 inicial y 1.3 final), solo en la CPU.
+  - mediciones históricas en CPU (1.2, 1.3 inicial y 1.3 final), y mediciones CPU/OpenCL de la variante experimental (§9.8).
 
   Ninguna cifra de este informe sale de la IA sin una ejecución que la respalde. Las del teléfono salen de los registros y del benchmark de la propia app en el Galaxy A56. Las comprobaciones visuales del teléfono (espejo, estelas, orientación e ícono de ajustes en la 1.3 previa a las últimas correcciones) las hizo el estudiante a simple vista y se declaran como tales.
 - **Aportes y decisiones del estudiante que constan en las sesiones:**

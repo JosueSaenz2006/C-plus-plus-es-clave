@@ -40,7 +40,7 @@ Estado al 21 de noviembre de 2026; lo del teléfono (B1 y D) se actualizó el 24
 
 ## D. Técnicos del teléfono (protocolo en [GUIA_DEMOSTRACION.md](GUIA_DEMOSTRACION.md); estado al 24 de noviembre de 2026, Samsung Galaxy A56)
 
-1. **Hecho:** el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`: no hay un runtime OpenCL utilizable.
+1. **Hecho:** la biblioteca del APK estable se compiló sin OpenCL. La variante `WITH_OPENCL=ON` validó la Xclipse 540 y ocho comparaciones. [Diagnóstico y reproducción](evidencias/docs/DIAGNOSTICO_OPENCL_GALAXY_A56.md).
 2. **Hecho en parte:** se instalaron los APK arm64 de la 1.2 y la 1.3 (incluido el APK final `78abac0d…12f0fc6d`). **Pendiente:** `connectedDebugAndroidTest` en arm64; en el teléfono solo se instaló Eco Boceto.
 3. **Hecho, solo CPU:** un benchmark de la app 1.2 (640×480: 18,45 ms). No se comparó en frío y en caliente. Sin OpenCL no hay perfil por etapa con OpenCL.
 4. **Hecho con la CPU:** registro de 13,4 min de la 1.2 y registros por cámara de la 1.3 inicial y de la 1.3 final (con memoria PSS antes y después de 10 cambios, y 4 cambios en la final sin recuperaciones falsas). Con OpenCL: imposible en el A56. **Pendiente:** graficar el registro con `docs/graficas_etapa4.py`.

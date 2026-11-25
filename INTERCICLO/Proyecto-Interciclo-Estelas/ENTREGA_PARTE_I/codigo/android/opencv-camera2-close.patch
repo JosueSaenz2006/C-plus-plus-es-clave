@@ -1,0 +1,47 @@
+--- a/java/src/org/opencv/android/JavaCamera2View.java
++++ b/java/src/org/opencv/android/JavaCamera2View.java
+@@ -54,6 +54,7 @@
+     protected String mCameraID;
+     protected android.util.Size mPreviewSize = new android.util.Size(-1, -1);
+
++    private volatile boolean mClosingCamera;
+     private HandlerThread mBackgroundThread;
+     protected Handler mBackgroundHandler;
+
+@@ -138,6 +139,10 @@
+
+         @Override
+         public void onOpened(CameraDevice cameraDevice) {
++            if (mClosingCamera) {
++                cameraDevice.close();
++                return;
++            }
+             mCameraDevice = cameraDevice;
+             createCameraPreviewSession();
+         }
+@@ -236,6 +241,9 @@
+     @Override
+     protected void disconnectCamera() {
+         Log.i(LOGTAG, "close camera");
++        mClosingCamera = true;
++        // Drain camera callbacks before clearing the device they use for preview setup.
++        stopBackgroundThread();
+         try {
+             CameraDevice c = mCameraDevice;
+             mCameraDevice = null;
+@@ -247,7 +255,6 @@
+                 c.close();
+             }
+         } finally {
+-            stopBackgroundThread();
+             if (null != mImageReader) {
+                 mImageReader.close();
+                 mImageReader = null;
+@@ -305,6 +312,7 @@
+     protected boolean connectCamera(int width, int height) {
+         Log.i(LOGTAG, "setCameraPreviewSize(" + width + "x" + height + ")");
+         startBackgroundThread();
++        mClosingCamera = false;
+         selectCamera();
+         try {
+             CameraManager manager = (CameraManager) getContext().getSystemService(Context.CAMERA_SERVICE);

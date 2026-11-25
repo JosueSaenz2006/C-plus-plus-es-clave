@@ -133,9 +133,8 @@ tiempos.openCL = ocl::useOpenCL();       // false: no hay dispositivo y la T-API
 - **Detección:** se consultan `haveOpenCL()` y el dispositivo, y el interruptor solo se habilita si existe.
 - **Manifiesto:** declara `libOpenCL.so` como librería nativa opcional (Android 12 o superior).
 - **En el emulador:** `haveOpenCL()=0`, el interruptor queda apagado y la salida por la CPU es idéntica (diferencia 0).
-- **En el teléfono** (Samsung Galaxy A56, 24 de noviembre de 2026): el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`, porque no encontró un runtime OpenCL utilizable. La app corre en la CPU y lo indica: 29,7 FPS en pantalla y 21,0 ms nativos (medianas de 13,4 min).
-- **Respuesta honesta:** «en el móvil no pude comparar CPU y OpenCL; la comparación con la GPU es la del escritorio».
-- **Trampa probable:** «si el teléfono trae `libOpenCL.so`, ¿por qué no usa la GPU?». Que la librería exista y esté declarada no basta: OpenCV tiene que encontrar un runtime utilizable, y en el A56 no lo encontró. Por eso la app no afirma aceleración por GPU.
+- **En el teléfono:** el APK estable se compiló sin OpenCL. La variante `WITH_OPENCL=ON` detectó la Xclipse 540 con OpenCL 3.0 y su kernel explícito devolvió 256/256 resultados correctos. El usuario elige el backend, con CPU por defecto.
+- **Alcance:** `useOpenCL()` indica una ruta habilitada. La prueba del kernel demuestra trabajo en GPU, y la mediana 7 es un ejemplo de fallback individual. [Evidencia y comandos](../DIAGNOSTICO_OPENCL_GALAXY_A56.md).
 
 ## 11. ¿Qué parte del trabajo hiciste tú y qué hizo la IA?
 
@@ -186,7 +185,7 @@ tiempos.openCL = ocl::useOpenCL();       // false: no hay dispositivo y la T-API
 
 - **Por qué medimos CPU con IPP y sin IPP:** el bilateral de IPP usa 1 hilo hasta 720p ($392{,}8\text{ ms}$ en carga máxima frente a $62{,}5\text{ ms}$ sin IPP). Usar CPU por defecto inflaría el speedup a $86\times$; reportamos el speedup honesto contra la CPU más rápida ($6{,}7\times$ a $14{,}0\times$).
 - **Por qué a 30 FPS OpenCL da $1{,}0\times$ ($8{,}83$ vs. $8{,}98\text{ ms}$):** entre fotogramas la GPU queda ociosa ~30 ms y el driver baja a P8 ($210\text{ MHz}$, PCIe gen1). Con carga sostenida o PRIME permanece en P0.
-- **Por qué el Galaxy A56 solo corre en CPU aunque exista `libOpenCL.so`:** el archivo está publicado y declarado en `AndroidManifest.xml`, pero OpenCV 4.14 devuelve `haveOpenCL()=0` (sin runtime OpenCL utilizable). No afirmamos aceleración GPU móvil.
+- **Qué aceleró en el Galaxy A56:** bilateral 25 ganó hasta 2,36× a 1280×720; CPU ganó los otros seis pares. El MAE fue 0,000728–0,001282 y el PSNR 75,01–77,73 dB. Los FPS de presentación incluyen la vista previa, y los 4096 MB de memoria global reportados no miden VRAM dedicada.
 - **Por qué no se comparan directamente las sesiones 1.2, 1.3 inicial y 1.3 final en el A56:** cambian la orientación (`480×640` vertical vs. `640×480` horizontal), la iluminación y la escena (por ejemplo, $29{,}4$ frente a $24{,}1\text{ FPS}$ en trasera).
 
 ---
@@ -200,8 +199,8 @@ tiempos.openCL = ocl::useOpenCL();       // false: no hay dispositivo y la T-API
 3. *«Si cambio `pesoDoG` de 10 a 30, ¿la suma del kernel deja de ser cero?»*
    **Clave:** **no**; multiplicar $h_1$ por $g=3$ da $\sum (3h_1) = 3\sum h_1 = 0$. Una pared lisa sigue dando respuesta 0; solo cambia el umbral efectivo ($\tau/3$) y la pendiente ($150$).
 4. *«¿Puedes asegurar que tu app Android aceleró con OpenCL en el teléfono?»*
-   **Clave:** **no, y lo declaramos explícitamente**; en el Galaxy A56 `haveOpenCL()=0`, así que la app corrió en CPU ($29{,}7\text{ FPS}$ en 1.2) y la comparación con GPU demostrada es la del escritorio (RTX 3060) más la prueba T42 sobre `ProcesadorAndroid`.
+   **Clave:** sí, en bilateral 25 a ambas resoluciones. Distinguir el kernel ejecutado, el speedup de la ruta completa y la 1.3 estable, que se midió en CPU.
 
 ---
 
-**Criterio para darse por preparado:** responder las 11 preguntas nucleares y los 4 ejercicios manuales sin leer, señalar el archivo de cada respuesta en la 1.3 congelada, defender los 6 bloques de `docs/entrega/CODIGO_AVANZADO_EXPLICADO.md` y nombrar con honestidad las limitaciones reales (un solo teléfono sin OpenCL móvil, sin webcam en el portátil).
+**Criterio para darse por preparado:** responder las 11 preguntas nucleares y los 4 ejercicios manuales sin leer, señalar el archivo de cada respuesta en la 1.3 congelada, defender los 6 bloques de `docs/entrega/CODIGO_AVANZADO_EXPLICADO.md` y nombrar con honestidad las limitaciones reales (un solo modelo de teléfono probado, sin webcam en el portátil).

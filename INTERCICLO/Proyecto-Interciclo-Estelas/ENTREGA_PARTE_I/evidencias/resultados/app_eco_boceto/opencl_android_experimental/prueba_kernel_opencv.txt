@@ -1,0 +1,5 @@
+experimento haveOpenCL=1 useOpenCL=1 | Samsung Xclipse 540 | OpenCL 3.0 | driver 3.546, 1cda690147 | 2 unidades de cómputo | 4096 MB
+experimento kernel OpenCV PASS exact=256/256 GPU=Samsung Xclipse 540 | OpenCL 3.0 | driver 3.546, 1cda690147 | 2 unidades de cómputo | 4096 MB
+Parallel framework:            TBB (ver 2022.1 interface 12150)
+Custom HAL:                  YES (carotene (ver 0.0.1) KleidiCV (ver 26.03))
+OpenCL:                        YES (no extra features)

@@ -11,8 +11,8 @@ Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-
 |---|---|
 | **VERIFICADO** | Ejecución real en el escritorio (RTX 3060) o pruebas automáticas que pasan |
 | **EMULADOR** | Verificado solo en el emulador de Android 16 x86_64, sin OpenCL. **No es una validación en un teléfono** |
-| **TELÉFONO** | Verificado en un teléfono físico: Samsung Galaxy A56 (Android 17), solo en la CPU, el 24 de noviembre de 2026. Lo visual (espejo de la frontal, estelas y orientación) lo verificó el estudiante a simple vista |
-| **NO VERIFICABLE** | No se pudo comprobar con los equipos disponibles. Hoy: OpenCL en un móvil, porque en el A56 OpenCV no encontró un runtime OpenCL utilizable |
+| **TELÉFONO** | Galaxy A56 real, registros históricos en CPU y una variante experimental con OpenCL 3.0 verificado |
+| **NO VERIFICABLE** | No se pudo comprobar con los equipos y datos disponibles |
 | **DOCUMENTACIÓN** | Hecho como borrador o guion; falta revisión, publicación, grabación o práctica |
 | **NO IMPLEMENTADO** | No existe |
 
@@ -20,9 +20,9 @@ Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-
 
 | Criterio (peso) | Escritorio | Móvil | Evidencia principal | Lo que falta |
 |---|---|---|---|---|
-| 1. Arquitectura multiplataforma (20 %) | **VERIFICADO**: OpenCV y C++; OpenCL en la RTX; VTK | **EMULADOR** y **TELÉFONO** (CPU): el mismo núcleo C++ por JNI. GPU por OpenCL móvil: **NO VERIFICABLE** | T26–T31, T32–T39, T40–T45; 31/31 pruebas instrumentadas (`resultados/app_eco_boceto/emulador/pruebas_instrumentadas_android16_1.3.xml`); `resultados/app_eco_boceto/telefono_fisico/` y `telefono_fisico_1.3/` | Un teléfono con OpenCL expuesto a las apps |
+| 1. Arquitectura multiplataforma (20 %) | **VERIFICADO**: C++/OpenCV, OpenCL en RTX y VTK | **EMULADOR** y **TELÉFONO**: núcleo C++ por JNI. Variante experimental con Xclipse 540 y kernel 256/256 | [Informe §9.7–9.8](INFORME_PARTE_I.md) · [Diagnóstico](evidencias/docs/DIAGNOSTICO_OPENCL_GALAXY_A56.md) | Replicar en otros modelos |
 | 2. Calidad y diseño del efecto (25 %) | **VERIFICADO**: DoG propio con `filter2D` (tamaño **y peso**), 4 filtros, manipulación de píxeles y eco | **EMULADOR**: salida idéntica al núcleo (T40). **TELÉFONO**: el efecto en vivo con las dos cámaras | `EcoBoceto.cpp`; T17–T25, T45; informe, secciones 7 y 9.6 | Revisión del estudiante |
-| 3. Benchmark OpenCL / T-API (25 %) | **VERIFICADO**: Mat y UMat, saturación en vivo, ms en pantalla, tecla `b`, 6,7× a 14,0×, uso de la GPU | **EMULADOR** y **TELÉFONO**: controles, ms, % de CPU y benchmark de la app, solo CPU (A56: 18,45 ms a 640×480). Comparación con OpenCL en el móvil: **NO VERIFICABLE** | `resultados/etapa2/`; `resultados/etapa5/emulador/`; `resultados/app_eco_boceto/telefono_fisico/benchmark_20261124_190021/` | Comparación CPU/OpenCL en un teléfono con OpenCL |
+| 3. Benchmark OpenCL / T-API (25 %) | **VERIFICADO**: Mat y UMat, saturación, tecla `b` y 6,7× a 14,0× | **TELÉFONO**: ocho pares CPU/OpenCL. Bilateral 25 hasta 2,36× a 1280×720. CPU gana los otros seis | [CSV móvil](evidencias/resultados/app_eco_boceto/opencl_android_experimental/benchmark_sintetico.csv) | Sesiones prolongadas con OpenCL |
 | 4. Integración 3D con VTK (30 %) | **VERIFICADO**: plano y prisma texturizados que giran; pinhole verificado (≤ 2,5 px); 72 FPS con PRIME | **EMULADOR**: original, efecto y pasos intermedios. **TELÉFONO**: Original / Eco Boceto con las dos cámaras | `resultados/etapa3/`; capturas del emulador; capturas de la interfaz 1.2 en el teléfono | Evidencia de los pasos intermedios en el teléfono |
 
 ## 2. Rúbrica del informe y video-blog (5 puntos)
@@ -30,7 +30,7 @@ Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-
 | Criterio (peso) | Estado | Dónde |
 |---|---|---|
 | Descripción: introducción, problema, propuesta, conclusiones, bibliografía (35 %) | **DOCUMENTACIÓN**: borrador completo; faltan autores, la revisión del estudiante y la publicación | [INFORME_PARTE_I.md](INFORME_PARTE_I.md) |
-| Resultados y gráficas: FPS GPU vs CPU, memoria en los dos modos, explicación matemática (25 %) | Escritorio **VERIFICADO** e incluido en el informe. Móvil: **EMULADOR** y **TELÉFONO** (CPU), en la sección 9.6; GPU en el móvil **NO VERIFICABLE** | Informe, secciones 7 y 9 |
+| Resultados y gráficas: FPS GPU vs CPU, memoria en los dos modos, explicación matemática (25 %) | Escritorio y **TELÉFONO** experimental verificados. FPS de procesamiento y de presentación por separado. La cifra de memoria global en Android no demuestra VRAM dedicada | Informe, §7 y §9 |
 | Redacción, citas a papers y esquema de la solución (20 %) | **DOCUMENTACIÓN**: 19 referencias (12 con DOI comprobado en Crossref y 7 páginas oficiales o documentos del docente); diagrama de arquitectura en Mermaid (exportarlo como imagen si la plataforma no lo dibuja) | Informe, sección 5 y referencias |
 | Video en inglés con guion (20 %) | Guion: **DOCUMENTACIÓN** (inglés y traducción). Grabación: **NO IMPLEMENTADO** | [VIDEO_GUION_EN.md](video/VIDEO_GUION_EN.md), [VIDEO_GUION_ES.md](video/VIDEO_GUION_ES.md) |
 | Informe en una herramienta Web 2.0 | **DOCUMENTACIÓN**: estructura lista; plataforma por confirmar con el docente | [WEB20_ESTRUCTURA.md](web20/WEB20_ESTRUCTURA.md) |
@@ -40,13 +40,13 @@ Estado al cierre de la Etapa 5 (21 de noviembre de 2026), rama `feat/integrador-
 | # | Requisito | Estado | Evidencia |
 |---|---|---|---|
 | 1 | Kernel propio que detecte bordes y efecto artístico tipo *Sketch* | **VERIFICADO** | DoG (`EcoBoceto.cpp:80–94`); T21 |
-| 2 | Pipeline CPU (`Mat`) y T-API (`UMat` + `setUseOpenCL(true)`) | Escritorio **VERIFICADO**; móvil **EMULADOR** y **TELÉFONO** con la CPU; OpenCL móvil **NO VERIFICABLE** | T26–T31, T42 |
+| 2 | Pipeline CPU (`Mat`) y T-API (`UMat` + `setUseOpenCL(true)`) | Escritorio y **TELÉFONO** experimental verificados. CPU inicial y OpenCL manual | T26–T31, T42 y kernel 256/256 |
 | 3 | App de escritorio en C++ con OpenCV | **VERIFICADO** | 45 de 45 pruebas |
-| 4 | App móvil con JNI y C++ nativo | **EMULADOR**; **TELÉFONO** (Galaxy A56) | `android/`; 31/31 instrumentadas; registros del teléfono |
+| 4 | App móvil con JNI y C++ nativo | **EMULADOR** estable y **TELÉFONO** experimental | 31/31 en emulador estable; 13 pruebas físicas iniciales y cierre en §9.7 |
 | 5 | Demostrar en vivo el consumo de la GPU | **VERIFICADO** con evidencia; ensayo **DOCUMENTACIÓN** | `nvidia_smi_monitor.csv`; [GUIA_DEMOSTRACION.md](GUIA_DEMOSTRACION.md) |
 | 6 | Aumentar el kernel en tiempo real para saturar | **VERIFICADO** (escritorio); **EMULADOR** (móvil) | Kernel DoG 3–31; bilateral 0–25 |
 | 7 | Controles del **tamaño y peso** de los kernels | **VERIFICADO** (Etapa 5: peso g del DoG) | T45; barrita «Peso DoG»; deslizador en Android |
-| 8 | Comparación en pantalla de ms CPU vs OpenCL | **VERIFICADO** (tecla `b`); móvil **EMULADOR** y **TELÉFONO**, solo CPU; OpenCL móvil **NO VERIFICABLE** | `Principal.cpp:732`; botón de benchmark |
+| 8 | Comparación en pantalla de ms CPU vs OpenCL | Escritorio y **TELÉFONO** experimental verificados | `Principal.cpp:732`; [telemetría móvil](evidencias/resultados/app_eco_boceto/opencl_android_experimental/camaras_directo.txt) |
 | 9 | 4 filtros + el diseñado | **VERIFICADO** | CLAHE, mediana, bilateral, dilatación + DoG |
 | 10 | ms, RAM y recursos del sistema en las dos plataformas | Escritorio **VERIFICADO**. Android **EMULADOR**: ms, RAM, estado térmico y **% de CPU** (Etapa 5). **TELÉFONO**: ms, RAM, % de CPU y estado térmico (registros de la 1.2 y la 1.3) | `resultados/etapa5/emulador/01_estelas_cpu.png`; `resultados/app_eco_boceto/telefono_fisico/registro_20261124_185633.csv` |
 | 11 | Filtro propio, distinto al de otros grupos | **VERIFICADO**; sustentación **DOCUMENTACIÓN** | Banco de preguntas, H1 |

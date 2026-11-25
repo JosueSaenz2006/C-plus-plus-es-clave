@@ -69,7 +69,7 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
 **Teléfono físico: Samsung Galaxy A56.**
 - **Equipo:** SM-A566E con Android 17 (SDK 37), arm64-v8a, Exynos 1580 y GPU Xclipse 540.
 - **Cómo se probó:** el 24 de noviembre de 2026, por depuración USB, instalando solo Eco Boceto. El permiso de cámara lo dio el estudiante. Se registraron tres sesiones distintas (Eco Boceto 1.2 en vertical, Eco Boceto 1.3 inicial en vertical y Eco Boceto 1.3 final en horizontal), detalladas en [`telefono_fisico/README.md`](../../evidencias/resultados/app_eco_boceto/telefono_fisico/README.md) y [`telefono_fisico_1.3/README.md`](../../evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/README.md).
-- **OpenCL:** el fabricante publica `libOpenCL.so` y la app la declara, pero OpenCV 4.14 informa `haveOpenCL()=0`: no hay un runtime OpenCL utilizable. La app procesa en la CPU y lo indica. **En el teléfono no hubo comparación CPU/OpenCL**; la comparación con GPU es la del escritorio (sección 9.2).
+- **OpenCL en los APK históricos 1.2 y 1.3:** Samsung publica la biblioteca y la app la declara. La biblioteca OpenCV del APK estable se compiló sin OpenCL. Estas sesiones se hicieron en CPU. La comparación posterior está en §9.8.
 
 *Tabla 8b. Resultados en el **TELÉFONO** Samsung Galaxy A56, solo en la CPU (sesiones con orientación, iluminación y escena distintas; no comparables directamente entre sí).*
 
@@ -91,4 +91,27 @@ Tres orígenes que no se mezclan: el **emulador** (tabla 8, figuras 12 y 13), la
 - en vertical a 480×640 con la cámara trasera (1.2 y 1.3 inicial), la CPU del teléfono mantiene unos 30 FPS en pantalla: el procesamiento nativo (20–21 ms) cabe en los 33 ms de un fotograma a 30 FPS;
 - en la 1.3 inicial la frontal da menos FPS (23,8 frente a 29,4) con un tiempo nativo parecido; la causa no está medida, y la sesión breve en horizontal del APK 1.3 final (24,1 y 23,8 FPS) tiene otra orientación, luz y escena, por lo que no se compara como si tuviera condiciones idénticas;
 - el estado térmico no pasó de «leve» en los 13,4 min de la 1.2 y fue «ninguno» en las dos sesiones de la 1.3.
+
+### 9.8 OpenCL móvil en el Galaxy A56, variante experimental
+
+El APK estable lleva una biblioteca OpenCV 4.14 compilada sin OpenCL. La variante experimental, instalada con un identificador distinto y compilada con `WITH_OPENCL=ON`, carga la biblioteca pública de Samsung. `haveOpenCL()` y `useOpenCL()` devolvieron verdadero. Un kernel explícito en la **Samsung Xclipse 540, OpenCL 3.0** devolvió **256/256** valores exactos desde la app. La sonda independiente corroboró el runtime. La CPU permanece como opción inicial y el panel permite seleccionar OpenCL manualmente.
+
+*Tabla 9b. Comparaciones pareadas en el Galaxy A56. 60 fotogramas medidos por ruta con la misma secuencia sintética, tras calentamiento y con `cv::ocl::finish()` entre fases. El cociente usa las medianas totales CPU/OpenCL.*
+
+| Resolución | Ajuste | CPU mediana ms | OpenCL mediana ms | CPU p95 ms | OpenCL p95 ms | CPU FPS | OpenCL FPS | CPU/OpenCL mediana |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| 640×480 | Preset | 18,32 | 72,70 | 21,54 | 82,38 | 53,16 | 14,82 | 0,25× |
+| 640×480 | DoG 31 | 19,58 | 94,47 | 21,40 | 97,87 | 50,59 | 10,77 | 0,21× |
+| 640×480 | Bilateral 25 | 63,09 | 58,26 | 69,47 | 62,34 | 15,99 | 17,49 | 1,08× |
+| 640×480 | Mediana 7 | 17,92 | 50,54 | 19,71 | 74,92 | 55,47 | 18,53 | 0,35× |
+| 1280×720 | Preset | 47,40 | 87,96 | 49,57 | 123,44 | 21,08 | 10,99 | 0,54× |
+| 1280×720 | DoG 31 | 51,55 | 91,87 | 53,07 | 103,66 | 19,35 | 11,04 | 0,56× |
+| 1280×720 | Bilateral 25 | 128,03 | 54,33 | 147,54 | 73,56 | 7,60 | 17,89 | 2,36× |
+| 1280×720 | Mediana 7 | 49,33 | 109,66 | 53,44 | 138,48 | 20,06 | 9,09 | 0,45× |
+
+El bilateral 25 dio **1,08×** a 640×480 y **2,36×** a 1280×720. La CPU obtuvo menor latencia en los otros seis casos. El **MAE fue de 0,000728 a 0,001282 niveles** y el **PSNR de 75,01 a 77,73 dB**. El CSV incluye subida, núcleo, bajada, p95, RAM y núcleos de CPU equivalentes. El estado térmico de Android fue 0 antes y después de los pares.
+
+Los **FPS de procesamiento** se calculan como 1000 dividido por el tiempo medio por fotograma sintético en ms. Los **FPS de presentación** se registran en la vista previa e incluyen la cámara, el procesamiento y el dibujo. Con la trasera y el preset se registraron **29,5/14,3 FPS** CPU/OpenCL a 480×640 y **17,5/13,7 FPS** a 1280×720, en muestras en vivo independientes. La mediana 7 cae a CPU dentro de la ruta UMat. Los **4096 MB** son memoria global informada por la API de la GPU integrada con memoria compartida y no prueban VRAM dedicada.
+
+[Diagnóstico y reproducción](../../evidencias/docs/DIAGNOSTICO_OPENCL_GALAXY_A56.md) · [Kernel OpenCL](../../evidencias/resultados/app_eco_boceto/opencl_android_experimental/prueba_kernel_opencv.txt) · [CSV con los ocho pares](../../evidencias/resultados/app_eco_boceto/opencl_android_experimental/benchmark_sintetico.csv) · [FPS de cámara](../../evidencias/resultados/app_eco_boceto/opencl_android_experimental/camaras_directo.txt)
 

@@ -248,13 +248,13 @@ Al auditar `VIDEO_GUION_EN.md` y `PRODUCCION_VIDEO/GRABACION.md` contra las evid
   >
   > Every frame passes through JNI into the exact same C++ `EcoBoceto` core used on desktop; we did not rewrite the algorithm in Java. An advanced panel exposes all filter parameters, intermediate stages, and an on-device benchmark.
   >
-  > On a physical Samsung Galaxy A56, OpenCV 4.14 found no usable OpenCL runtime, so the app ran purely on the CPU: in our sustained 13.4-minute session on version 1.2 it achieved 29.7 FPS and 21.0 milliseconds native time, and on version 1.3 it reached 29.4 FPS with the rear camera and 23.8 FPS with the front camera. For privacy, the footage shown here comes from the Android emulator and a synthetic test sequence.
+  > Our stable APK ran on the CPU on the Galaxy A56 and reached 29.7 displayed FPS in the sustained test. Its OpenCV library was built without OpenCL. The experimental build enabled OpenCL 3.0 on the Xclipse 540 and verified all 256 kernel results. The clips are from the emulator and a synthetic test.
 - **Traducción al español:**
   > También construimos una aplicación Android nativa llamada Eco Boceto 1.3. Abre directamente en el efecto en vivo: un selector compara la cámara original contra las estelas de bocetos, un deslizador ajusta el número de capas de estela y un botón dedicado alterna entre las cámaras trasera y frontal, con espejo horizontal automático en la frontal y una vigilancia de recuperación de ocho segundos.
   >
   > Cada fotograma pasa por JNI exactamente al mismo núcleo C++ `EcoBoceto` usado en escritorio; no reescribimos el algoritmo en Java. Un panel avanzado expone todos los parámetros de los filtros, las etapas intermedias y un benchmark en el dispositivo.
   >
-  > En un Samsung Galaxy A56 físico, OpenCV 4.14 no encontró un runtime OpenCL utilizable, así que la app corrió únicamente en CPU: en nuestra sesión sostenida de 13,4 minutos en la versión 1.2 alcanzó 29,7 FPS y 21,0 milisegundos nativos, y en la versión 1.3 obtuvo 29,4 FPS con la cámara trasera y 23,8 FPS con la frontal. Por privacidad, las imágenes mostradas aquí provienen del emulador Android y de una secuencia sintética de prueba.
+  > El APK estable corrió en CPU en el Galaxy A56 y alcanzó 29,7 FPS de presentación en la sesión sostenida. Su biblioteca OpenCV se compiló sin OpenCL. La variante experimental habilitó OpenCL 3.0 en la Xclipse 540 y verificó 256 de 256 resultados del kernel. Los clips son del emulador y de una prueba sintética.
 - **Pronunciación de términos técnicos difíciles:**
   - *rear and front cameras* → `riar and front KA-me-ras`
   - *horizontal mirroring* → `jo-ri-ZON-tal MI-ro-ring`
@@ -281,7 +281,7 @@ Al auditar `VIDEO_GUION_EN.md` y `PRODUCCION_VIDEO/GRABACION.md` contra las evid
   >
   > On desktop, OpenCL achieved 6.7 to 14.0 times total speed-up over the fastest CPU baseline, transfers included. We also learned that transfers, GPU power states, and the choice of CPU baseline can shift speed-ups dramatically, so proper synchronization and honest baselines are essential.
   >
-  > Every metric presented is backed by saved logs and automated tests on disk: 45 passing desktop tests with OpenCV 4.14 and 31 passing instrumented tests on the Android 16 emulator. Our main limitation is that OpenCV found no usable OpenCL runtime on our Samsung Galaxy A56, leaving mobile GPU speed-up unmeasured.
+  > The stable app passed 45 desktop tests and 31 instrumented tests on the Android emulator. The experimental build first passed 13 tests on the phone. Of eight paired comparisons, OpenCL sped up the heavy bilateral workload by up to 2.36 times at 720p. The CPU won six cases and remains the default.
   >
   > Finally, we used AI coding assistance — Claude Code during development and Antigravity for final documentation review *[confirmar/ajustar herramientas antes de grabar]*. We declare this transparently in our report, verified all code with tests, and take full responsibility for explaining every single line. Thank you for watching!
 - **Traducción al español:**
@@ -289,7 +289,7 @@ Al auditar `VIDEO_GUION_EN.md` y `PRODUCCION_VIDEO/GRABACION.md` contra las evid
   >
   > En escritorio, OpenCL alcanzó entre 6,7 y 14,0 veces de aceleración total sobre la CPU más rápida de referencia, transferencias incluidas. También aprendimos que las transferencias, los estados de energía de la GPU y la elección de la CPU base pueden cambiar el speedup drásticamente, por lo que una sincronización correcta y referencias honestas son esenciales.
   >
-  > Cada métrica presentada está respaldada por registros guardados y pruebas automatizadas en disco: 45 pruebas de escritorio aprobadas con OpenCV 4.14 y 31 pruebas instrumentadas aprobadas en el emulador Android 16. Nuestra principal limitación es que OpenCV no encontró un runtime OpenCL utilizable en nuestro Samsung Galaxy A56, dejando sin medir la aceleración GPU en móvil.
+  > La versión estable pasó 45 pruebas de escritorio y 31 instrumentadas en el emulador Android. La variante experimental pasó 13 pruebas físicas iniciales. De ocho comparaciones, OpenCL aceleró el bilateral de alta carga hasta 2,36× a 720p. CPU ganó seis casos y sigue como opción inicial.
   >
   > Por último, utilizamos asistencia de programación con IA — Claude Code durante el desarrollo y Antigravity para la revisión documental final *[confirmar/ajustar antes de grabar]*. Lo declaramos con transparencia en el informe, verificamos todo el código con pruebas y asumimos plena responsabilidad de explicar cada línea. ¡Gracias por vernos!
 - **Pronunciación de términos técnicos difíciles:**

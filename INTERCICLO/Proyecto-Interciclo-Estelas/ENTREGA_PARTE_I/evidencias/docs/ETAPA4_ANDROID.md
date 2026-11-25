@@ -378,8 +378,8 @@ Las capturas son de `adb exec-out screencap` en el emulador (2400×1080) y está
 1. **Componentes:** Android Studio, el SDK, el NDK, CMake y el OpenCV Android SDK 4.14, con las versiones de la sección 2.
 2. **`android/local.properties`:** este archivo no se versiona. Debe indicar las rutas de cada equipo:
    ```properties
-   sdk.dir=/home/<usuario>/Android/Sdk
-   opencv.dir=/home/<usuario>/vision-computador/librerias/OpenCV-android-sdk/sdk
+   sdk.dir=$HOME/Android/Sdk
+   opencv.dir=$HOME/vision-computador/librerias/OpenCV-android-sdk/sdk
    ```
 3. **Ajuste del tutorial en `build.gradle` del OpenCV SDK** (línea 145; sección 3.6 del tutorial):
    - cambiar `proguard-android.txt` por `proguard-android-optimize.txt`;

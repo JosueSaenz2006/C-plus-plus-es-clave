@@ -1,0 +1,95 @@
+Test project $HOME/vision-computador/librerias/build/android-opencl-arm64/regresion-escritorio
+      Start  1: T01
+      Start  2: T02
+ 1/45 Test  #1: T01 ..............................   Passed    0.19 sec
+      Start  3: T03
+ 2/45 Test  #3: T03 ..............................   Passed    0.25 sec
+      Start  4: T04
+ 3/45 Test  #4: T04 ..............................   Passed    0.37 sec
+      Start  5: T05
+ 4/45 Test  #5: T05 ..............................   Passed    0.23 sec
+      Start  6: T06
+ 5/45 Test  #6: T06 ..............................   Passed    0.23 sec
+      Start  7: T07
+ 6/45 Test  #2: T02 ..............................   Passed    1.32 sec
+      Start  8: T08
+ 7/45 Test  #7: T07 ..............................   Passed    0.21 sec
+      Start  9: T09
+ 8/45 Test  #9: T09 ..............................   Passed    0.30 sec
+      Start 10: T10
+ 9/45 Test #10: T10 ..............................   Passed    0.28 sec
+      Start 11: T11
+10/45 Test  #8: T08 ..............................   Passed    2.84 sec
+      Start 12: T12
+11/45 Test #12: T12 ..............................   Passed    2.76 sec
+      Start 13: T13
+12/45 Test #11: T11 ..............................   Passed    6.24 sec
+      Start 14: T14
+13/45 Test #14: T14 ..............................   Passed    0.25 sec
+      Start 15: T15
+14/45 Test #15: T15 ..............................   Passed    0.47 sec
+      Start 16: T16
+15/45 Test #16: T16 ..............................   Passed    0.40 sec
+      Start 17: T17
+16/45 Test #17: T17 ..............................   Passed    0.19 sec
+      Start 18: T18
+17/45 Test #18: T18 ..............................   Passed    0.17 sec
+      Start 19: T19
+18/45 Test #13: T13 ..............................   Passed    4.74 sec
+      Start 20: T20
+19/45 Test #20: T20 ..............................   Passed    0.17 sec
+      Start 21: T21
+20/45 Test #21: T21 ..............................   Passed    0.17 sec
+      Start 22: T22
+21/45 Test #22: T22 ..............................   Passed    0.15 sec
+      Start 23: T23
+22/45 Test #19: T19 ..............................   Passed    3.45 sec
+      Start 24: T24
+23/45 Test #24: T24 ..............................   Passed    1.98 sec
+      Start 25: T25
+24/45 Test #23: T23 ..............................   Passed    5.81 sec
+      Start 26: T26
+25/45 Test #26: T26 ..............................   Passed    2.18 sec
+      Start 27: T27
+26/45 Test #25: T25 ..............................   Passed    8.78 sec
+      Start 28: T28
+27/45 Test #27: T27 ..............................   Passed    5.37 sec
+      Start 29: T29
+28/45 Test #28: T28 ..............................   Passed    3.41 sec
+      Start 30: T30
+29/45 Test #29: T29 ..............................   Passed    9.79 sec
+      Start 31: T31
+30/45 Test #31: T31 ..............................   Passed    6.45 sec
+      Start 32: T32
+31/45 Test #32: T32 ..............................   Passed    0.36 sec
+      Start 33: T33
+32/45 Test #30: T30 ..............................   Passed   15.07 sec
+      Start 34: T34
+33/45 Test #33: T33 ..............................   Passed    0.38 sec
+      Start 35: T35
+34/45 Test #34: T34 ..............................   Passed    0.60 sec
+      Start 36: T36
+35/45 Test #36: T36 ..............................   Passed    2.47 sec
+      Start 37: T37
+36/45 Test #37: T37 ..............................   Passed    0.31 sec
+      Start 38: T38
+37/45 Test #38: T38 ..............................   Passed    0.66 sec
+      Start 39: T39
+38/45 Test #35: T35 ..............................   Passed   11.19 sec
+      Start 40: T40
+39/45 Test #39: T39 ..............................   Passed    7.83 sec
+      Start 41: T41
+40/45 Test #40: T40 ..............................   Passed    2.59 sec
+      Start 42: T42
+41/45 Test #41: T41 ..............................   Passed    2.41 sec
+      Start 43: T43
+42/45 Test #42: T42 ..............................   Passed    2.63 sec
+      Start 44: T44
+43/45 Test #43: T43 ..............................   Passed    8.95 sec
+      Start 45: T45
+44/45 Test #45: T45 ..............................   Passed    0.24 sec
+45/45 Test #44: T44 ..............................   Passed   14.98 sec
+
+100% tests passed out of 45
+
+Total Test time (real) =  73.90 sec

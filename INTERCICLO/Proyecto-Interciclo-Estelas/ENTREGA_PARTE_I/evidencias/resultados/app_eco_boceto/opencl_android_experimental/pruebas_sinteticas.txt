@@ -1,0 +1,2 @@
+fallback PASS OpenCL pedido, UMat ejecutado en CPU; salida RGBA 64x64
+Longitud de la estela con N = 1, 5 y 9: 0 / 117 / 245 px (la copia más vieja está a (N - 1) x Δ x 16 = 0 / 128 / 256 px)

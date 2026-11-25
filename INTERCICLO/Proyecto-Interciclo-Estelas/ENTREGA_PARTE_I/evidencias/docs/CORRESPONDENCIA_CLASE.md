@@ -44,7 +44,7 @@ Los ejemplos originales no se modificaron.
 | 1, 2, 5 | `imread` sin comprobar el resultado antes de `resize`/`equalizeHist` | La entrada se valida: el archivo debe existir y `isOpened()` debe ser verdadero (T10) |
 | 2, 3, 5, 6, 7 | Si `VideoCapture` no abre, el programa termina sin decir nada (`if(video.isOpened())` sin `else`) | Mensaje `ERROR: No se pudo abrir la cámara …` y código de salida 1 (T09) |
 | 7 | El trackbar "Kernel" admite 0, y `getStructuringElement(MORPH_CROSS, Size(0,0))` lanza `cv::Exception` (comprobado: falla la aserción `anchor.inside(Rect(0, 0, ksize.width, ksize.height))`) | El tamaño se limita a un impar ≥ 1 en `normalizarParametros()` (T08 prueba 0, −1, 2 y 999) |
-| `CMakeLists.txt` y `Makefile.profesor` | Rutas fijas `/home/vlarobbyk/aplicaciones/Librerias/opencvi` | `find_package(OpenCV)` sin rutas fijas |
+| `CMakeLists.txt` y `Makefile.profesor` | Rutas fijas `$HOME/aplicaciones/Librerias/opencvi` | `find_package(OpenCV)` sin rutas fijas |
 | 5 | `absdiff` entre fotogramas consecutivos detecta **cambios**, no al sujeto completo | Se conserva solo como vista comparativa y se mide en T14 |
 | 2 | `Mat::zeros(Size(frame.cols, frame.rows), …)` antes de leer el primer fotograma (matriz 0×0) | Inocuo en el ejemplo porque se reasigna dentro del bucle; aquí no se repite |
 

@@ -67,6 +67,10 @@ public final class Procesador implements AutoCloseable {
     public static native double memoriaMB(boolean pico);
 
     // Llamadas directas a la capa nativa (visibles en el paquete para las pruebas instrumentadas).
+    static native String validarGPU();
+
+    static native String medirOpenCLExperimental(int ancho, int alto, int configuracion, boolean gpuPrimero);
+
     static native long crear();
 
     static native void liberar(long manejador);

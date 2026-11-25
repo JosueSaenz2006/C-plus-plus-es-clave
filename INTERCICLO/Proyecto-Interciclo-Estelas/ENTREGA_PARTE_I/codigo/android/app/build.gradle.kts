@@ -16,6 +16,7 @@ android {
         targetSdk = 37
         versionCode = 4
         versionName = "1.3-eco-boceto"
+        manifestPlaceholders["appLabel"] = "Eco Boceto"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {
@@ -25,14 +26,19 @@ android {
         }
     }
 
-    // Un APK por ABI: app-arm64-v8a-debug.apk para el teléfono y app-x86_64-debug.apk para el emulador, y además el
-    // universal (app-universal-debug.apk) con las dos, como antes.
+    buildTypes {
+        debug {
+            applicationIdSuffix = ".opencl"
+            versionNameSuffix = "-experimental-opencl"
+            manifestPlaceholders["appLabel"] = "Eco Boceto OpenCL experimental"
+        }
+    }
+
     splits {
         abi {
             isEnable = true
             reset()
-            include("arm64-v8a", "x86_64")
-            isUniversalApk = true
+            include("arm64-v8a")
         }
     }
     // El SDK de OpenCV trae también armeabi-v7a y x86, para los que no se compila la librería propia: no se empaquetan

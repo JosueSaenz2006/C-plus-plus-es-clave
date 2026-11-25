@@ -10,7 +10,7 @@ La plataforma debe ser confirmada con el profesor antes de publicar.
 3. Arquitectura: diagrama de escritorio y Android, Mat/UMat/JNI/VTK.
 4. Experimentos: dos corridas de benchmark, condiciones y gráficos con pies.
 5. Visualización 3D: modelo pinhole, interacción y comparación Intel/PRIME.
-6. Android: resultados del emulador y del teléfono físico (Galaxy A56, solo CPU), cada uno con su etiqueta explícita.
+6. Android: emulador estable, teléfono estable en CPU y Galaxy A56 experimental con OpenCL. Identificar cada origen.
 7. Video-blog en inglés: incorporar solamente cuando esté grabado.
 8. Referencias, uso de IA y archivos descargables.
 

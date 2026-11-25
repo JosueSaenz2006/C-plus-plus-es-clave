@@ -17,19 +17,12 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | figuras/etapa3_grafica_latencia_con_y_sin_vtk.png | resultados/etapa3/grafica_latencia_con_y_sin_vtk.png | Escritorio, prueba automática o diagrama |
 | figuras/emulador_03_etapas.png | resultados/etapa4/emulador/03_etapas.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_grafica_registro_cpu_emulador.png | resultados/etapa5/emulador/grafica_registro_cpu_emulador.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/etapa2_T26_cpu_opencl_diferencia_x50.png | resultados/etapa2/T26_cpu_opencl_diferencia_x50.png | Escritorio, prueba automática o diagrama |
-| figuras/etapa3_T37_pinhole_0.png | resultados/etapa3/T37_pinhole_0.png | Escritorio, prueba automática o diagrama |
-| figuras/etapa3_T37_pinhole_35.png | resultados/etapa3/T37_pinhole_35.png | Escritorio, prueba automática o diagrama |
-| figuras/etapa3_T37_pinhole_0_oblicua.png | resultados/etapa3/T37_pinhole_0_oblicua.png | Escritorio, prueba automática o diagrama |
 | figuras/etapa3_captura_pantalla_plano_nvidia_prime.png | resultados/etapa3/captura_pantalla_plano_nvidia_prime.png | Escritorio, prueba automática o diagrama |
-| figuras/etapa3_T33_plano_cuadrantes.png | resultados/etapa3/T33_plano_cuadrantes.png | Escritorio, prueba automática o diagrama |
-| figuras/etapa3_T35_vista3d_cpu_opencl_t100.png | resultados/etapa3/T35_vista3d_cpu_opencl_t100.png | Escritorio, prueba automática o diagrama |
 | figuras/etapa3_T39_prisma_t120.png | resultados/etapa3/T39_prisma_t120.png | Escritorio, prueba automática o diagrama |
-| figuras/emulador_04_estelas_sin_panel.png | resultados/etapa4/emulador/04_estelas_sin_panel.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/resultados_comparacion_esquiva_t100.png | resultados/comparacion_esquiva_t100.png | Escritorio, prueba automática o diagrama |
-| figuras/resultados_segmentacion_vs_absdiff_t15.png | resultados/segmentacion_vs_absdiff_t15.png | Escritorio, prueba automática o diagrama |
-| figuras/resultados_cara_camuflada.png | resultados/cara_camuflada.png | Escritorio, prueba automática o diagrama |
-| figuras/resultados_borde_duro_difuminado_borroso.png | resultados/borde_duro_difuminado_borroso.png | Escritorio, prueba automática o diagrama |
+| figuras/emulador_02_original_y_estelas.png | resultados/etapa4/emulador/02_original_y_estelas.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_10_benchmark_resultado.png | resultados/etapa4/emulador/10_benchmark_resultado.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_02_control_peso_dog_10.png | resultados/etapa5/emulador/02_control_peso_dog_10.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/emulador_03_control_peso_dog_30.png | resultados/etapa5/emulador/03_control_peso_dog_30.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_01_principal_vertical.png | resultados/app_eco_boceto/emulador/01_principal_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_04_principal_horizontal.png | resultados/app_eco_boceto/emulador/04_principal_horizontal.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/emulador_02_ayuda_vertical.png | resultados/app_eco_boceto/emulador/02_ayuda_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
@@ -42,10 +35,17 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | figuras/emulador_10_permiso_recuperado_vertical.png | resultados/app_eco_boceto/emulador/10_permiso_recuperado_vertical.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
 | figuras/movimiento_camara_virtual_emulador_estelas_0_8_original.png | resultados/app_eco_boceto/movimiento/camara_virtual_emulador_estelas_0_8_original.png | **EMULADOR**: cámara virtual (escena simulada), app real, sin OpenCL (no es una cámara real ni un teléfono) |
 | figuras/movimiento_secuencia_sintetica_N1_N5_N9.png | resultados/app_eco_boceto/movimiento/secuencia_sintetica_N1_N5_N9.png | SECUENCIA SINTÉTICA de prueba, procesada por la capa nativa de la app en el emulador (no es una cámara) |
-| figuras/emulador_02_original_y_estelas.png | resultados/etapa4/emulador/02_original_y_estelas.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/emulador_10_benchmark_resultado.png | resultados/etapa4/emulador/10_benchmark_resultado.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/emulador_02_control_peso_dog_10.png | resultados/etapa5/emulador/02_control_peso_dog_10.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
-| figuras/emulador_03_control_peso_dog_30.png | resultados/etapa5/emulador/03_control_peso_dog_30.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/resultados_comparacion_esquiva_t100.png | resultados/comparacion_esquiva_t100.png | Escritorio, prueba automática o diagrama |
+| figuras/resultados_segmentacion_vs_absdiff_t15.png | resultados/segmentacion_vs_absdiff_t15.png | Escritorio, prueba automática o diagrama |
+| figuras/resultados_cara_camuflada.png | resultados/cara_camuflada.png | Escritorio, prueba automática o diagrama |
+| figuras/resultados_borde_duro_difuminado_borroso.png | resultados/borde_duro_difuminado_borroso.png | Escritorio, prueba automática o diagrama |
+| figuras/emulador_04_estelas_sin_panel.png | resultados/etapa4/emulador/04_estelas_sin_panel.png | **EMULADOR** Android 16 x86_64, sin OpenCL (no es un teléfono) |
+| figuras/etapa3_T37_pinhole_0.png | resultados/etapa3/T37_pinhole_0.png | Escritorio, prueba automática o diagrama |
+| figuras/etapa3_T37_pinhole_35.png | resultados/etapa3/T37_pinhole_35.png | Escritorio, prueba automática o diagrama |
+| figuras/etapa3_T37_pinhole_0_oblicua.png | resultados/etapa3/T37_pinhole_0_oblicua.png | Escritorio, prueba automática o diagrama |
+| figuras/etapa3_T33_plano_cuadrantes.png | resultados/etapa3/T33_plano_cuadrantes.png | Escritorio, prueba automática o diagrama |
+| figuras/etapa3_T35_vista3d_cpu_opencl_t100.png | resultados/etapa3/T35_vista3d_cpu_opencl_t100.png | Escritorio, prueba automática o diagrama |
+| figuras/etapa2_T26_cpu_opencl_diferencia_x50.png | resultados/etapa2/T26_cpu_opencl_diferencia_x50.png | Escritorio, prueba automática o diagrama |
 | evidencias/resultados/etapa2/benchmark/benchmark.csv | resultados/etapa2/benchmark/benchmark.csv | Registro o video original |
 | evidencias/resultados/etapa2/benchmark/benchmark.md | resultados/etapa2/benchmark/benchmark.md | Registro o video original |
 | evidencias/resultados/etapa2/benchmark/perfil_etapas.csv | resultados/etapa2/benchmark/perfil_etapas.csv | Registro o video original |
@@ -69,6 +69,22 @@ Los datos numéricos y capturas proceden de ejecuciones documentadas de las Etap
 | evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/README.md | resultados/app_eco_boceto/telefono_fisico_1.3/README.md | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
 | evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_191811.csv | resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_191811.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
 | evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_195314.csv | resultados/app_eco_boceto/telefono_fisico_1.3/registro_20261124_195314.csv | **TELÉFONO** Samsung Galaxy A56 (Eco Boceto 1.3, solo CPU, sin OpenCL) |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/apk_cierre.txt | resultados/app_eco_boceto/opencl_android_experimental/apk_cierre.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/apk_experimental.txt | resultados/app_eco_boceto/opencl_android_experimental/apk_experimental.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/benchmark_sintetico.csv | resultados/app_eco_boceto/opencl_android_experimental/benchmark_sintetico.csv | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/camaras_directo.txt | resultados/app_eco_boceto/opencl_android_experimental/camaras_directo.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/compilacion_opencv.txt | resultados/app_eco_boceto/opencl_android_experimental/compilacion_opencv.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/instrumentacion_benchmark.txt | resultados/app_eco_boceto/opencl_android_experimental/instrumentacion_benchmark.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/instrumentacion_camaras.txt | resultados/app_eco_boceto/opencl_android_experimental/instrumentacion_camaras.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/prueba_fallback.txt | resultados/app_eco_boceto/opencl_android_experimental/prueba_fallback.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/prueba_kernel_opencv.txt | resultados/app_eco_boceto/opencl_android_experimental/prueba_kernel_opencv.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/prueba_runtime_samsung.txt | resultados/app_eco_boceto/opencl_android_experimental/prueba_runtime_samsung.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/pruebas_regresion.txt | resultados/app_eco_boceto/opencl_android_experimental/pruebas_regresion.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/pruebas_sinteticas.txt | resultados/app_eco_boceto/opencl_android_experimental/pruebas_sinteticas.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/regresion_android_cierre.txt | resultados/app_eco_boceto/opencl_android_experimental/regresion_android_cierre.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/regresion_android_primer_intento.txt | resultados/app_eco_boceto/opencl_android_experimental/regresion_android_primer_intento.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/regresion_android_segundo_intento.txt | resultados/app_eco_boceto/opencl_android_experimental/regresion_android_segundo_intento.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
+| evidencias/resultados/app_eco_boceto/opencl_android_experimental/regresion_escritorio_experimental.txt | resultados/app_eco_boceto/opencl_android_experimental/regresion_escritorio_experimental.txt | **EXPERIMENTAL**: diagnóstico, prueba o medición de cierre; ver el archivo para el entorno y la variante |
 
 Pruebas: codigo/tests/Pruebas.cpp; resultados sintéticos y CTest documentados en evidencias/docs/PRUEBAS.md.
-Resultados Android: emulador Android 16 x86_64 (sin OpenCL) y teléfono Samsung Galaxy A56 (solo CPU); ver INFORME_PARTE_I.md, sección 9.6.
+Resultados Android: emulador estable, Galaxy A56 estable en CPU (§9.6) y OpenCL experimental (§9.8).

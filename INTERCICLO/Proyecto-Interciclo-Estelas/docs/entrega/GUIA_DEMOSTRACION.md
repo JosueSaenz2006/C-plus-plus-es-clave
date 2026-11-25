@@ -5,7 +5,7 @@
 Protocolo para la demostración de la Parte I.
 
 - **Qué está verificado:** el escritorio está verificado con la RTX 3060.
-- **Qué está probado en el teléfono:** la app Eco Boceto 1.2 y 1.3 funciona en un Samsung Galaxy A56 (24 de noviembre de 2026), solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable.
+- **Qué está probado en el teléfono:** Eco Boceto 1.2 y 1.3 funcionan en CPU. En la variante experimental, la Xclipse 540 ejecutó un kernel OpenCL con 256/256 resultados correctos. [Reproducción](../DIAGNOSTICO_OPENCL_GALAXY_A56.md).
 - **Qué falta:** el portátil **no tiene cámara hoy** (no existe `/dev/video*`): el escritorio necesita una webcam o el video de respaldo. Con ese teléfono no se puede mostrar la comparación CPU/OpenCL en el móvil.
 - **Fecha:** la de la demostración no está confirmada.
 - **Rutas:** todos los comandos se ejecutan desde la carpeta del proyecto.
@@ -90,7 +90,7 @@ $ADB logcat -s Estelas:I     # línea "cv::ocl::haveOpenCL()=… useOpenCL()=…
 2. **Panel avanzado (ícono de ajustes):** vistas «Original | Estelas» y «Etapas del boceto», y los mismos controles del escritorio, incluido el peso del kernel DoG.
 3. **Interruptor OpenCL:**
    - **Si está habilitado,** alternar CPU y OpenCL y comparar los ms.
-   - **Si no** (es el caso del Galaxy A56: `haveOpenCL()=0`), mostrar el texto «OpenCL no disponible… se usa la CPU» y la línea de logcat. Explicar que no se afirma aceleración por GPU sin un dispositivo.
+   - **Si la biblioteca es la estable:** mostrar el fallback a CPU. **Con la variante experimental:** mostrar el selector manual, el dispositivo y la tabla §9.8. CPU sigue como opción inicial.
 4. **Métricas** (tocar el indicador compacto: sección «Rendimiento» del panel): ms por parte, JNI, extremo a extremo, FPS, CPU del proceso (% de un núcleo y del total), RAM y estado térmico.
 5. **Botón «Benchmark CPU vs OpenCL»:** tarda 1–3 minutos y muestra la tabla.
 6. **Girar el teléfono:** la app no se reinicia y el eco empieza de nuevo con el fotograma girado.
@@ -125,7 +125,7 @@ Aclarar en voz alta:
 | Registros, benchmark y CSV de la app | `$ADB pull /sdcard/Android/data/ups.giiata.estelas/files resultados/etapa5/telefono/` |
 | Memoria según Android | `$ADB shell dumpsys meminfo ups.giiata.estelas > resultados/etapa5/telefono/meminfo.txt` |
 | Pruebas instrumentadas en arm64 | `cd android && JAVA_HOME=~/aplicaciones/android-studio/jbr ./gradlew connectedDebugAndroidTest` (31/31 pruebas en el emulador; no se ejecutaron en el A56, donde solo se instaló Eco Boceto) |
-| Gráfica de carga prolongada | 10 minutos con CPU y 10 con OpenCL (en el A56, solo CPU), con el teléfono quieto; luego `python docs/graficas_etapa4.py registro.csv grafica.png "Teléfono <modelo>"` |
+| Gráfica de carga prolongada | 10 minutos con CPU y 10 con OpenCL en la variante experimental, con el teléfono quieto; luego `python docs/graficas_etapa4.py registro.csv grafica.png "Teléfono <modelo>"` |
 | Escritorio | Grabar con OBS la pantalla y la terminal de `nvidia-smi` |
 
 ### 2.4 Plan B

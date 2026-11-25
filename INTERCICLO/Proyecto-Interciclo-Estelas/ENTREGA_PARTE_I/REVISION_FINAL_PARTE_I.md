@@ -2,7 +2,7 @@
 
 > Fuentes: [README.md](README.md) · Informe: [INFORME_PARTE_I.md](INFORME_PARTE_I.md) · Simulacro: [SIMULACRO_SUSTENTACION.md](SIMULACRO_SUSTENTACION.md)
 
-> **Nota del 24 de noviembre de 2026:** después de esta revisión, la app Eco Boceto 1.2 y 1.3 se probó en un teléfono físico, un Samsung Galaxy A56, solo en la CPU: OpenCV no encontró allí un runtime OpenCL utilizable. Resultados en el informe (sección 9.6), en [APP_ECO_BOCETO.md](evidencias/docs/APP_ECO_BOCETO.md) (sección 14) y en [`telefono_fisico/README.md`](evidencias/resultados/app_eco_boceto/telefono_fisico/README.md) y [`telefono_fisico_1.3/README.md`](evidencias/resultados/app_eco_boceto/telefono_fisico_1.3/README.md). Este documento conserva el estado del 21 de noviembre; la matriz vigente es [MATRIZ_CUMPLIMIENTO_PARTE_I.md](MATRIZ_CUMPLIMIENTO_PARTE_I.md).
+> **Actualización del 24 de noviembre de 2026:** esta revisión histórica conserva las sesiones en CPU de Eco Boceto 1.2 y 1.3. La variante separada comprobó OpenCL móvil, con resultados en [INFORME_PARTE_I.md](INFORME_PARTE_I.md) (§9.8).
 
 **Estado general.**
 - Paquete listo para la revisión del estudiante.
@@ -88,7 +88,7 @@
 21. El diagrama Mermaid se reemplazó por una figura PNG generada por script, porque Mermaid no se dibuja en Web 2.0.
 
 **Portabilidad:**
-22. Había 10 rutas `/home/<usuario>` en resultados y scripts antiguos. Se reemplazaron sin tocar las mediciones.
+22. Había 10 rutas `$HOME` en resultados y scripts antiguos. Se reemplazaron sin tocar las mediciones.
 23. El Anexo A dependía de `~/aplicaciones/...`; ahora usa `./gradlew` y `local.properties`.
 
 **Paquete:**
@@ -150,7 +150,7 @@ GUIA_DEMOSTRACION.md, BANCO_PREGUNTAS_SUSTENTACION.md, SIMULACRO_SUSTENTACION.md
 | Instrumentadas en el emulador de Android 16 (antes de mover la carpeta) | **11/11** (ProcesadorTest 9, CicloDeVidaTest 2) |
 | Enlaces locales del paquete | 0 rotos en cada regeneración; el número exacto está en `ENTREGA_PARTE_I/REVISION_ENLACES.txt` (236 al cerrar la Etapa 6; luego se sumaron las páginas Web 2.0 y la documentación de la app Eco Boceto) |
 | Referencias | 12 DOI resueltos en Crossref con metadatos coincidentes; 6 URL con HTTP 200 y título correcto; 2 documentos del docente cotejados con su texto |
-| Privacidad | 0 rutas `/home/<usuario>` en archivos versionados; sin correos ni credenciales |
+| Privacidad | 0 rutas `$HOME` en archivos versionados; sin correos ni credenciales |
 
 **No se repitieron en la Etapa 6:** ASan + UBSan y la compilación con OpenCV 4.14 desde la copia. Son de la Etapa 5, y en esta etapa no cambió código C++ ni Java.
 
@@ -168,7 +168,7 @@ GUIA_DEMOSTRACION.md, BANCO_PREGUNTAS_SUSTENTACION.md, SIMULACRO_SUSTENTACION.md
 
 **Plan de contingencia.** Cada alternativa se presenta con su etiqueta; ninguna equivale a una prueba física:
 1. **Sin webcam:** la app de escritorio con un video de archivo como entrada, junto con `nvidia-smi` en vivo. Ese sí es un hardware real: la RTX 3060.
-2. **Sin teléfono:** el emulador «Android 16 x86_64, sin OpenCL» y las 11 pruebas instrumentadas. Se dice que no hay mediciones móviles.
+2. **Sin teléfono en la sustentación:** usar los clips del emulador rotulados y mostrar la evidencia textual de OpenCL móvil del §9.8.
 3. **Si falla la app en vivo:** los clips existentes (`vista3d_prisma_pantalla.mp4`, `etapa1_demo_eco.mp4`) y las gráficas del benchmark, identificados como grabaciones previas.
 
 ## 8. Recomendación

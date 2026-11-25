@@ -15,7 +15,7 @@ PAGINAS = [  # (archivo, título si la página no empieza con uno, partes del in
     ("03_arquitectura", "Arquitectura e implementación", ["5", "6", "8", "8.1", "8.2"]),
     ("04_benchmark_cpu_opencl", "Benchmark CPU frente a OpenCL", ["9", "9.1", "9.2", "9.3", "9.4", "10"]),
     ("05_vista_3d_vtk", "Visualización 3D con VTK", ["8.3", "9.5"]),
-    ("06_android", "Aplicación Android (emulador y teléfono físico)", ["8.4", "9.6"]),
+    ("06_android", "Aplicación Android (emulador y teléfono físico)", ["8.4", "9.6", "9.8"]),
     ("07_video_blog", "Video-blog en inglés", []),
     ("08_pruebas_y_conclusiones", "Pruebas, limitaciones y conclusiones", ["9.7", "11", "12", "13"]),
     ("09_referencias_y_uso_de_ia", "Referencias y uso de IA", ["14", "Referencias", "Anexo A", "Anexo B", "Anexo C"]),

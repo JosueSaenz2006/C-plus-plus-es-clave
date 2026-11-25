@@ -84,13 +84,13 @@ También construimos una app Android nativa: Eco Boceto. Abre directamente en el
 
 Cada fotograma va por JNI al mismo código C++ del escritorio; no reescribimos el algoritmo en Java. Un panel avanzado guarda todas las opciones técnicas.
 
-En un teléfono Samsung Galaxy A56, OpenCV no encontró un OpenCL utilizable, así que la app corrió en la CPU: unos 30 fotogramas por segundo con la cámara trasera y 21 milisegundos de procesamiento por fotograma. Estas imágenes son del emulador y de una secuencia sintética de prueba.
+En el Galaxy A56, el APK estable corrió en CPU y mostró unos 30 FPS. Su OpenCV se había compilado sin OpenCL. Recompilamos OpenCV con soporte y verificamos los 256 resultados de un kernel en la Xclipse 540. Los clips son del emulador y de una secuencia sintética.
 
 **Para entenderlo:**
 - «Unos 30 fotogramas por segundo» es la mediana de FPS en pantalla (29,7) del registro de 13,4 min de la 1.2, y «21 milisegundos», la del procesamiento nativo (21,0 ms). Con la 1.3 y la cámara trasera: 29,4 FPS y 20,1 ms.
 - La frontal da 23,8 FPS; la causa no está medida.
-- En el teléfono no hubo comparación CPU/OpenCL: la de la GPU es la del escritorio.
-- La app activa OpenCL solo si OpenCV encuentra un dispositivo, y el indicador muestra el backend que de verdad procesó.
+- El experimento posterior comparó las rutas con los mismos fotogramas sintéticos. Los FPS de procesamiento se midieron aparte de los de presentación en vivo.
+- La CPU es la opción inicial. El selector manual OpenCL se habilita cuando hay un dispositivo. La mediana 7 sigue en CPU.
 - Si se graba la pantalla del teléfono (opcional y sin rostros), hay que cambiar la última frase.
 
 ## 7. Resultados, limitaciones y conclusiones
@@ -99,7 +99,7 @@ En resumen: nuestro efecto combina un kernel DoG propio con cuatro filtros clás
 
 También aprendimos que los speedups dependen de las condiciones. Las transferencias, los estados de energía de la GPU y la elección de la CPU de referencia pueden cambiar el resultado de 1 a 14 veces.
 
-Cada número que mostramos viene de pruebas automáticas o de mediciones guardadas: 45/45 pruebas de escritorio y 31/31 de Android. Nuestra principal limitación: en nuestro único teléfono, OpenCV no encontró un OpenCL utilizable, así que no tenemos una comparación con la GPU en el móvil.
+La versión estable pasó 45 pruebas de escritorio y 31 en el emulador Android. La variante experimental tuvo 13 pruebas físicas iniciales. Comparamos ocho casos. OpenCL aceleró el bilateral de alta carga hasta 2,36× a 720p. La CPU fue más rápida en seis casos y se mantiene como opción predeterminada.
 
 Por último, usamos un asistente de programación con IA, Claude Code, durante el desarrollo. Lo declaramos en nuestro informe, verificamos todo con pruebas y somos responsables de explicar cada línea. ¡Gracias por vernos!
 

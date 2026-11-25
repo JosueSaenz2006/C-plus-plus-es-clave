@@ -1,0 +1,5 @@
+dlopen(libOpenCL.so)=OK
+platforms=1
+platform=Samsung Mobile GPU Platform gpus=1
+gpu=Samsung Xclipse 540 version=OpenCL 3.0 units=2 maxGroup=1024 selected=1
+PASS exact=256/256 kernel_ns=9844

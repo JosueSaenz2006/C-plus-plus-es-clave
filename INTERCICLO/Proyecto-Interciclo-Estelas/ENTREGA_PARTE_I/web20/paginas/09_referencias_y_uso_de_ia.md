@@ -18,19 +18,20 @@
   | Producción del video y Web 2.0 | `649b0bb` |
   | App Eco Boceto 1.2 | `710e451` y `6891b12` |
   | Actualización documental de hashes e IA | `c1fec53` |
-  | App Eco Boceto 1.3 (cambio de cámara) | Pendiente de commit (rama `feat/eco-boceto-camera-switch`, base `c1fec53`) |
+  | App Eco Boceto 1.3 (cambio de cámara) | `9287bc4` (`feat/eco-boceto-camera-switch`) |
 - **Eco Boceto 1.3 (24 de noviembre de 2026): aportación propia asistida por IA.**
   - **Qué es:** el botón de cambio entre la cámara trasera y la frontal, con su ícono y el espejo de la frontal; la recuperación ante fallos de cámara; el ajuste de la barra superior para que el ícono de ajustes no quede cortado; y sus pruebas instrumentadas.
   - **En qué se apoya:** en el patrón del tutorial del docente [19] (`VISION-MATERIAL/MATERIAL DE CLASE/Tutorial-OpenCL-Parallel-Computing-OpenCV-v1.0.pdf`, título interno «Visión por computador en Android con OpenCV y OpenCL»: `JavaCameraView` con `CvCameraViewListener2`), que no incluye cambio de cámara, y en la interfaz de OpenCV 4.14 (`setCameraIndex`, `CAMERA_ID_FRONT` y `CAMERA_ID_BACK`). La carpeta completa de código del docente no estaba disponible.
   - No se añadieron dependencias ni código externo.
   - Los metadatos de los commits muestran solo al estudiante; aun así, esta asistencia de IA queda declarada aquí.
+- **Cierre experimental:** Codex asistió en el diagnóstico, la compilación Android con OpenCL, la instrumentación y la documentación. El estudiante verificó y aprobó los resultados antes del cierre.
 - **Qué se validó con pruebas:**
   - 45/45 pruebas de escritorio con OpenCV 4.14 y 5.0;
   - ASan + UBSan;
   - pruebas instrumentadas en Android, en el emulador: 11/11 hasta la Etapa 6, 17/17 y 22/22 en la 1.2, 27/27 en la 1.3 inicial y 31/31 en la 1.3 final, con cámara trasera y frontal;
   - dos corridas del benchmark;
   - mediciones en la pantalla real;
-  - mediciones de la app en un Samsung Galaxy A56 físico (1.2, 1.3 inicial y 1.3 final), solo en la CPU.
+  - mediciones históricas en CPU (1.2, 1.3 inicial y 1.3 final), y mediciones CPU/OpenCL de la variante experimental (§9.8).
 
   Ninguna cifra de este informe sale de la IA sin una ejecución que la respalde. Las del teléfono salen de los registros y del benchmark de la propia app en el Galaxy A56. Las comprobaciones visuales del teléfono (espejo, estelas, orientación e ícono de ajustes en la 1.3 previa a las últimas correcciones) las hizo el estudiante a simple vista y se declaran como tales.
 - **Aportes y decisiones del estudiante que constan en las sesiones:**

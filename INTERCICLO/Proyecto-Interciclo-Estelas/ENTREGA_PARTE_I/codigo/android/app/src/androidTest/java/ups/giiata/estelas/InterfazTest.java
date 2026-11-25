@@ -200,12 +200,15 @@ public class InterfazTest {
 
     @Test
     public void enDirectoYBackendRealSinOpenCL() throws InterruptedException {
-        boolean hayOpenCL = Procesador.openCLDisponible();
         try (ActivityScenario<MainActivity> e = ActivityScenario.launch(MainActivity.class)) {
             esperar(e, a -> a.findViewById(R.id.enDirecto).getVisibility() == View.VISIBLE,
                     "EN DIRECTO mientras se procesan fotogramas");
             esperar(e, a -> texto(a, R.id.rendimiento).contains("FPS · CPU"), "rendimiento compacto: FPS y CPU");
-            if (!hayOpenCL) { // el emulador: pedir OpenCL no simula una GPU, el indicador dice qué procesó de verdad
+            esperar(e, a -> buscar(a.findViewById(R.id.controles), "Dispositivo: ") != null
+                    || buscar(a.findViewById(R.id.controles), "Se usa la CPU") != null, "detección OpenCL de la app");
+            boolean[] hayOpenCL = new boolean[1];
+            e.onActivity(a -> hayOpenCL[0] = buscar(a.findViewById(R.id.controles), "OpenCL (GPU)").isEnabled());
+            if (!hayOpenCL[0]) { // si el backend no está disponible, comprobar el fallback mostrado
                 esperar(e, a -> buscar(a.findViewById(R.id.controles), "Se usa la CPU") != null,
                         "aviso de OpenCL no disponible");
                 e.onActivity(a -> assertTrue("sin dispositivo, el interruptor OpenCL queda inactivo",
@@ -296,8 +299,9 @@ public class InterfazTest {
             assertEquals("Atrás no cerró la app mientras había algo abierto", Lifecycle.State.RESUMED, e.getState());
 
             e.onActivity(a -> a.findViewById(R.id.botonAyuda).performClick());
+            esperar(e, a -> a.ayuda.getWindow().getDecorView().hasWindowFocus(), "la ayuda recibe el foco");
             instrumentacion.sendKeyDownUpSync(KeyEvent.KEYCODE_BACK); // la ayuda se cierra con Atrás
-            e.onActivity(a -> assertFalse(a.ayuda.isShowing()));
+            esperar(e, a -> !a.ayuda.isShowing(), "Atrás cierra la ayuda");
             assertEquals(Lifecycle.State.RESUMED, e.getState());
             // Mientras se retira la ventana de la ayuda ninguna tiene el foco y Android descarta la tecla
             // («no window has focus»): se espera a que la actividad lo recupere.
