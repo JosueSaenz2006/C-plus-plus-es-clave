@@ -1,0 +1,90 @@
+
+===== practica_1: 720x160 canales=3 tipo=CV_8UC3
+  media B,G,R = 133.48, 128.16, 117.47 | desv B,G,R = 27.33, 24.43, 21.76
+Hipotesis de intercalado:
+  H1 columnas j%2: grises g0=100.00% g1=0.00% D=100.00 | media g0=118.28 g1=134.46
+  H2 filas i%2: grises g0=50.00% g1=50.00% D=0.00 | media g0=126.38 g1=126.36
+  H3 ajedrez (i+j)%2: grises g0=50.00% g1=50.00% D=0.00 | media g0=126.36 g1=126.38
+  => Patron elegido: columnas j%2 | grupo gris = 0
+  Imagenes separadas: 360x160
+Palabra:
+  palabra separada (nivel:cuenta): 113:2 114:18 115:272 116:2099 117:8207 118:30962 119:8435 120:3141 121:3364 122:851 123:218 124:26 125:5
+  palabra con Gauss 5x5 (nivel:cuenta): 117:229 118:50292 119:1729 120:1416 121:3930 122:4
+  Umbral de Otsu = 119.00
+Numero (desviacion de cada componente: sin filtrar -> con mediana 5x5):
+  B: 32.10 -> 0.00
+      B con mediana (nivel:cuenta): 150:57600
+  G: 31.56 -> 0.91
+      G con mediana (nivel:cuenta): 136:5909 139:51691
+  R: 30.73 -> 2.74
+      R con mediana (nivel:cuenta): 108:5917 117:50403 118:1280
+  H: 19.45 -> 0.11
+      H con mediana (nivel:cuenta): 98:63 100:57482 103:55
+  S: 57.79 -> 4.58
+      S con mediana (nivel:cuenta): 54:1280 56:50403 71:5917
+  V: 29.84 -> 0.00
+      V con mediana (nivel:cuenta): 150:57600
+  => Componente elegido (mayor desviacion tras la mediana): S
+  componente S sin filtrar (nivel:cuenta): 0:2 54:1074 56:41860 71:4883 105:47 116:1328 119:164 137:58 138:2802 147:355 255:5027
+  componente S con mediana 5x5 (nivel:cuenta): 54:1280 56:50403 71:5917
+  Umbral de Otsu = 56.00
+
+===== practica_2: 360x320 canales=3 tipo=CV_8UC3
+  media B,G,R = 133.47, 128.03, 117.46 | desv B,G,R = 27.07, 24.54, 22.21
+Hipotesis de intercalado:
+  H1 columnas j%2: grises g0=50.00% g1=50.01% D=0.01 | media g0=126.31 g1=126.33
+  H2 filas i%2: grises g0=100.00% g1=0.01% D=99.99 | media g0=118.35 g1=134.29
+  H3 ajedrez (i+j)%2: grises g0=50.01% g1=50.00% D=0.01 | media g0=126.32 g1=126.31
+  => Patron elegido: filas i%2 | grupo gris = 0
+  Imagenes separadas: 360x160
+Palabra:
+  palabra separada (nivel:cuenta): 114:21 115:303 116:2096 117:7608 118:30317 119:8478 120:3362 121:4114 122:1002 123:267 124:30 125:2
+  palabra con Gauss 5x5 (nivel:cuenta): 117:196 118:48859 119:1910 120:1683 121:4933 122:19
+  Umbral de Otsu = 119.00
+Numero (desviacion de cada componente: sin filtrar -> con mediana 5x5):
+  B: 31.73 -> 0.00
+      B con mediana (nivel:cuenta): 150:57600
+  G: 31.87 -> 0.97
+      G con mediana (nivel:cuenta): 136:6823 139:50777
+  R: 31.36 -> 2.92
+      R con mediana (nivel:cuenta): 108:6839 117:49476 118:1285
+  H: 19.59 -> 0.12
+      H con mediana (nivel:cuenta): 98:72 100:57472 103:56
+  S: 58.18 -> 4.88
+      S con mediana (nivel:cuenta): 54:1285 56:49476 71:6839
+  V: 29.69 -> 0.00
+      V con mediana (nivel:cuenta): 150:57600
+  => Componente elegido (mayor desviacion tras la mediana): S
+  componente S sin filtrar (nivel:cuenta): 0:4 54:1061 56:41126 71:5639 105:54 116:1357 119:173 137:73 138:2604 147:366 255:5143
+  componente S con mediana 5x5 (nivel:cuenta): 54:1285 56:49476 71:6839
+  Umbral de Otsu = 56.00
+
+===== practica_3: 720x160 canales=3 tipo=CV_8UC3
+  media B,G,R = 133.37, 128.05, 117.50 | desv B,G,R = 27.23, 24.19, 22.37
+Hipotesis de intercalado:
+  H1 columnas j%2: grises g0=50.01% g1=50.00% D=0.00 | media g0=126.33 g1=126.28
+  H2 filas i%2: grises g0=50.00% g1=50.01% D=0.00 | media g0=126.28 g1=126.34
+  H3 ajedrez (i+j)%2: grises g0=100.00% g1=0.01% D=99.99 | media g0=118.34 g1=134.28
+  => Patron elegido: ajedrez (i+j)%2 | grupo gris = 0
+  Imagenes separadas: 360x160
+Palabra:
+  palabra separada (nivel:cuenta): 113:2 114:18 115:298 116:2133 117:7920 118:30313 119:8213 120:3267 121:4162 122:965 123:265 124:41 125:3
+  palabra con Gauss 5x5 (nivel:cuenta): 117:178 118:48820 119:2038 120:1673 121:4874 122:17
+  Umbral de Otsu = 119.00
+Numero (desviacion de cada componente: sin filtrar -> con mediana 5x5):
+  B: 32.09 -> 0.00
+      B con mediana (nivel:cuenta): 150:57600
+  G: 31.31 -> 0.92
+      G con mediana (nivel:cuenta): 136:6030 139:51570
+  R: 31.59 -> 2.76
+      R con mediana (nivel:cuenta): 108:6020 117:50300 118:1280
+  H: 19.66 -> 0.11
+      H con mediana (nivel:cuenta): 98:45 100:57500 103:55
+  S: 58.41 -> 4.61
+      S con mediana (nivel:cuenta): 54:1280 56:50300 71:6020
+  V: 29.52 -> 0.00
+      V con mediana (nivel:cuenta): 150:57600
+  => Componente elegido (mayor desviacion tras la mediana): S
+  componente S sin filtrar (nivel:cuenta): 0:5 54:1072 56:41731 71:5021 105:45 116:1384 119:169 137:65 138:2601 147:317 255:5190
+  componente S con mediana 5x5 (nivel:cuenta): 54:1280 56:50300 71:6020
+  Umbral de Otsu = 56.00

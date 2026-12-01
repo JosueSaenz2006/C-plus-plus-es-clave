@@ -1,0 +1,20 @@
+g++ Principal.cpp -o vision.bin `pkg-config --cflags --libs opencv5`
+./vision.bin
+Canal 0: rango [0, 255]  H(0) = 6294  H(255) = 6177
+Canal 1: rango [0, 255]  H(0) = 2  H(255) = 18
+Canal 2: rango [92, 161]  H(0) = 0  H(255) = 0
+Rotacion inversa k = 0: diferencia media entre vecinos = 82.4434
+Rotacion inversa k = 1: diferencia media entre vecinos = 80.3286
+Rotacion inversa k = 2: diferencia media entre vecinos = 69.1394
+Rotacion inversa k = 3: diferencia media entre vecinos = 52.8082
+Rotacion inversa k = 4: diferencia media entre vecinos = 28.9431
+Rotacion inversa k = 5: diferencia media entre vecinos = 9.05444
+Rotacion inversa k = 6: diferencia media entre vecinos = 65.9935
+Rotacion inversa k = 7: diferencia media entre vecinos = 79.8489
+  => canal 1: se deshace rotando 5 bits a la derecha
+Defensa 1: restaurada en x=51, y=52 -> BGR = [117, 111, 110]
+Defensa 2: alterada en x=160, y=118
+  canal 0 = 113 = 01110001
+  canal 1 = 207 = 11001111
+  canal 2 = 140 = 10001100
+  restaurada en x=160, y=118 -> BGR = [126, 177, 142]

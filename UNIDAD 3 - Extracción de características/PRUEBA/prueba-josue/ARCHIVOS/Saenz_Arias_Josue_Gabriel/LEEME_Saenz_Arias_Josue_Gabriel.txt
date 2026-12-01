@@ -1,0 +1,18 @@
+================================================================
+VISIÓN POR COMPUTADOR - Evaluación práctica UNIDADES 1 y 2
+================================================================
+
+Estudiante: SAENZ ARIAS JOSUE GABRIEL
+Le corresponde la FILA A: "Los canales alterados"
+
+1. Abra el enunciado: Evaluacion_Fila_A.pdf  (está en la carpeta principal).
+2. Trabaje SOLO con sus archivos (son únicos; los de otro compañero
+   tienen otra respuesta):
+      - Saenz_Arias_Josue_Gabriel_A.png
+3. No convierta sus imágenes a JPG: perdería información.
+
+PREGUNTAS DE DEFENSA ESCRITA (respóndalas al final de su PDF):
+  1. Reporte el valor (B, G, R) del píxel x = 51, y = 52 de su imagen restaurada.
+  2. Escriba en binario los tres valores del píxel x = 160, y = 118 de su imagen ALTERADA y explique, con ese mismo píxel, qué operación deshizo en cada canal.
+
+Entrega: un solo PDF en el AVAC con el nombre Saenz_Arias_Josue_Gabriel_Fila_A.pdf
