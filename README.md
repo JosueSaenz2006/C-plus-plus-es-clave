@@ -13,10 +13,12 @@ La Visión por Computador busca que una máquina **interprete imágenes y video*
 
 | Unidad | Tema | Estado |
 |---|---|---|
-| [Unidad 1](UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md) | Formación y adquisición de imágenes | En curso |
-| [Unidad 2](UNIDAD%202%20-%20Operaciones%20y%20preprocesamiento%20de%20imágenes/unidad2.md) | Operaciones y preprocesamiento de imágenes | Pendiente |
-| [Unidad 3](UNIDAD%203%20-%20Extracción%20de%20características/unidad3.md) | Extracción de características | Pendiente |
-| [Unidad 4](UNIDAD%204%20-%20Fundamentos%20de%20descriptores%20avanzados%20y%20reconocimiento%20de%20patrones/unidad4.md) | Fundamentos de descriptores avanzados y reconocimiento de patrones | Pendiente |
+| [Unidad 1](UNIDADES/UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md) | Formación y adquisición de imágenes | Vista; evaluación práctica U1–U2 rendida |
+| [Unidad 2](UNIDADES/UNIDAD%202%20-%20Operaciones%20y%20preprocesamiento%20de%20imágenes/unidad2.md) | Operaciones y preprocesamiento de imágenes | Vista; evaluación práctica U1–U2 rendida |
+| [Unidad 3](UNIDADES/UNIDAD%203%20-%20Extracción%20de%20características/unidad3.md) | Extracción de características | En curso |
+| [Unidad 4](UNIDADES/UNIDAD%204%20-%20Fundamentos%20de%20descriptores%20avanzados%20y%20reconocimiento%20de%20patrones/unidad4.md) | Fundamentos de descriptores avanzados y reconocimiento de patrones | En curso |
+
+Las cuatro unidades están en [UNIDADES/](UNIDADES/README.md). El proyecto integrador de la Parte I está en `INTERCICLO/`, y el proyecto final del segundo interciclo irá en [FINAL/](FINAL/README.md).
 
 Cómo se relacionan la teoría, los apuntes, los ejemplos y el tutorial del docente: [docs/CONTEXTO_ACADEMICO.md](docs/CONTEXTO_ACADEMICO.md).
 
@@ -56,10 +58,14 @@ C-plus-plus-es-clave/
 │       ├── INFO.md
 │       ├── Ejemplo-1-Adaptado-Analisis-Imagenes/
 │       └── C-plus-plus-es-clave/CodigoPiramide/
-├── UNIDAD 1 - .../unidad1.md      ← apuntes por unidad
-├── UNIDAD 2 - .../unidad2.md
-├── UNIDAD 3 - .../unidad3.md
-└── UNIDAD 4 - .../unidad4.md
+├── UNIDADES/                      ← las 4 unidades: apuntes, ejemplos del docente, prácticas y evaluaciones
+│   ├── README.md                  ← índice de lo que hay en cada unidad
+│   ├── UNIDAD 1 - .../unidad1.md
+│   ├── UNIDAD 2 - .../unidad2.md
+│   ├── UNIDAD 3 - .../unidad3.md
+│   └── UNIDAD 4 - .../unidad4.md
+├── INTERCICLO/                    ← proyecto integrador, Parte I (Eco Boceto)
+└── FINAL/                         ← proyecto final del segundo interciclo (Parte II)
 ```
 
 ## El código
@@ -96,7 +102,7 @@ El contenido se clasifica en cinco categorías (detalle por archivo en [docs/CON
 
 1. [Conceptos/1.-Concepto.md](Conceptos/1.-Concepto.md): qué es un `#include` y qué headers conviene conocer.
 2. [C++/info.md](C++/info.md): cómo se organiza un proyecto en C++.
-3. [Unidad 1](UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md): la teoría de cómo se forma una imagen.
+3. [Unidad 1](UNIDADES/UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md): la teoría de cómo se forma una imagen.
 4. [Conceptos/2.-OpenCV.md](Conceptos/2.-OpenCV.md): cómo se representa esa imagen en código con OpenCV.
 5. [docs/GUIA_ENTORNO.md](docs/GUIA_ENTORNO.md): para compilar, resolver errores y añadir ejercicios.
 

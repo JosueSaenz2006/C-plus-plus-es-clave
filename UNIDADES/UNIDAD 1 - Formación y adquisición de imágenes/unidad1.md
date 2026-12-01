@@ -1,6 +1,6 @@
 # Unidad 1: Formación y adquisición de imágenes
 
-> Volver al [README](../README.md) · Fuentes y qué parte se leyó realmente: [docs/CONTEXTO_ACADEMICO.md](../docs/CONTEXTO_ACADEMICO.md). Esta unidad responde a la pregunta: **¿cómo se forma una imagen y cómo se representa en un computador?** Es la base de todo lo que viene después.
+> Volver al [README](../../README.md) · Fuentes y qué parte se leyó realmente: [docs/CONTEXTO_ACADEMICO.md](../../docs/CONTEXTO_ACADEMICO.md). Esta unidad responde a la pregunta: **¿cómo se forma una imagen y cómo se representa en un computador?** Es la base de todo lo que viene después.
 
 ## 1. Objetivos de la unidad
 
@@ -101,18 +101,18 @@ Referencia de tamaños de tipos: `byte` = 1 byte, `short` = 2, `int` = 4, `long`
 |---|---|
 | Imagen = matriz de `M` filas × `N` columnas | `cv::Mat`: `imagen.rows`, `imagen.cols` |
 | Canales (1 en grises, 3 en color) | `imagen.channels()`; `imread(...)` carga a color por defecto y `IMREAD_GRAYSCALE` carga en 1 canal |
-| 8 bits por canal (256 niveles) | Tipo `CV_8UC3`: 8 bits sin signo, 3 canales (`uchar`, igual que `uint8_t` del [Concepto 1](../Conceptos/1.-Concepto.md)) |
+| 8 bits por canal (256 niveles) | Tipo `CV_8UC3`: 8 bits sin signo, 3 canales (`uchar`, igual que `uint8_t` del [Concepto 1](../../Conceptos/1.-Concepto.md)) |
 | Almacenamiento `filas · columnas · canales · bytes` | Una imagen de 500 × 463 a color ocupa 500 · 463 · 3 = 694 500 bytes en memoria |
 | RGB | OpenCV guarda los canales en orden **BGR** |
 | Muestreo / resolución | `resize(imagen, imagen, Size(), 0.7, 0.7)` reduce la resolución al 70 % |
 
 Material de código relacionado:
 
-- **[Ejemplo-1](../C++/CODIGO%20VLADIMIR/Ejemplo-1-Carga-Análisis-Imágenes-OpenCV/Principal.cpp)**: carga una imagen, imprime ancho, alto y canales, y recorre un dataset de animales guardando esos datos en `data.csv`. Es exactamente medir `M`, `N` y canales de muchas imágenes.
-- **[Ejemplo-1 adaptado](../C++/CODIGO%20JOSUE/Ejemplo-1-Adaptado-Analisis-Imagenes/README.md)**: versión propia (con IA) del mismo análisis, con validaciones y argumentos de línea de comandos.
-- **[Conceptos/2.-OpenCV.md](../Conceptos/2.-OpenCV.md)**: explicación de `cv::Mat` y del ejemplo.
-- **[Ejemplo-0](../C++/info.md)**: estructura de un proyecto en C++ (base para los demás ejemplos).
-- **[CodigoPiramide](../C++/CODIGO%20JOSUE/C-plus-plus-es-clave/CodigoPiramide/piramide.md)**: ejercicio propio de práctica de C++ (recursión sin ciclos).
+- **[Ejemplo-1](../../C++/CODIGO%20VLADIMIR/Ejemplo-1-Carga-Análisis-Imágenes-OpenCV/Principal.cpp)**: carga una imagen, imprime ancho, alto y canales, y recorre un dataset de animales guardando esos datos en `data.csv`. Es exactamente medir `M`, `N` y canales de muchas imágenes.
+- **[Ejemplo-1 adaptado](../../C++/CODIGO%20JOSUE/Ejemplo-1-Adaptado-Analisis-Imagenes/README.md)**: versión propia (con IA) del mismo análisis, con validaciones y argumentos de línea de comandos.
+- **[Conceptos/2.-OpenCV.md](../../Conceptos/2.-OpenCV.md)**: explicación de `cv::Mat` y del ejemplo.
+- **[Ejemplo-0](../../C++/info.md)**: estructura de un proyecto en C++ (base para los demás ejemplos).
+- **[CodigoPiramide](../../C++/CODIGO%20JOSUE/C-plus-plus-es-clave/CodigoPiramide/piramide.md)**: ejercicio propio de práctica de C++ (recursión sin ciclos).
 
 ## 6. Historia y estado del arte (resumen)
 
@@ -141,3 +141,8 @@ Material de código relacionado:
 - Marr, D. (1982). *Vision*. W. H. Freeman.
 - Zhang, Z. (2000). A flexible new technique for camera calibration. *IEEE TPAMI*.
 - Oppenheim, A. y Schafer, R. (2010). *Discrete-Time Signal Processing*. Pearson.
+
+## 9. Contenido de esta carpeta
+
+- `EJEMPLOS DE CODIGO-VLADi-unidad1/`: ejemplos del docente 0 a 3 (estructura de un proyecto, carga y análisis de imágenes con su dataset, escala de grises y vídeo, espacio HSV y binarización por umbral de color).
+- `Boletín de Prácticas 1/`: Práctica 1 (entropía y perturbaciones) en tres versiones: `Practica_1_UPS_COMPLETA`, `Practica_1_UPS_LaTeX_v2` y `Practica_1_Entropia_ULTRA`.

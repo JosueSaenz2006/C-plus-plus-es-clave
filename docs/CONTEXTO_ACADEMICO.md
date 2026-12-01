@@ -72,7 +72,7 @@ Las cinco categorías, archivo por archivo:
 
 | Archivo | Nota |
 |---|---|
-| `UNIDAD 1 - …/unidad1.md` | Resumen de la presentación y de los apuntes de fundamentos; organización y conexión con el código son interpretación |
+| `UNIDADES/UNIDAD 1 - …/unidad1.md` | Resumen de la presentación y de los apuntes de fundamentos; organización y conexión con el código son interpretación |
 | `C++/info.md` | Explicación línea por línea del Ejemplo 0 |
 | `Conceptos/2.-OpenCV.md` | Explicación del Ejemplo 1 y de OpenCV |
 

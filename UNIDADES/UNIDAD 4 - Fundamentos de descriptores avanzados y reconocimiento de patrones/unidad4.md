@@ -1,6 +1,6 @@
 # Unidad 4: Fundamentos de descriptores avanzados y reconocimiento de patrones
 
-> Volver al [README](../README.md). **Estado: pendiente.** Todavía no se ha visto en clase.
+> Volver al [README](../../README.md). **Estado: en curso.**
 
 ## De qué trata
 
@@ -14,9 +14,13 @@ Es el nivel alto de la Visión por Computador: a partir de **descriptores** de u
 - El dataset de animales (gatos, perros y pandas) que viene con el Ejemplo-1 es el tipo de material con el que se practica el reconocimiento.
 - La [Unidad 1](../UNIDAD%201%20-%20Formación%20y%20adquisición%20de%20imágenes/unidad1.md) menciona las tendencias actuales del reconocimiento: modelos de fundación, Vision Transformers y Edge AI.
 
+## Contenido de esta carpeta
+
+- `ejemploCodigoVLADIunidad4/`: ejemplo del docente 10 (detección de contornos y firma de contorno).
+
 ## Por completar
 
 - [ ] Temas y subtemas que da el profesor
 - [ ] Apuntes de clase
-- [ ] Código de ejemplo en OpenCV
+- [x] Código de ejemplo en OpenCV (ejemplos del docente)
 - [ ] Ejercicios propios

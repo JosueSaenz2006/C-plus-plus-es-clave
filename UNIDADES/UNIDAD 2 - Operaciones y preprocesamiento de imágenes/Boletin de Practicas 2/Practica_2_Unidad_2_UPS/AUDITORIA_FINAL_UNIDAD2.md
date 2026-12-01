@@ -202,7 +202,7 @@ El estudiante debe ejecutar los siguientes pasos frente a su computador con cám
 
 1. **Abrir la terminal e iniciar la aplicación:**
    ```bash
-   cd "UNIDAD 2 - Operaciones y preprocesamiento de imágenes/Boletin de Practicas 2/Practica_2_Unidad_2_UPS/parte1_cpp/build"
+   cd "UNIDADES/UNIDAD 2 - Operaciones y preprocesamiento de imágenes/Boletin de Practicas 2/Practica_2_Unidad_2_UPS/parte1_cpp/build"
    ./vision.bin --camara 0
    ```
 2. **Ajustar el rango de color HSV para la prenda azul:**
